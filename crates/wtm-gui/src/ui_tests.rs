@@ -51,6 +51,9 @@ pub fn proc(pid: u32, parent_pid: u32, name: &str, cpu: f32) -> ProcessInfo {
     }
 }
 
+/// A process that is never ended or slowed down.
+pub(crate) const KERNEL: &str = if cfg!(windows) { "System" } else { "launchd" };
+
 pub fn snapshot() -> Snapshot {
     Snapshot {
         interval: Some(Duration::from_secs(1)),
@@ -91,7 +94,7 @@ pub fn snapshot() -> Snapshot {
         },
         processes: vec![
             proc(0, 0, "System Idle Process", 50.0),
-            proc(4, 0, "System", 1.0),
+            proc(4, 0, KERNEL, 1.0),
             proc(100, 4, "alpha.exe", 20.0),
             proc(101, 100, "alpha-child.exe", 2.0),
             proc(200, 4, "beta.exe", 0.5),
@@ -364,6 +367,8 @@ pub(crate) fn hybrid_topology() -> wtm_core::cpu::Topology {
     }
 }
 
+// No program chooses its cores on macOS.
+#[cfg(windows)]
 #[test]
 fn cpu_type_menu_sends_tier_selection_and_hides_on_uniform_processors() {
     struct State {
@@ -450,7 +455,7 @@ pub fn data() -> Data {
             high_cpu_percent: 90.0,
             recover_cpu_percent: 70.0,
             rules: 2,
-            config_path: r"C:\ProgramData\RustWTM\config.toml".into(),
+            config_path: r"C:\ProgramData\RustMTM\config.toml".into(),
             managed: vec![Managed {
                 target: alpha.clone(),
                 sources: vec![Source::Governor],
@@ -1065,6 +1070,12 @@ fn processes_row_click_and_context_menu_produce_intents() {
         ("Diagnostics", "Notify me when it exits", "watch exit 200"),
         ("Diagnostics", "Properties", "details 200"),
     ] {
+        // macOS has neither limits nor a way to trim another program.
+        if cfg!(not(windows))
+            && ["Remove limits", "Free memory", "Limit all beta.exe…"].contains(&item)
+        {
+            continue;
+        }
         h.get_by_label("beta.exe").click_secondary();
         h.run();
         if !menu.is_empty() {
@@ -1097,6 +1108,9 @@ fn processes_row_click_and_context_menu_produce_intents() {
             h.state().intents.iter().any(|i| i == expected),
             "{menu}/{item}"
         );
+    }
+    if cfg!(not(windows)) {
+        return;
     }
     h.get_by_label("beta.exe").click_secondary();
     h.run();
@@ -1858,10 +1872,12 @@ fn services_and_startup_views_select_and_toggle() {
     h.state_mut().filter = String::new();
     h.run();
     assert!(h.query_by_label("Group").is_some());
-    assert!(h.query_by_label("LocalSystemPrinting").is_some());
-    h.state_mut().filter = "systemprint".into();
-    h.run();
-    assert!(h.query_by_label("Print Spooler").is_some());
+    if cfg!(windows) {
+        assert!(h.query_by_label("LocalSystemPrinting").is_some());
+        h.state_mut().filter = "systemprint".into();
+        h.run();
+        assert!(h.query_by_label("Print Spooler").is_some());
+    }
     // A number finds the services of that process.
     h.state_mut().filter = "300".into();
     h.run();
@@ -1890,7 +1906,8 @@ fn services_and_startup_views_select_and_toggle() {
     .into_iter()
     .collect()));
     h.run();
-    assert!(h.query_by_label("High impact").is_some());
+    // macOS measures no startup impact.
+    assert_eq!(h.query_by_label("High impact").is_some(), cfg!(windows));
     // A program Windows did not see at sign-in.
     h.state_mut().data.startup_impact = Some(Ok(Default::default()));
     h.run();
@@ -1974,11 +1991,13 @@ fn app_history_view_switches_window_sort_and_selection() {
     h.get_by_label("alpha.exe").click();
     h.run_steps(3);
     assert_eq!(h.state().1.selected.as_deref(), Some("alpha.exe"));
-    h.get_by_label("Limit alpha.exe…").click();
-    h.run();
-    let (app, cores) = h.state_mut().1.limit_request.take().expect("requested");
-    assert_eq!(app, "alpha.exe");
-    assert!(cores >= 0.5);
+    if cfg!(windows) {
+        h.get_by_label("Limit alpha.exe…").click();
+        h.run();
+        let (app, cores) = h.state_mut().1.limit_request.take().expect("requested");
+        assert_eq!(app, "alpha.exe");
+        assert!(cores >= 0.5);
+    }
     assert!(h.state().2 >= 2);
 
     // The app's chart: a reply for 24 h is not shown under 7 days, and an
@@ -2046,6 +2065,9 @@ fn processes_show_limits_and_fit_cpu_limits_to_the_machine() {
     h.run();
     assert!(h.query_by_label("Governor: below normal").is_some());
     assert!(h.query_by_label("App limit: 1.5 cores, 8 GiB").is_some());
+    if cfg!(not(windows)) {
+        return;
+    }
     h.get_by_label("beta.exe").click_secondary();
     h.run();
     h.get_all_by_label("Limits").last().unwrap().hover();
@@ -2564,6 +2586,10 @@ fn apps_view_groups_processes_and_acts_on_all_of_them() {
         ("End all 3 processes", "confirm 3 processes Kill"),
         ("Limit all chrome.exe…", "limit app chrome.exe"),
     ] {
+        // macOS has neither limits nor a way to trim another program.
+        if cfg!(not(windows)) && ["Free memory of all", "Limit all chrome.exe…"].contains(&item) {
+            continue;
+        }
         h.get_by_label("chrome.exe (3)").click_secondary();
         h.run();
         h.get_by_label(item).click();
@@ -3406,7 +3432,7 @@ fn programs_are_marked_32_bit_and_unsigned_and_the_marks_can_be_turned_off() {
         ("alpha-child.exe", FileTrust::Altered),
         // Neither is a finding about the program.
         ("beta.exe", FileTrust::Unknown),
-        ("System", FileTrust::Untrusted),
+        (KERNEL, FileTrust::Untrusted),
         // Below, this one runs from an app package.
         ("System Idle Process", FileTrust::Unsigned),
     ]

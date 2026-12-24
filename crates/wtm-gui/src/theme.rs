@@ -1,4 +1,4 @@
-//! The look of RustWTM: colours, the light and dark styles, and drawing
+//! The look of RustMTM: colours, the light and dark styles, and drawing
 //! helpers shared by the tabs (cards, sparklines, ring gauges).
 
 use std::collections::VecDeque;
@@ -9,6 +9,26 @@ use eframe::egui::{
 };
 
 /// The logo's orange.
+/// How the keys of the shortcuts are named. egui's `COMMAND` is Cmd on a Mac
+/// and Ctrl elsewhere.
+pub const QUICK_KEY: &str = if cfg!(target_os = "macos") {
+    "Cmd+K"
+} else {
+    "Ctrl+K"
+};
+pub const SEARCH_KEY: &str = if cfg!(target_os = "macos") {
+    "Cmd+F"
+} else {
+    "Ctrl+F"
+};
+/// With Tab: the next page. Ctrl on a Mac too, where Cmd+Tab switches apps
+/// and never reaches the window.
+pub const NEXT_PAGE: egui::Modifiers = if cfg!(target_os = "macos") {
+    egui::Modifiers::CTRL
+} else {
+    egui::Modifiers::COMMAND
+};
+
 pub const ACCENT: Color32 = Color32::from_rgb(222, 120, 60);
 
 thread_local! {
@@ -143,7 +163,7 @@ mod frappe {
     pub const CRUST: Color32 = Color32::from_rgb(0x23, 0x26, 0x34);
 }
 
-/// Accent color choice shown in Settings: RustWTM's signature orange, live
+/// Accent color choice shown in Settings: RustMTM's signature orange, live
 /// sync with Windows' active accent color, curated presets, or a custom RGB
 /// color.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
@@ -203,7 +223,7 @@ impl AccentChoice {
     pub fn label_key(self) -> &'static str {
         match self {
             Self::Default => "Rust orange",
-            Self::System => "Windows accent",
+            Self::System => "macOS accent",
             Self::Blue => "Blue",
             Self::Teal => "Teal",
             Self::Green => "Green",
@@ -476,6 +496,9 @@ fn east_asian_font() -> Option<(&'static str, u32)> {
 /// Fonts stay on the machine; none are copied into the distribution.
 /// Call again after the language changes.
 pub fn install_fonts(ctx: &egui::Context) {
+    if !cfg!(windows) {
+        return;
+    }
     let Some(windows) = std::env::var_os("WINDIR") else {
         return;
     };
@@ -525,7 +548,7 @@ pub fn install_fonts(ctx: &egui::Context) {
     ctx.set_fonts(fonts);
 }
 
-const ICON_FONT: &str = "Windows icons";
+const ICON_FONT: &str = "system icons";
 
 /// Glyphs of the Windows icon font used by option rows.
 pub mod icon {
@@ -1389,7 +1412,7 @@ pub fn search_bar(ui: &mut Ui, id: egui::Id, text: &mut String, hint: &str, widt
                 .hint_text(hint)
                 .desired_width(width),
         )
-        .on_hover_text("Ctrl+F");
+        .on_hover_text(SEARCH_KEY);
     focus_on_ctrl_f(ui, &field);
     // TextEdit gives up focus on Escape in the same frame.
     if (field.has_focus() || field.lost_focus()) && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
@@ -2263,7 +2286,7 @@ pub fn accent_settings(ui: &mut Ui) {
                     ui,
                     &mut current,
                     AccentChoice::System,
-                    crate::i18n::tr("Windows accent"),
+                    crate::i18n::tr("macOS accent"),
                 )
                 .changed()
                 {
@@ -3013,7 +3036,7 @@ mod tests {
         h.run_steps(2);
         assert_eq!(AccentChoice::load(&h.ctx), AccentChoice::Blue);
 
-        h.get_by_label("Windows accent").click();
+        h.get_by_label("macOS accent").click();
         h.run_steps(2);
         assert_eq!(AccentChoice::load(&h.ctx), AccentChoice::System);
 

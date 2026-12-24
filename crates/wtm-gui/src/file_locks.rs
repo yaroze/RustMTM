@@ -89,7 +89,7 @@ impl View {
                             crate::theme::colored(ui, crate::theme::warn(), warning);
                         }
                         if report.lockers.is_empty() {
-                            ui.label(crate::i18n::tr("No owners were reported. Protected processes, directories and mappings may not be reported by Windows."));
+                            ui.label(crate::i18n::tr("No owners were reported. Protected processes, directories and mappings may not be reported by macOS."));
                         }
                         for locker in &report.lockers {
                             ui.horizontal_wrapped(|ui| {

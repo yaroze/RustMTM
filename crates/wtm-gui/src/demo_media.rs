@@ -46,7 +46,7 @@ struct Program {
     pid: u32,
     parent: u32,
     name: &'static str,
-    /// Average share of the PC and how far it swings.
+    /// Average share of the Mac and how far it swings.
     cpu: (f32, f32),
     memory_mib: u64,
     threads: u32,
@@ -145,7 +145,7 @@ fn created(i: usize) -> i64 {
 }
 
 fn processes(sample: usize) -> Vec<ProcessInfo> {
-    // Programs get busy together, so the PC's own graph has a shape too.
+    // Programs get busy together, so the Mac's own graph has a shape too.
     let pace = wander(sample, 1, 0.62, 0.34).min(1.15);
     PROGRAMS
         .iter()
@@ -403,7 +403,7 @@ pub(super) fn data() -> Data {
     d
 }
 
-/// A build that made the PC slow for a few minutes, as the service saw it.
+/// A build that made the Mac slow for a few minutes, as the service saw it.
 fn replay() -> Replay {
     let end = now_ms();
     let count = 240usize;

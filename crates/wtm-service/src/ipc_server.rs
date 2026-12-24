@@ -1,12 +1,13 @@
 //! Named-pipe server: answers read-only requests from shared state and
 //! forwards control requests (admin only) to the engine thread.
 
+use std::collections::HashMap;
 use std::io::{self, Write};
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Sender};
-use std::sync::{Arc, PoisonError, RwLock};
+use std::sync::{Arc, Mutex, PoisonError, RwLock};
 use std::thread::JoinHandle;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use anyhow::Context;
 use serde::{Serialize, Serializer};
@@ -14,14 +15,28 @@ use tracing::{debug, warn};
 use wtm_core::Snapshot;
 use wtm_core::control::{self, ProcessRef};
 use wtm_ipc::{
-    Command, Outcome, PIPE_SDDL, PROTOCOL_VERSION, Request, Response, Status, read_frame,
+    Command, Outcome, PIPE_SDDL, PROTOCOL_VERSION, Request, Response, Status, read_request,
     write_frame,
 };
 use wtm_sys::pipe::{PipeConnection, PipeListener};
 
 use crate::events::EventLog;
 
-const MAX_CLIENTS: usize = 16;
+/// Clients served at once, of all accounts.
+const MAX_CLIENTS: usize = 32;
+/// Clients of one account, so that none can keep the others out. The window
+/// and `mtm` use a few at a time.
+const MAX_PER_ACCOUNT: usize = if cfg!(windows) { MAX_CLIENTS } else { 12 };
+/// More that only root gets, however many the others hold.
+const ROOT_EXTRA: usize = 4;
+/// How long a new client may take to say Hello.
+const HELLO_TIMEOUT: Duration = Duration::from_secs(5);
+/// How long a client may leave a reply unread.
+#[cfg(not(windows))]
+const REPLY_TIMEOUT: Duration = Duration::from_secs(30);
+/// Refused connections are logged at most this often: any account can cause
+/// them, and the log is on the system's disk.
+const REFUSALS_EVERY: Duration = Duration::from_secs(60);
 const CONTROL_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// State published by the engine for clients.
@@ -75,7 +90,7 @@ fn keep_session(
 }
 
 /// Prefix of the per-file disk trace session.
-pub const DISK_TRACE: &str = "RustWTM-Disk";
+pub const DISK_TRACE: &str = "RustMTM-Disk";
 
 /// File paths reveal what other users work on, so a client without
 /// administrator rights sees only the processes of its own session.
@@ -133,7 +148,8 @@ pub fn start(shared: Arc<Shared>, engine: Sender<EngineMsg>, pipe: &str) -> anyh
     let mut listener = PipeListener::bind(pipe, PIPE_SDDL)
         .with_context(|| format!("binding {pipe} (is another instance running?)"))?;
     let stop = Arc::new(AtomicBool::new(false));
-    let clients = Arc::new(AtomicUsize::new(0));
+    let clients = Arc::new(Clients::default());
+    let mut refusals = Refusals::default();
 
     let stop_flag = stop.clone();
     let thread = std::thread::Builder::new()
@@ -152,6 +168,14 @@ pub fn start(shared: Arc<Shared>, engine: Sender<EngineMsg>, pipe: &str) -> anyh
                         continue;
                     }
                 };
+                let account = match account_of(&conn) {
+                    Ok(account) => account,
+                    // It has already gone.
+                    Err(e) => {
+                        debug!(error = %e, "IPC client not identified");
+                        continue;
+                    }
+                };
                 let (shared, engine) = (shared.clone(), engine.clone());
                 let work = move || {
                     if let Err(e) = serve(conn, &shared, &engine) {
@@ -164,10 +188,13 @@ pub fn start(shared: Arc<Shared>, engine: Sender<EngineMsg>, pipe: &str) -> anyh
                         .spawn(f)
                         .map(drop)
                 };
-                match run_client(&clients, work, spawn) {
+                match run_client(&clients, &account, work, spawn) {
                     Ok(()) => {}
-                    Err(Refused::Full) => warn!("too many IPC clients; connection dropped"),
-                    Err(Refused::NoThread) => warn!("could not spawn IPC client thread"),
+                    Err(why) => {
+                        if let Some(count) = refusals.note(Instant::now()) {
+                            warn!(?why, account, count, "IPC connections dropped");
+                        }
+                    }
                 }
             }
         })?;
@@ -179,21 +206,93 @@ pub fn start(shared: Arc<Shared>, engine: Sender<EngineMsg>, pipe: &str) -> anyh
     })
 }
 
+/// The account a connection counts for.
+#[cfg(not(windows))]
+fn account_of(conn: &PipeConnection) -> wtm_sys::Result<String> {
+    conn.client_user_sid()
+}
+
+/// Windows tells the account only once the client has sent something.
+#[cfg(windows)]
+fn account_of(_conn: &PipeConnection) -> wtm_sys::Result<String> {
+    Ok(String::new())
+}
+
+/// Counts refused connections between two lines in the log.
+#[derive(Debug, Default)]
+struct Refusals {
+    logged: Option<Instant>,
+    since: u64,
+}
+
+impl Refusals {
+    /// Notes one refusal; how many to report when a line is due.
+    fn note(&mut self, now: Instant) -> Option<u64> {
+        self.since += 1;
+        if self
+            .logged
+            .is_some_and(|at| now.saturating_duration_since(at) < REFUSALS_EVERY)
+        {
+            return None;
+        }
+        self.logged = Some(now);
+        Some(std::mem::take(&mut self.since))
+    }
+}
+
 /// Why a connection was dropped instead of served.
 #[derive(Debug, PartialEq)]
 enum Refused {
-    /// Every client slot is taken.
+    /// Every client slot, or every one its account may have, is taken.
     Full,
     /// No thread could be started for it.
     NoThread,
 }
 
 /// Owns one client slot, including while unwinding or failing to spawn.
-struct ClientSlot(Arc<AtomicUsize>);
+struct ClientSlot {
+    clients: Arc<Clients>,
+    account: String,
+}
 
 impl Drop for ClientSlot {
     fn drop(&mut self) {
-        self.0.fetch_sub(1, Ordering::SeqCst);
+        let mut held = self.clients.lock();
+        if let Some(n) = held.get_mut(&self.account) {
+            *n -= 1;
+            if *n == 0 {
+                held.remove(&self.account);
+            }
+        }
+    }
+}
+
+/// The client slots each account holds.
+#[derive(Debug, Default)]
+struct Clients(Mutex<HashMap<String, usize>>);
+
+impl Clients {
+    fn lock(&self) -> std::sync::MutexGuard<'_, HashMap<String, usize>> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// A slot for one more client of `account`, if it may have one.
+    fn take(self: &Arc<Self>, account: &str) -> Option<ClientSlot> {
+        let mut held = self.lock();
+        let all: usize = held.values().sum();
+        let own = held.get(account).copied().unwrap_or(0);
+        let free = if cfg!(not(windows)) && account == "0" {
+            all < MAX_CLIENTS + ROOT_EXTRA
+        } else {
+            all < MAX_CLIENTS && own < MAX_PER_ACCOUNT
+        };
+        free.then(|| {
+            held.insert(account.to_owned(), own + 1);
+            ClientSlot {
+                clients: self.clone(),
+                account: account.to_owned(),
+            }
+        })
     }
 }
 
@@ -201,15 +300,12 @@ impl Drop for ClientSlot {
 /// slot is given back when `work` ends or when the thread cannot start, so
 /// a passing resource shortage never shrinks the number of clients served.
 fn run_client(
-    clients: &Arc<AtomicUsize>,
+    clients: &Arc<Clients>,
+    account: &str,
     work: impl FnOnce() + Send + 'static,
     spawn: impl FnOnce(Box<dyn FnOnce() + Send>) -> io::Result<()>,
 ) -> Result<(), Refused> {
-    if clients.fetch_add(1, Ordering::SeqCst) >= MAX_CLIENTS {
-        clients.fetch_sub(1, Ordering::SeqCst);
-        return Err(Refused::Full);
-    }
-    let slot = ClientSlot(clients.clone());
+    let slot = clients.take(account).ok_or(Refused::Full)?;
     let spawned = spawn(Box::new(move || {
         let _slot = slot;
         work();
@@ -276,8 +372,36 @@ fn send_locked<T: Serialize>(
     conn.flush()
 }
 
+/// Whether a client that is not an administrator may still set fans. On
+/// macOS programs do not run as root, so an account that may administer the
+/// Mac is enough: the policy keeps every profile within the fans' own range
+/// and lets the hardware take over when it gets hot.
+fn may_cool(conn: &PipeConnection) -> bool {
+    #[cfg(not(windows))]
+    return conn.client_may_administer().unwrap_or(false);
+    #[cfg(windows)]
+    {
+        let _ = conn;
+        false
+    }
+}
+
+/// Bounds how long the client may keep this end waiting: `request` for its
+/// next request, and always for taking a reply.
+#[cfg(not(windows))]
+fn limit_waits(conn: &PipeConnection, request: Option<Duration>) -> io::Result<()> {
+    conn.set_timeouts(request, Some(REPLY_TIMEOUT))
+        .map_err(|e| io::Error::other(e.to_string()))
+}
+
+#[cfg(windows)]
+fn limit_waits(_conn: &PipeConnection, _request: Option<Duration>) -> io::Result<()> {
+    Ok(())
+}
+
 fn serve(mut conn: PipeConnection, shared: &Shared, engine: &Sender<EngineMsg>) -> io::Result<()> {
-    let Request::Hello { version } = read_frame(&mut conn)? else {
+    limit_waits(&conn, Some(HELLO_TIMEOUT))?;
+    let Request::Hello { version } = read_request(&mut conn)? else {
         return write_frame(&mut conn, &Response::Error("expected Hello".into()));
     };
     let admin = conn.client_is_admin().unwrap_or(false);
@@ -291,9 +415,11 @@ fn serve(mut conn: PipeConnection, shared: &Shared, engine: &Sender<EngineMsg>) 
     if version != PROTOCOL_VERSION {
         return Ok(());
     }
+    // From here on a client may be silent: the window keeps its connection.
+    limit_waits(&conn, None)?;
 
     loop {
-        let request: Request = match read_frame(&mut conn) {
+        let request = match read_request(&mut conn) {
             Ok(r) => r,
             Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => return Ok(()),
             Err(e) => return Err(e),
@@ -312,7 +438,7 @@ fn serve(mut conn: PipeConnection, shared: &Shared, engine: &Sender<EngineMsg>) 
                 continue;
             }
             Request::Hardware => Response::Hardware(shared.hardware.snapshot()),
-            Request::SetCooling { .. } if !admin => {
+            Request::SetCooling { .. } if !admin && !may_cool(&conn) => {
                 Response::Error("administrator rights required".into())
             }
             Request::SetCooling { channel, profile } => {
@@ -677,6 +803,7 @@ mod tests {
     use std::io::{Read, Write};
     use std::sync::mpsc::Receiver;
     use wtm_core::control::PriorityClass;
+    use wtm_ipc::read_frame;
     use wtm_policy::DEFAULT_CONFIG_TOML;
 
     use crate::test_util::wait_for;
@@ -712,6 +839,11 @@ mod tests {
             "{r:?}"
         );
         (f, admin)
+    }
+
+    /// Slots taken.
+    fn count(clients: &Clients) -> usize {
+        clients.lock().values().sum()
     }
 
     fn error(r: Response) -> String {
@@ -780,6 +912,20 @@ mod tests {
         drop(f);
         drop(server);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Whether this account may set fans without being elevated, by what
+    /// the system's own tool says.
+    fn may_administer() -> bool {
+        cfg!(not(windows))
+            && std::process::Command::new("/usr/bin/id")
+                .arg("-Gn")
+                .output()
+                .is_ok_and(|o| {
+                    String::from_utf8_lossy(&o.stdout)
+                        .split_whitespace()
+                        .any(|g| g == "admin")
+                })
     }
 
     #[test]
@@ -852,7 +998,11 @@ mod tests {
         };
         let refusal = error(call(&mut f, &request).unwrap());
         assert!(
-            refusal.contains(if admin { "monitoring" } else { "administrator" }),
+            refusal.contains(if admin || may_administer() {
+                "monitoring"
+            } else {
+                "administrator"
+            }),
             "{refusal}"
         );
 
@@ -904,7 +1054,7 @@ mod tests {
     #[test]
     fn limits_concurrent_clients() {
         let (server, pipe, _rx) = server("limit");
-        let idle: Vec<File> = (0..MAX_CLIENTS).map(|_| open(&pipe)).collect();
+        let idle: Vec<File> = (0..MAX_PER_ACCOUNT).map(|_| open(&pipe)).collect();
         // One too many: dropped without a word.
         let mut extra = open(&pipe);
         let mut buf = [0u8; 1];
@@ -920,29 +1070,81 @@ mod tests {
     }
 
     #[test]
+    fn a_client_that_says_nothing_is_dropped() {
+        let (server, pipe, _rx) = server("silent");
+        let mut silent = open(&pipe);
+        let (mut known, _) = hello(&pipe);
+        let asked = Instant::now();
+        let mut buf = [0u8; 1];
+        assert!(!matches!(silent.read(&mut buf), Ok(n) if n > 0));
+        if cfg!(not(windows)) {
+            assert!(asked.elapsed() < HELLO_TIMEOUT * 3);
+            // One that said Hello may be silent for as long.
+            assert!(call(&mut known, &Request::Status).is_ok());
+        }
+        // Requests are small; a reply's size is refused.
+        known.write_all(&(2u32 << 20).to_le_bytes()).unwrap();
+        assert!(read_frame::<Response>(&mut known).is_err());
+        server.shutdown();
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn no_account_keeps_the_others_out() {
+        let clients = Arc::new(Clients::default());
+        let take = |account: &str, n: usize| -> Vec<ClientSlot> {
+            (0..n).map_while(|_| clients.take(account)).collect()
+        };
+        let first = take("501", MAX_CLIENTS);
+        assert_eq!(first.len(), MAX_PER_ACCOUNT);
+        let others: Vec<_> = ["502", "503", "504"]
+            .iter()
+            .flat_map(|a| take(a, MAX_PER_ACCOUNT))
+            .collect();
+        assert_eq!(first.len() + others.len(), MAX_CLIENTS);
+        assert!(clients.take("505").is_none());
+        let root = take("0", MAX_CLIENTS);
+        assert_eq!(root.len(), ROOT_EXTRA);
+        drop((first, others, root));
+        assert!(clients.lock().is_empty(), "every slot is given back");
+    }
+
+    #[test]
+    fn refusals_do_not_fill_the_log() {
+        let (mut refusals, now) = (Refusals::default(), Instant::now());
+        assert_eq!(refusals.note(now), Some(1));
+        for _ in 0..1000 {
+            assert_eq!(refusals.note(now + REFUSALS_EVERY / 2), None);
+        }
+        assert_eq!(refusals.note(now + REFUSALS_EVERY), Some(1001));
+        assert_eq!(refusals.note(now + REFUSALS_EVERY), None);
+    }
+
+    #[test]
     fn a_client_thread_that_cannot_start_gives_its_slot_back() {
-        let clients = Arc::new(AtomicUsize::new(0));
+        let clients = Arc::new(Clients::default());
         let no_thread = |_: Box<dyn FnOnce() + Send>| Err(io::Error::other("no thread"));
-        for _ in 0..MAX_CLIENTS + 2 {
+        for _ in 0..MAX_PER_ACCOUNT + 2 {
             assert_eq!(
-                run_client(&clients, || {}, no_thread),
+                run_client(&clients, "501", || {}, no_thread),
                 Err(Refused::NoThread)
             );
         }
-        assert_eq!(clients.load(Ordering::SeqCst), 0, "no slot leaked");
+        assert_eq!(count(&clients), 0, "no slot leaked");
 
         // Served clients hold their slot until their work ends.
         let inline = |f: Box<dyn FnOnce() + Send>| {
             f();
             Ok(())
         };
-        assert_eq!(run_client(&clients, || {}, inline), Ok(()));
-        assert_eq!(clients.load(Ordering::SeqCst), 0);
+        assert_eq!(run_client(&clients, "501", || {}, inline), Ok(()));
+        assert_eq!(count(&clients), 0);
         let mut parked = Vec::new();
-        for _ in 0..MAX_CLIENTS {
+        for _ in 0..MAX_PER_ACCOUNT {
             assert_eq!(
                 run_client(
                     &clients,
+                    "501",
                     || {},
                     |f| {
                         parked.push(f);
@@ -952,21 +1154,25 @@ mod tests {
                 Ok(())
             );
         }
-        assert_eq!(run_client(&clients, || {}, inline), Err(Refused::Full));
-        assert_eq!(clients.load(Ordering::SeqCst), MAX_CLIENTS);
+        assert_eq!(
+            run_client(&clients, "501", || {}, inline),
+            Err(Refused::Full)
+        );
+        assert_eq!(count(&clients), MAX_PER_ACCOUNT);
         drop(parked);
-        assert_eq!(clients.load(Ordering::SeqCst), 0);
+        assert_eq!(count(&clients), 0);
     }
 
     #[test]
     fn a_panicking_client_gives_its_slot_back() {
-        let clients = Arc::new(AtomicUsize::new(0));
+        let clients = Arc::new(Clients::default());
         let (entered, running) = mpsc::channel();
         let (release, released) = mpsc::channel();
         let mut thread = None;
         assert_eq!(
             run_client(
                 &clients,
+                "501",
                 move || {
                     entered.send(()).unwrap();
                     released.recv_timeout(Duration::from_secs(5)).unwrap();
@@ -980,14 +1186,10 @@ mod tests {
             Ok(())
         );
         running.recv_timeout(Duration::from_secs(5)).unwrap();
-        assert_eq!(clients.load(Ordering::SeqCst), 1);
+        assert_eq!(count(&clients), 1);
         release.send(()).unwrap();
         assert!(thread.unwrap().join().is_err());
-        assert_eq!(
-            clients.load(Ordering::SeqCst),
-            0,
-            "panic leaked a client slot"
-        );
+        assert_eq!(count(&clients), 0, "panic leaked a client slot");
     }
 
     #[test]
@@ -1177,7 +1379,7 @@ mod tests {
         assert!(matches!(back, Response::Recent(p) if p.len() == 2));
     }
 
-    /// Timing: a snapshot reply of this PC, copied first (as before) or
+    /// Timing: a snapshot reply of this Mac, copied first (as before) or
     /// encoded in place. `cargo test -p wtm-service --release -- --ignored
     /// snapshot_reply_cost --nocapture`
     #[test]

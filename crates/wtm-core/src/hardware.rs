@@ -2,11 +2,14 @@
 //! belongs on a dedicated worker, never the GUI or the governor's sample loop.
 
 use std::io::{BufRead, BufReader, Read, Write};
+#[cfg(windows)]
 use std::os::windows::process::CommandExt;
 use std::path::PathBuf;
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::{self, Receiver};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+#[cfg(not(windows))]
+use wtm_sys::windowless::CommandExt;
 
 use serde::{Deserialize, Serialize};
 
@@ -239,15 +242,28 @@ fn restore_fans_on_shutdown(deadline: Instant, mut restore: impl FnMut(Duration)
     }
 }
 
+const HELPER: &str = if cfg!(windows) {
+    "hardware/wtm-hardware.exe"
+} else {
+    "mtm-hardware"
+};
+/// The same helper as cargo names it, for a build that is not installed.
+const BUILT_HELPER: &str = if cfg!(windows) {
+    HELPER
+} else {
+    "wtm-hardware"
+};
+
 fn helper_path() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
-    let path = exe.parent()?.join("hardware/wtm-hardware.exe");
+    let path = exe.parent()?.join(HELPER);
     if path.is_file() {
         return Some(path);
     }
     if cfg!(debug_assertions) {
         let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../target/debug/hardware/wtm-hardware.exe");
+            .join("../../target/debug")
+            .join(BUILT_HELPER);
         if path.is_file() {
             return Some(path);
         }
@@ -392,6 +408,12 @@ impl HardwareReader {
 }
 
 fn nvidia_snapshot() -> Result<HardwareReport, String> {
+    if !cfg!(windows) {
+        return Ok(HardwareReport {
+            notice: "The sensor helper (mtm-hardware) is missing beside RustMTM.".into(),
+            ..Default::default()
+        });
+    }
     let windows = std::env::var_os("WINDIR").ok_or("Windows directory is unavailable")?;
     let exe = PathBuf::from(windows).join("System32/nvidia-smi.exe");
     if !exe.is_file() {

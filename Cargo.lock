@@ -54,8 +54,6 @@ dependencies = [
 [[package]]
 name = "accesskit_macos"
 version = "0.27.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5701624bf6a11efb6d4c8e922bf44126ed96250e5faa9a7a0468c979635839a4"
 dependencies = [
  "accesskit",
  "accesskit_consumer",
@@ -2828,6 +2826,7 @@ checksum = "d49e936b501e5c5bf01fda3a9452ff86dc3ea98ad5f283e1455153142d97518c"
 dependencies = [
  "bitflags 2.13.2",
  "block2 0.6.2",
+ "libc",
  "objc2 0.6.5",
  "objc2-core-foundation",
  "objc2-core-graphics",
@@ -5513,6 +5512,7 @@ dependencies = [
  "serde_json",
  "thiserror 2.0.21",
  "winreg",
+ "wtm-noreg",
  "wtm-sys",
 ]
 
@@ -5537,7 +5537,19 @@ dependencies = [
  "wtm-ai",
  "wtm-core",
  "wtm-ipc",
+ "wtm-noreg",
  "wtm-policy",
+ "wtm-sys",
+]
+
+[[package]]
+name = "wtm-hardware"
+version = "0.43.0"
+dependencies = [
+ "ctrlc",
+ "serde",
+ "serde_json",
+ "wtm-core",
  "wtm-sys",
 ]
 
@@ -5551,6 +5563,10 @@ dependencies = [
  "wtm-policy",
  "wtm-sys",
 ]
+
+[[package]]
+name = "wtm-noreg"
+version = "0.43.0"
 
 [[package]]
 name = "wtm-policy"
@@ -5581,6 +5597,7 @@ dependencies = [
  "winresource",
  "wtm-core",
  "wtm-ipc",
+ "wtm-noreg",
  "wtm-policy",
  "wtm-sys",
 ]
@@ -5589,6 +5606,10 @@ dependencies = [
 name = "wtm-sys"
 version = "0.43.0"
 dependencies = [
+ "libc",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
  "serde",
  "thiserror 2.0.21",
  "windows",

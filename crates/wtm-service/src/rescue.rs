@@ -1,5 +1,5 @@
 //! Applies core placement: the rescue core, which keeps a core free for
-//! RustWTM and Windows while the machine is overloaded, and the `[[pin]]`,
+//! RustMTM and macOS while the machine is overloaded, and the `[[pin]]`,
 //! `[[separate]]` and `[[reserve_cores]]` entries. One plan
 //! ([`wtm_policy::Placer`]) says where each process runs; this writes it
 //! with CPU Sets (hard affinity for `strict` entries), gives processes every
@@ -609,20 +609,22 @@ fn cpu_list(split: &RescueSplit) -> String {
 
 /// The alert when the CPU is overloaded. These are fixed sentences with only
 /// the CPU list as a value, so the GUI finds them in the language catalogs
-/// (`CPU overloaded: CPUs {0} kept free for RustWTM and Windows`).
+/// (`CPU overloaded: CPUs {0} kept free for RustMTM and macOS`).
 fn overload_alert(cpus: &str, dry_run: bool) -> String {
     if dry_run {
-        format!("CPU overloaded (dry run): CPUs {cpus} would be kept free for RustWTM and Windows")
+        format!("CPU overloaded (dry run): CPUs {cpus} would be kept free for RustMTM and macOS")
     } else {
-        format!("CPU overloaded: CPUs {cpus} kept free for RustWTM and Windows")
+        format!("CPU overloaded: CPUs {cpus} kept free for RustMTM and macOS")
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(windows)]
     use std::time::Duration;
 
+    #[cfg(windows)]
     fn tick(r: &mut Rescue, now: Instant, snap: &Snapshot) {
         let live = snap
             .processes
@@ -632,6 +634,7 @@ mod tests {
         r.tick(now, snap, &live);
     }
 
+    #[cfg(windows)]
     fn snapshot(cpu: f32, procs: Vec<wtm_core::ProcessInfo>) -> Snapshot {
         let mut s = wtm_core::Sampler::new().sample().unwrap();
         s.system.cpu_percent = cpu;
@@ -645,21 +648,23 @@ mod tests {
     fn the_overload_alert_is_one_of_two_fixed_sentences() {
         assert_eq!(
             overload_alert("14, 15", false),
-            "CPU overloaded: CPUs 14, 15 kept free for RustWTM and Windows"
+            "CPU overloaded: CPUs 14, 15 kept free for RustMTM and macOS"
         );
         assert_eq!(
             overload_alert("7", true),
-            "CPU overloaded (dry run): CPUs 7 would be kept free for RustWTM and Windows"
+            "CPU overloaded (dry run): CPUs 7 would be kept free for RustMTM and macOS"
         );
     }
 
+    // macOS cannot tie a process to processors.
+    #[cfg(windows)]
     #[test]
     fn engages_confines_new_processes_and_releases() {
-        // An installed RustWTM service runs its own rescue core and can give
+        // An installed RustMTM service runs its own rescue core and can give
         // the new `ping` its processors at any poll, between this test's
         // release and its checks. Only a machine without it is deterministic.
         if wtm_sys::services::service_pid(wtm_ipc::SERVICE_NAME).is_some() {
-            eprintln!("skipped: the installed RustWTM service would compete for ping");
+            eprintln!("skipped: the installed RustMTM service would compete for ping");
             return;
         }
         let mut child = std::process::Command::new("ping")
@@ -695,7 +700,7 @@ mod tests {
         };
         let t = Instant::now();
         tick(&mut r, t, &snapshot(99.0, vec![ping.clone()]));
-        // On a busy developer machine the installed RustWTM service may
+        // On a busy developer machine the installed RustMTM service may
         // place the new ping first; this rescue then rightly leaves it be.
         if r.own.contains_key(&(pid, ping.create_time)) {
             eprintln!("skipped: another placer gave ping its processors first");
@@ -742,6 +747,8 @@ mod tests {
         assert_eq!(cpu_list(&two), "14, 15");
     }
 
+    // macOS cannot tie a process to processors.
+    #[cfg(windows)]
     #[test]
     fn a_program_exempted_while_engaged_gets_every_core_back_at_once() {
         let mut child = std::process::Command::new("ping")
@@ -964,7 +971,7 @@ mod placement_tests {
 
     fn record_path(name: &str) -> PathBuf {
         std::env::temp_dir().join(format!(
-            "rustwtm-placement-{}-{name}.json",
+            "rustmtm-placement-{}-{name}.json",
             std::process::id()
         ))
     }
@@ -1226,7 +1233,7 @@ cores = 1"
 
     #[test]
     fn writes_are_recorded_and_given_back_after_a_crash() {
-        let dir = std::env::temp_dir().join(format!("rustwtm-placement-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("rustmtm-placement-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("placement.json");
         let _ = std::fs::remove_file(&path);
@@ -1261,12 +1268,14 @@ cores = 1"
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    // macOS cannot tie a process to processors.
+    #[cfg(windows)]
     #[test]
     fn a_pin_confines_a_real_process_and_lets_it_go() {
-        // On a busy PC an installed RustWTM service confines `ping` first, and
+        // On a busy PC an installed RustMTM service confines `ping` first, and
         // a process with processors of its own is rightly left alone.
         if wtm_sys::services::service_pid(wtm_ipc::SERVICE_NAME).is_some() {
-            eprintln!("skipped: the installed RustWTM service would compete for ping");
+            eprintln!("skipped: the installed RustMTM service would compete for ping");
             return;
         }
         let mut child = std::process::Command::new("ping")

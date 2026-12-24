@@ -1,6 +1,6 @@
-//! `wtm cores`: the processor layout, and where the service runs the
+//! `mtm cores`: the processor layout, and where the service runs the
 //! processes it placed (`[[pin]]`, `[[separate]]`, `[[reserve_cores]]`, the
-//! rescue core). `wtm cores explain <pid>` says why one process has its
+//! rescue core). `mtm cores explain <pid>` says why one process has its
 //! processors.
 
 use std::io::{self, Write};
@@ -275,7 +275,7 @@ mod tests {
         let text = String::from_utf8(out).unwrap();
         assert!(text.contains("GROUP  CPU  CORE"), "{text}");
         assert!(
-            text.contains("Core placement unknown: RustWTM service not reachable (no pipe)."),
+            text.contains("Core placement unknown: RustMTM service not reachable (no pipe)."),
             "{text}"
         );
     }

@@ -408,7 +408,7 @@ impl Executor {
         }
     }
 
-    /// The sources holding actions on `t`; empty when RustWTM does not
+    /// The sources holding actions on `t`; empty when RustMTM does not
     /// manage it.
     pub fn sources(&self, t: &ProcessRef) -> Vec<Source> {
         let mut sources: Vec<Source> = self
@@ -476,9 +476,9 @@ fn reconcile(limiter: &mut Limiter, t: &mut Touched) -> Result<(), String> {
     let target = &t.target;
     let mut errors = Vec::new();
 
-    // What the process has when RustWTM takes a setting over is what a
+    // What the process has when RustMTM takes a setting over is what a
     // rollback returns to; an earlier touch for another reason (a cap) may
-    // predate a change made outside RustWTM.
+    // predate a change made outside RustMTM.
     let takes_priority = new.priority.is_some() && old.priority.is_none();
     let takes_eco = new.eco_qos && !old.eco_qos;
     let takes_io = new.io.is_some() && old.io.is_none();
@@ -782,8 +782,7 @@ mod tests {
 #[cfg(test)]
 mod process_tests {
     use super::*;
-    use std::os::windows::process::CommandExt;
-    use std::process::{Child, Command, Stdio};
+    use std::process::{Child, Stdio};
     use wtm_core::Sampler;
 
     use crate::test_util::wait_for;
@@ -799,8 +798,7 @@ mod process_tests {
     fn spawn() -> (Guard, ProcessRef) {
         // Wrapped at once so the child is reaped on every path.
         let child = Guard(
-            Command::new("cmd.exe")
-                .raw_arg("/d /c ping -n 60 127.0.0.1")
+            crate::test_util::idler()
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())
                 .stderr(Stdio::null())
@@ -815,6 +813,8 @@ mod process_tests {
         (child, t)
     }
 
+    // macOS has no caps on CPU or memory.
+    #[cfg(windows)]
     #[test]
     fn limits_left_by_a_failed_lift_are_lifted_on_the_next_tick() {
         let (_child, t) = spawn();
@@ -834,6 +834,8 @@ mod process_tests {
         assert!(!e.limiter.is_limited(&t));
     }
 
+    // macOS has no caps on CPU or memory.
+    #[cfg(windows)]
     #[test]
     fn a_job_whose_cap_failed_is_kept_for_the_retry() {
         let (_child, t) = spawn();
@@ -869,6 +871,8 @@ mod process_tests {
         assert!(!e.limiter.is_limited(&t));
     }
 
+    // Raising a priority again needs root on macOS.
+    #[cfg(windows)]
     #[test]
     fn a_rule_action_that_failed_is_applied_on_a_later_tick() {
         let (_child, t) = spawn();
@@ -913,11 +917,11 @@ mod process_tests {
         };
         for action in [Action::Kill, Action::Suspend] {
             let err = apply(&mut e, Source::Rule, &t, action).unwrap_err();
-            assert!(err.contains("hosts Windows services"), "{err}");
+            assert!(err.contains("hosts system services"), "{err}");
         }
         // Throttling it is still allowed (and fails here only on the PID).
         let err = apply(&mut e, Source::Rule, &t, Action::EcoQos).unwrap_err();
-        assert!(!err.contains("hosts Windows services"), "{err}");
+        assert!(!err.contains("hosts system services"), "{err}");
     }
 
     fn apply(
@@ -942,10 +946,12 @@ mod process_tests {
         })
     }
 
+    #[cfg(windows)]
     fn priority(t: &ProcessRef) -> Option<PriorityClass> {
         control::inspect(t).unwrap().priority
     }
 
+    #[cfg(windows)]
     /// Windows publishes an EcoQoS change a moment after it is set: the
     /// state read back lags the request (about 2 ms here), so a test that
     /// changed it waits for the new state instead of demanding it at once.
@@ -956,6 +962,8 @@ mod process_tests {
         })
     }
 
+    // Raising a priority again needs root on macOS.
+    #[cfg(windows)]
     #[test]
     fn sources_compose_and_roll_back_independently() {
         let (_child, t) = spawn();
@@ -1014,6 +1022,8 @@ mod process_tests {
         );
     }
 
+    // Not on macOS.
+    #[cfg(windows)]
     #[test]
     fn io_and_memory_priorities_take_the_lowest_and_roll_back() {
         let (_child, t) = spawn();
@@ -1061,6 +1071,8 @@ mod process_tests {
         assert!(e.managed().is_empty());
     }
 
+    // Raising a priority again needs root on macOS.
+    #[cfg(windows)]
     #[test]
     fn manual_changes_survive_rollbacks() {
         let (_child, t) = spawn();
@@ -1104,6 +1116,8 @@ mod process_tests {
         assert!(e.managed().is_empty());
     }
 
+    // Raising a priority again needs root on macOS.
+    #[cfg(windows)]
     #[test]
     fn failed_restores_recover_on_live_ticks_and_preserve_other_sources() {
         for other in [false, true] {
@@ -1157,6 +1171,8 @@ mod process_tests {
         }
     }
 
+    // Raising a priority again needs root on macOS.
+    #[cfg(windows)]
     #[test]
     fn a_failed_kill_keeps_the_live_process_available_for_rollback() {
         let (_child, target) = spawn();
@@ -1181,6 +1197,8 @@ mod process_tests {
         assert!(e.managed().is_empty());
     }
 
+    // macOS has no caps on CPU or memory.
+    #[cfg(windows)]
     #[test]
     fn suspend_memory_cap_and_kill() {
         let (mut child, t) = spawn();
@@ -1208,6 +1226,8 @@ mod process_tests {
         );
     }
 
+    // Raising a priority again needs root on macOS.
+    #[cfg(windows)]
     #[test]
     fn dry_run_logs_only_and_switching_rolls_back() {
         let (_child, t) = spawn();
@@ -1295,6 +1315,8 @@ mod process_tests {
         );
     }
 
+    // macOS has no caps on CPU or memory.
+    #[cfg(windows)]
     #[test]
     fn exited_processes_are_forgotten_and_failures_reported() {
         let (child, t) = spawn();
@@ -1329,6 +1351,8 @@ mod process_tests {
         );
     }
 
+    // Not on macOS.
+    #[cfg(windows)]
     #[test]
     fn trim_memory_is_one_shot_and_announced() {
         let (_child, t) = spawn();

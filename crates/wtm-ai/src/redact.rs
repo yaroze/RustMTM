@@ -76,10 +76,10 @@ pub struct Redactor {
 }
 
 impl Redactor {
-    /// Hides the current Windows account (`%USERNAME%`) too.
+    /// Hides the current account's name too.
     pub fn for_current_user() -> Self {
         Self {
-            user_name: std::env::var("USERNAME").ok(),
+            user_name: std::env::var(if cfg!(windows) { "USERNAME" } else { "USER" }).ok(),
         }
     }
 

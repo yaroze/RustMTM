@@ -1,5 +1,5 @@
-//! The App power page: `[[while_running]]` entries switch the power plan
-//! and keep the computer awake while their apps run.
+//! The App power page: `[[while_running]]` entries keep the computer awake
+//! while their apps run and, on Windows, switch the power plan.
 
 use eframe::egui::{self, RichText, Ui};
 use wtm_policy::{Config, KeepAwake, WhileRunning, remove_while_running, set_while_running};
@@ -80,9 +80,12 @@ impl AppPowerView {
             return Err(crate::i18n::tr("Name at least one program.").to_owned());
         }
         if entry.power_plan.is_none() && entry.keep_awake.is_none() {
-            return Err(
-                crate::i18n::tr("Choose a power plan or keep the computer awake.").to_owned(),
-            );
+            return Err(crate::i18n::tr(if crate::WINDOWS {
+                "Choose a power plan or keep the computer awake."
+            } else {
+                "Keep awake"
+            })
+            .to_owned());
         }
         Ok(entry)
     }
@@ -165,23 +168,27 @@ pub fn app_power_tab(ui: &mut Ui, data: &Data, view: &mut AppPowerView) -> Vec<U
     let admin = matches!(data.mode, Mode::Service { admin: true, .. });
     let plans = view.plans().to_vec();
 
-    ui.label(crate::i18n::tr(
-        "While one of an entry's programs runs, RustWTM switches to its power plan and can keep \
+    if crate::WINDOWS {
+        ui.label(crate::i18n::tr(
+        "While one of an entry's programs runs, RustMTM switches to its power plan and can keep \
          the computer awake. When they exit, the previous plan comes back, unless you chose \
          another one meanwhile. Game mode's plan comes first, then the entries in this order.",
     ));
+    }
     if config.dry_run {
         crate::theme::colored(
             ui,
             warn(),
-            crate::i18n::tr(
-                "Monitoring only: power plans and keeping awake are only previewed in the event log. Switch to Enforcing in Settings.",
-            ),
+            crate::i18n::tr(if !crate::WINDOWS {
+                "Monitoring only (decisions are only logged)"
+            } else {
+                "Monitoring only: power plans and keeping awake are only previewed in the event log. Switch to Enforcing in Settings."
+            }),
         );
     }
     if !admin {
         ui.weak(crate::i18n::tr(
-            "Run RustWTM as administrator to change these entries.",
+            "Run RustMTM as administrator to change these entries.",
         ));
     }
 
@@ -211,7 +218,9 @@ fn now(ui: &mut Ui, data: &Data) {
         return;
     };
     let mut any = false;
-    if let Some(plan) = &power.plan {
+    if crate::WINDOWS
+        && let Some(plan) = &power.plan
+    {
         any = true;
         ui.label(match &power.plan_for {
             Some(entry) => {
@@ -231,7 +240,7 @@ fn now(ui: &mut Ui, data: &Data) {
         });
         if *awake == KeepAwake::Display {
             ui.weak(crate::i18n::tr(
-                "The screen stays on while the RustWTM window runs, also in the tray.",
+                "The screen stays on while the RustMTM window runs, also in the tray.",
             ));
         }
     }
@@ -281,7 +290,10 @@ fn entry_table(
             .show(ui, |ui| {
                 // The buttons first, as on the Cores page.
                 ui.label("");
-                for h in ["Name", "Programs", "Power plan", "Keep awake"] {
+                for h in ["Name", "Programs", "Power plan", "Keep awake"]
+                    .into_iter()
+                    .filter(|h| crate::WINDOWS || *h != "Power plan")
+                {
                     ui.label(RichText::new(crate::i18n::tr(h)).strong());
                 }
                 crate::theme::end_row(ui);
@@ -313,10 +325,12 @@ fn entry_table(
                     });
                     ui.label(&entry.name);
                     ui.label(entry.apps.join(", "));
-                    ui.label(entry.power_plan.as_deref().map_or_else(
-                        || crate::i18n::tr("Unchanged").to_owned(),
-                        |p| plan_label(p, plans),
-                    ));
+                    if crate::WINDOWS {
+                        ui.label(entry.power_plan.as_deref().map_or_else(
+                            || crate::i18n::tr("Unchanged").to_owned(),
+                            |p| plan_label(p, plans),
+                        ));
+                    }
                     ui.horizontal(|ui| {
                         ui.label(awake_label(entry.keep_awake));
                         crate::theme::fill_row(ui);
@@ -355,37 +369,39 @@ fn editor(
         ui.add_sized(
             [320.0, ui.spacing().interact_size.y],
             egui::TextEdit::singleline(&mut view.apps)
-                .hint_text(crate::i18n::tr("e.g. blender.exe, HandBrake*.exe")),
+                .hint_text(crate::i18n::tr("e.g. blender, HandBrake*")),
         )
         .labelled_by(id);
     });
-    option_labelled(
-        ui,
-        icon::POWER,
-        crate::i18n::tr("Power plan"),
-        "",
-        |ui, id| {
-            let shown = if view.plan.is_empty() {
-                crate::i18n::tr("Unchanged").to_owned()
-            } else {
-                plan_label(&view.plan, plans)
-            };
-            egui::ComboBox::from_id_salt("power_plan_choice")
-                .selected_text(shown)
-                .show_ui(ui, |ui| {
-                    ui.selectable_value(
-                        &mut view.plan,
-                        String::new(),
-                        crate::i18n::tr("Unchanged"),
-                    );
-                    for (guid, name) in plans {
-                        ui.selectable_value(&mut view.plan, guid.clone(), name);
-                    }
-                })
-                .response
-                .labelled_by(id);
-        },
-    );
+    if crate::WINDOWS {
+        option_labelled(
+            ui,
+            icon::POWER,
+            crate::i18n::tr("Power plan"),
+            "",
+            |ui, id| {
+                let shown = if view.plan.is_empty() {
+                    crate::i18n::tr("Unchanged").to_owned()
+                } else {
+                    plan_label(&view.plan, plans)
+                };
+                egui::ComboBox::from_id_salt("power_plan_choice")
+                    .selected_text(shown)
+                    .show_ui(ui, |ui| {
+                        ui.selectable_value(
+                            &mut view.plan,
+                            String::new(),
+                            crate::i18n::tr("Unchanged"),
+                        );
+                        for (guid, name) in plans {
+                            ui.selectable_value(&mut view.plan, guid.clone(), name);
+                        }
+                    })
+                    .response
+                    .labelled_by(id);
+            },
+        );
+    }
     option(ui, icon::POWER, crate::i18n::tr("Keep awake"), "", |ui| {
         crate::theme::choice(ui, &mut view.awake, Awake::Off, crate::i18n::tr("No"));
         crate::theme::choice(
@@ -403,7 +419,7 @@ fn editor(
     });
     if view.awake == Awake::Display {
         ui.weak(crate::i18n::tr(
-            "The screen stays on while the RustWTM window runs, also in the tray.",
+            "The screen stays on while the RustMTM window runs, also in the tray.",
         ));
     }
     let entry = view.entry();

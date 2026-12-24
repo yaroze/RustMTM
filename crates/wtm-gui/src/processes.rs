@@ -75,7 +75,7 @@ pub fn eco_label(e: EcoQos) -> &'static str {
     match e {
         EcoQos::On => crate::i18n::tr("On"),
         EcoQos::Off => crate::i18n::tr("Off"),
-        EcoQos::SystemManaged => crate::i18n::tr("Windows decides"),
+        EcoQos::SystemManaged => crate::i18n::tr("macOS decides"),
     }
 }
 
@@ -147,7 +147,7 @@ pub enum Col {
 }
 
 /// Column, header, initial width, numeric (sorts largest first), shown by default.
-pub(crate) const COLUMNS: [(Col, &str, f32, bool, bool); 56] = [
+pub(crate) const COLUMNS: [(Col, &str, f32, bool, bool); if crate::WINDOWS { 56 } else { 44 }] = [
     (Col::Name, "Name", 240.0, false, true),
     (Col::Pid, "PID", 64.0, false, true),
     (Col::Cpu, "CPU", 64.0, true, true),
@@ -178,6 +178,7 @@ pub(crate) const COLUMNS: [(Col, &str, f32, bool, bool); 56] = [
     (Col::DiskWrite, "Disk write", 92.0, true, false),
     (Col::Status, "Status", 110.0, false, false),
     (Col::PeakWorkingSet, "Peak working set", 104.0, true, false),
+    #[cfg(any(windows, test))]
     (Col::PagedPool, "Paged pool", 92.0, true, false),
     (Col::NonPagedPool, "Non-paged pool", 92.0, true, false),
     (Col::PageFaults, "Page faults", 96.0, true, false),
@@ -190,7 +191,9 @@ pub(crate) const COLUMNS: [(Col, &str, f32, bool, bool); 56] = [
         true,
         false,
     ),
+    #[cfg(any(windows, test))]
     (Col::GdiObjects, "GDI objects", 84.0, true, false),
+    #[cfg(any(windows, test))]
     (Col::UserObjects, "USER objects", 84.0, true, false),
     (Col::Cycle, "Cycle", 64.0, true, false),
     (
@@ -200,14 +203,19 @@ pub(crate) const COLUMNS: [(Col, &str, f32, bool, bool); 56] = [
         true,
         false,
     ),
+    #[cfg(any(windows, test))]
     (Col::IoReads, "I/O reads", 96.0, true, false),
+    #[cfg(any(windows, test))]
     (Col::IoWrites, "I/O writes", 96.0, true, false),
+    #[cfg(any(windows, test))]
     (Col::IoOther, "I/O other", 96.0, true, false),
     (Col::IoReadBytes, "I/O read bytes", 100.0, true, false),
     (Col::IoWriteBytes, "I/O write bytes", 100.0, true, false),
+    #[cfg(any(windows, test))]
     (Col::IoOtherBytes, "I/O other bytes", 100.0, true, false),
     (Col::Description, "Description", 200.0, false, false),
     (Col::Publisher, "Publisher", 160.0, false, false),
+    #[cfg(any(windows, test))]
     (
         Col::UacVirtualization,
         "UAC virtualization",
@@ -215,7 +223,9 @@ pub(crate) const COLUMNS: [(Col, &str, f32, bool, bool); 56] = [
         false,
         false,
     ),
+    #[cfg(any(windows, test))]
     (Col::Dep, "Data execution prevention", 110.0, false, false),
+    #[cfg(any(windows, test))]
     (
         Col::StackProtection,
         "Hardware-enforced Stack Protection",
@@ -231,7 +241,9 @@ pub(crate) const COLUMNS: [(Col, &str, f32, bool, bool); 56] = [
         false,
     ),
     (Col::PageFaultDelta, "PF Delta", 80.0, true, false),
+    #[cfg(any(windows, test))]
     (Col::IoPriority, "I/O priority", 90.0, false, false),
+    #[cfg(any(windows, test))]
     (Col::PackageName, "Package name", 240.0, false, false),
     (Col::EfficiencyMode, "Efficiency mode", 110.0, false, false),
 ];
@@ -544,6 +556,7 @@ fn elevated_label(value: Option<bool>) -> &'static str {
 }
 
 /// What the user asked for this frame; handled by the app.
+#[cfg_attr(not(windows), allow(dead_code))]
 pub enum Intent {
     /// Open the live graph for an overview resource card.
     ShowResource(crate::overview::Resource),
@@ -691,7 +704,7 @@ const RECENT_PRESETS: [u32; 5] = [1, 5, 15, 60, 240];
 pub enum UserGrouping {
     Always,
     Never,
-    /// Only while more than one person runs programs on this PC.
+    /// Only while more than one person runs programs on this Mac.
     #[default]
     #[serde(other)]
     Auto,
@@ -701,7 +714,7 @@ pub enum UserGrouping {
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
 pub struct SystemFilter {
-    /// Image names never hidden, although they belong to Windows.
+    /// Image names never hidden, although they belong to the system.
     pub always_show: Vec<String>,
     /// Image names hidden with the system processes.
     pub also_hide: Vec<String>,
@@ -709,6 +722,12 @@ pub struct SystemFilter {
 
 impl Default for SystemFilter {
     fn default() -> Self {
+        if !crate::WINDOWS {
+            return Self {
+                always_show: Vec::new(),
+                also_hide: Vec::new(),
+            };
+        }
         Self {
             always_show: [
                 "explorer.exe",
@@ -737,11 +756,19 @@ impl SystemFilter {
             return false;
         }
         if listed(&self.also_hide)
-            || wtm_core::protection_reason(p.pid, &p.name).is_some_and(|r| r != "RustWTM itself")
+            || wtm_core::protection_reason(p.pid, &p.name).is_some_and(|r| r != "RustMTM itself")
         {
             return true;
         }
         let path = image_path.unwrap_or("").to_lowercase();
+        #[cfg(not(windows))]
+        return part_of_macos(&path) || p.session_id == 0 && path.is_empty();
+        #[cfg(windows)]
+        self.part_of_windows(p, &path)
+    }
+
+    #[cfg(windows)]
+    fn part_of_windows(&self, p: &ProcessInfo, path: &str) -> bool {
         let root = windows_root();
         let in_windows = !root.is_empty() && path.starts_with(&root);
         if p.session_id == 0 && (path.is_empty() || in_windows) {
@@ -754,7 +781,18 @@ impl SystemFilter {
     }
 }
 
+/// Whether the program at `path`, in lower case, came with macOS and is no
+/// app of its own. Finder counts as one.
+#[cfg(not(windows))]
+fn part_of_macos(path: &str) -> bool {
+    ["/system/library/", "/usr/libexec/", "/usr/sbin/", "/sbin/"]
+        .iter()
+        .any(|folder| path.starts_with(folder))
+        && !path.starts_with("/system/library/coreservices/finder.app/")
+}
+
 /// `c:\windows\` in lower case, or empty when unknown.
+#[cfg(windows)]
 fn windows_root() -> String {
     static ROOT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
     ROOT.get_or_init(|| {
@@ -853,7 +891,7 @@ pub struct ProcessView {
     pub recent_minutes: u32,
     /// Only the process table is frozen. Sampling, protection and alerts continue.
     pub paused: Option<std::sync::Arc<Snapshot>>,
-    /// The "Find handle or DLL" window.
+    /// The "Find handle or dylib" window.
     pub find: crate::find_view::FindWindow,
     /// The process owning the window under the pointer, read when the
     /// window picker is dropped; tests put their own answer here.
@@ -1080,7 +1118,8 @@ impl ProcessView {
     }
 
     pub fn normalize_columns(&mut self) {
-        self.visible.remove(&Col::Unknown);
+        // Saved ones too that only the Windows program has.
+        crate::process_columns::keep_known(&mut self.visible, &COLUMNS.map(|c| c.0));
         self.visible.insert(Col::Name);
         crate::process_columns::normalize_order(&mut self.column_order);
         if self.sort == Col::Unknown || !self.visible.contains(&self.sort) {
@@ -1970,10 +2009,10 @@ impl ProcessView {
                 ui,
                 true,
                 crate::theme::icon::ZOOM,
-                crate::i18n::tr("Find handle or DLL"),
+                crate::i18n::tr("Find handle or dylib"),
             )
             .on_hover_text(crate::i18n::tr(
-                "Search every process for a file, key or other object it has open, or a DLL it has loaded",
+                "Search every process for a file, key or other object it has open, or a dylib it has loaded",
             ))
             .clicked()
             {
@@ -1988,7 +2027,7 @@ impl ProcessView {
             }
             if picker.drag_stopped() {
                 // The mouse is captured while dragging, so the release is
-                // seen wherever it happens; released over RustWTM itself is
+                // seen wherever it happens; released over RustMTM itself is
                 // taken as a change of mind.
                 match (self.pointer_process)() {
                     Some(pid) if pid == std::process::id() => {}
@@ -2033,7 +2072,7 @@ impl ProcessView {
                 (
                     QuickFilter::NotResponding,
                     crate::i18n::tr("Not responding"),
-                    crate::i18n::tr("Programs whose window Windows marks as not responding"),
+                    crate::i18n::tr("Programs whose window macOS marks as not responding"),
                 ),
             ];
             if compact_filters {
@@ -2077,7 +2116,7 @@ impl ProcessView {
                 crate::i18n::tr("Hide system processes"),
             )
             .on_hover_text(crate::i18n::tr(
-                "Hide Windows components and services. Edit the program lists in Settings > Processes.",
+                "Hide macOS components and services. Edit the program lists in Settings > Processes.",
             ));
             self.filter_chips(ui);
             if paused.is_some() {
@@ -2643,7 +2682,7 @@ impl ProcessView {
                                                 Layout::right_to_left(Align::Center),
                                                 |ui| {
                                                     ui.weak("—").on_hover_text(crate::i18n::tr(
-                                                        "Per-process network needs the RustWTM service or administrator rights",
+                                                        "Per-process network needs the RustMTM service or administrator rights",
                                                     ));
                                                 },
                                             );
@@ -2975,7 +3014,13 @@ impl ProcessView {
                             .copied()
                             .unwrap_or(usize::MAX)
                     };
-                    rank(a).cmp(&rank(b)).then_with(|| a.key.cmp(&b.key))
+                    let by_name = || a.key.cmp(&b.key);
+                    let chosen = match self.sort {
+                        Col::Name if self.descending => by_name().reverse(),
+                        Col::Name => by_name(),
+                        _ => live_order(&a.total, &b.total),
+                    };
+                    rank(a).cmp(&rank(b)).then(chosen).then_with(by_name)
                 });
                 let mut rows = Vec::with_capacity(members.len() + groups.len());
                 for (i, g) in groups.iter().enumerate() {
@@ -3129,7 +3174,7 @@ fn signed_in_users(procs: &[ProcessInfo], extra: &Extra<'_>) -> usize {
         .iter()
         .filter(|p| p.session_id != 0)
         .filter_map(|p| extra.user(p))
-        .filter(|u| !is_service_account(u))
+        .filter(|u| !is_service_account(u) && (cfg!(windows) || !is_daemon_account(u)))
         .map(str::to_lowercase)
         .collect::<HashSet<_>>()
         .len()
@@ -3143,6 +3188,12 @@ fn is_service_account(account: &str) -> bool {
         .any(|n| n.eq_ignore_ascii_case(name))
         || name.starts_with("DWM-")
         || name.starts_with("UMFD-")
+}
+
+/// Accounts macOS runs its own programs as: `_windowserver`, `_spotlight` and
+/// dozens more. None of them is a person at the Mac.
+fn is_daemon_account(account: &str) -> bool {
+    account.starts_with('_') || ["root", "daemon", "nobody"].contains(&account)
 }
 
 /// Groups the processes at `members` by account; unknown accounts share one
@@ -3284,7 +3335,8 @@ fn user_menu(
         .iter()
         .map(|&i| procs[i].session_id)
         .find(|&s| s != 0);
-    if let (Some(session), Some(account)) = (session, account)
+    if crate::WINDOWS
+        && let (Some(session), Some(account)) = (session, account)
         && !is_service_account(account)
         && crate::context_actions::action(ui, crate::i18n::tr("Sign out…"))
     {
@@ -3315,6 +3367,7 @@ fn each_menu(ui: &mut Ui, all: &[ProcessRef], intents: &mut Vec<Intent>) {
         crate::i18n::tr("Normal mode for all"),
         Command::EcoQos(EcoQos::SystemManaged),
     );
+    #[cfg(windows)]
     each(
         ui,
         crate::i18n::tr("Free memory of all"),
@@ -3330,7 +3383,7 @@ fn many_menu(ui: &mut Ui, picked: &[ProcessRef], intents: &mut Vec<Intent>) {
     ui.weak(crate::i18n::format("{0} selected", &count));
     each_menu(ui, picked, intents);
     ui.menu_button(crate::i18n::tr("Priority"), |ui| {
-        // Realtime can freeze the PC; it is offered for one process at a time.
+        // Realtime can freeze the Mac; it is offered for one process at a time.
         for p in [
             PriorityClass::Idle,
             PriorityClass::BelowNormal,
@@ -3363,12 +3416,13 @@ fn app_menu(ui: &mut Ui, g: &AppGroup, procs: &[ProcessInfo], intents: &mut Vec<
         .collect();
     each_menu(ui, &all, intents);
     crate::theme::divider(ui);
-    if ui
-        .button({
-            let __wtm_i18n_0 = &(g.total.name);
-            crate::i18n::format("Limit all {0}…", std::slice::from_ref(__wtm_i18n_0))
-        })
-        .clicked()
+    if cfg!(windows)
+        && ui
+            .button({
+                let __wtm_i18n_0 = &(g.total.name);
+                crate::i18n::format("Limit all {0}…", std::slice::from_ref(__wtm_i18n_0))
+            })
+            .clicked()
     {
         intents.push(Intent::LimitApp(g.total.name.clone()));
         ui.close();
@@ -3429,7 +3483,8 @@ pub fn context_menu(
 ) {
     // The restart acts on the Explorer showing this desktop, not on another
     // session's or a separate folder-window process.
-    if t.name.eq_ignore_ascii_case("explorer.exe")
+    if crate::WINDOWS
+ && t.name.eq_ignore_ascii_case("explorer.exe")
         && desktop_pid() == Some(t.pid)
         && ui
             .button(crate::i18n::tr("Restart Windows Explorer"))
@@ -3441,6 +3496,7 @@ pub fn context_menu(
         intents.push(Intent::RestartExplorer);
         ui.close();
     }
+    #[cfg(windows)]
     if ui
         .button(crate::i18n::tr("Scan with Microsoft Defender"))
         .clicked()
@@ -3497,12 +3553,12 @@ pub fn context_menu(
         );
         cmd(
             ui,
-            crate::i18n::tr("Off (let Windows decide)"),
+            crate::i18n::tr("Off (let macOS decide)"),
             Command::EcoQos(EcoQos::SystemManaged),
             false,
         );
     });
-    if let Some(topology) = topology.filter(|t| t.hybrid()) {
+    if let Some(topology) = topology.filter(|t| cfg!(windows) && t.hybrid()) {
         ui.menu_button(crate::i18n::tr("CPU core type"), |ui| {
             use wtm_core::cpu::CoreSelection as C;
             cmd(
@@ -3538,60 +3594,64 @@ pub fn context_menu(
             ));
         });
     }
-    ui.menu_button(crate::i18n::tr("Limits"), |ui| {
-        ui.menu_button(crate::i18n::tr("Limit CPU"), |ui| {
-            for (label, cores) in [
-                (crate::i18n::tr("¼ core"), 0.25),
-                (crate::i18n::tr("½ core"), 0.5),
-                (crate::i18n::tr("1 core"), 1.0),
-                (crate::i18n::tr("2 cores"), 2.0),
-                (crate::i18n::tr("4 cores"), 4.0),
-            ] {
-                if cores > f64::from(logical_cpus) {
-                    continue;
+    // macOS has no such limits, and trims no other program.
+    if cfg!(windows) {
+        ui.menu_button(crate::i18n::tr("Limits"), |ui| {
+            ui.menu_button(crate::i18n::tr("Limit CPU"), |ui| {
+                for (label, cores) in [
+                    (crate::i18n::tr("¼ core"), 0.25),
+                    (crate::i18n::tr("½ core"), 0.5),
+                    (crate::i18n::tr("1 core"), 1.0),
+                    (crate::i18n::tr("2 cores"), 2.0),
+                    (crate::i18n::tr("4 cores"), 4.0),
+                ] {
+                    if cores > f64::from(logical_cpus) {
+                        continue;
+                    }
+                    let percent = (cores / f64::from(logical_cpus) * 100.0) as f32;
+                    let limits = Limits {
+                        cpu_percent: Some(percent),
+                        memory_bytes: None,
+                    };
+                    cmd(
+                        ui,
+                        &{
+                            crate::i18n::format(
+                                "{0}  ({1}% of machine)",
+                                &[
+                                    label.to_string(),
+                                    crate::i18n::decimal(format!("{:.2}", percent)),
+                                ],
+                            )
+                        },
+                        Command::Limit(limits),
+                        false,
+                    );
                 }
-                let percent = (cores / f64::from(logical_cpus) * 100.0) as f32;
-                let limits = Limits {
-                    cpu_percent: Some(percent),
-                    memory_bytes: None,
-                };
-                cmd(
-                    ui,
-                    &{
-                        crate::i18n::format(
-                            "{0}  ({1}% of machine)",
-                            &[
-                                label.to_string(),
-                                crate::i18n::decimal(format!("{:.2}", percent)),
-                            ],
-                        )
-                    },
-                    Command::Limit(limits),
-                    false,
-                );
-            }
+            });
+            ui.menu_button(crate::i18n::tr("Limit memory"), |ui| {
+                for mb in [256u64, 512, 1024, 2048, 4096, 8192] {
+                    let limits = Limits {
+                        cpu_percent: None,
+                        memory_bytes: Some(mb << 20),
+                    };
+                    cmd(
+                        ui,
+                        &format_bytes((mb << 20) as f64),
+                        Command::Limit(limits),
+                        false,
+                    );
+                }
+            });
+            cmd(
+                ui,
+                crate::i18n::tr("Remove limits"),
+                Command::Unlimit,
+                false,
+            );
         });
-        ui.menu_button(crate::i18n::tr("Limit memory"), |ui| {
-            for mb in [256u64, 512, 1024, 2048, 4096, 8192] {
-                let limits = Limits {
-                    cpu_percent: None,
-                    memory_bytes: Some(mb << 20),
-                };
-                cmd(
-                    ui,
-                    &format_bytes((mb << 20) as f64),
-                    Command::Limit(limits),
-                    false,
-                );
-            }
-        });
-        cmd(
-            ui,
-            crate::i18n::tr("Remove limits"),
-            Command::Unlimit,
-            false,
-        );
-    });
+    }
+    #[cfg(windows)]
     cmd(
         ui,
         crate::i18n::tr("Free memory"),
@@ -3612,6 +3672,7 @@ pub fn context_menu(
         intents.push(Intent::ShowServices(t.pid));
         ui.close();
     }
+    #[cfg(windows)]
     if ui
         .button({
             let __wtm_i18n_0 = &(t.name);
@@ -3626,6 +3687,7 @@ pub fn context_menu(
         intents.push(Intent::AddToKillList(t.name.clone()));
         ui.close();
     }
+    #[cfg(windows)]
     if ui
         .button(crate::i18n::tr("Block network access"))
         .on_hover_text(crate::i18n::tr(
@@ -3648,12 +3710,14 @@ pub fn context_menu(
             intents.push(Intent::WatchExit(t.clone()));
             ui.close();
         }
-        if ui
-            .button(crate::i18n::tr("Create memory dump file"))
-            .on_hover_text(crate::i18n::tr(
-                "A full dump in your Temp folder, for debugging a hang or crash",
-            ))
-            .clicked()
+        // On macOS that takes the rights of a debugger.
+        if crate::WINDOWS
+            && ui
+                .button(crate::i18n::tr("Create memory dump file"))
+                .on_hover_text(crate::i18n::tr(
+                    "A full dump in your Temp folder, for debugging a hang or crash",
+                ))
+                .clicked()
         {
             intents.push(Intent::Dump(t.clone()));
             ui.close();
@@ -3969,6 +4033,29 @@ mod tests {
         assert!(!view.tree_collapsed && view.tree_toggled.is_empty());
     }
 
+    #[cfg(not(windows))]
+    #[test]
+    fn system_processes_came_with_macos_and_the_lists_override() {
+        let mut lists = SystemFilter::default();
+        let proc = |name: &str, user: u32| {
+            let mut q = p(500, 1, 0.0, 1);
+            q.name = name.into();
+            q.session_id = user;
+            q
+        };
+        let daemon = "/usr/libexec/trustd";
+        assert!(lists.is_system(&proc("trustd", 501), Some(daemon)));
+        assert!(lists.is_system(&proc("unread", 0), None));
+        assert!(!lists.is_system(&proc("unread", 501), None));
+        let finder = "/System/Library/CoreServices/Finder.app/Contents/MacOS/Finder";
+        assert!(!lists.is_system(&proc("Finder", 501), Some(finder)));
+        let vendor = "/Library/PrivilegedHelperTools/vendor";
+        assert!(!lists.is_system(&proc("vendor", 0), Some(vendor)));
+        lists.always_show = vec!["TRUSTD".into()];
+        assert!(!lists.is_system(&proc("trustd", 501), Some(daemon)));
+    }
+
+    #[cfg(windows)]
     #[test]
     fn system_processes_are_windows_components_and_the_lists_override() {
         let root = std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".into());
@@ -4049,6 +4136,71 @@ mod tests {
         assert_eq!(users(&mut view), 0, "only the list is grouped");
         assert_eq!(short_user(r"PC\alice"), "alice");
         assert!(is_service_account(r"Font Driver Host\UMFD-0"));
+    }
+
+    /// macOS runs programs under dozens of accounts of its own. They made the
+    /// list group by account, in the order of their names: idle daemons came
+    /// first and the busy programs far below.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn accounts_of_macos_do_not_group_the_list_and_the_busiest_comes_first() {
+        let mut procs = vec![
+            p(10, 0, 0.0, 1),
+            p(11, 0, 1.0, 2),
+            p(12, 0, 9.0, 3),
+            p(13, 0, 0.0, 4),
+        ];
+        for (q, uid) in procs.iter_mut().zip([263, 88, 501, 501]) {
+            q.session_id = uid;
+        }
+        let facts: &'static crate::backend::FactsMap = Box::leak(Box::new(
+            [
+                ((10, 1), account("_analyticsd")),
+                ((11, 2), account("_windowserver")),
+                ((12, 3), account("ana")),
+                ((13, 4), account("ana")),
+            ]
+            .into_iter()
+            .collect(),
+        ));
+        let extra = with_facts(facts);
+        let snap = Snapshot {
+            interval: None,
+            system: Default::default(),
+            processes: procs,
+            net_traced: false,
+            taken_at_ms: 0,
+        };
+        let shown = |view: &mut ProcessView| -> Vec<String> {
+            let cache = view.rows(&snap, &extra, None);
+            let row = |r: &Row| match *r {
+                Row::Process(i, _) => snap.processes[i].pid.to_string(),
+                Row::App(i) | Row::User(i) => cache.groups[i].key.clone(),
+            };
+            cache.rows.iter().map(row).collect()
+        };
+        let mut view = ProcessView::default();
+        assert_eq!(view.sort, Col::Cpu);
+        assert_eq!(shown(&mut view)[..2], ["12", "11"]);
+        assert_eq!(shown(&mut view).len(), 4, "no account rows");
+        // Asked for, the groups follow the chosen column too.
+        view.user_grouping = UserGrouping::Always;
+        assert_eq!(
+            shown(&mut view),
+            [
+                "ana",
+                "12",
+                "13",
+                "_windowserver",
+                "11",
+                "_analyticsd",
+                "10"
+            ]
+        );
+        view.sort = Col::Name;
+        view.descending = false;
+        let names = shown(&mut view);
+        assert_eq!([&names[0], &names[2]], ["_analyticsd", "_windowserver"]);
     }
 
     #[test]

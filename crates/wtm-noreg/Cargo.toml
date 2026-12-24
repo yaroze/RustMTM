@@ -1,0 +1,16 @@
+[package]
+name = "wtm-noreg"
+description = "The part of the winreg API RustWTM uses, for systems without a registry"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[lib]
+name = "winreg"
+
+[lints]
+workspace = true

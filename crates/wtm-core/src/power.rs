@@ -105,7 +105,7 @@ impl PowerApi for WindowsPower {
 fn directory() -> Result<PathBuf, String> {
     Ok(
         PathBuf::from(std::env::var_os("ProgramData").ok_or("ProgramData is unavailable")?)
-            .join("RustWTM/PowerLimits"),
+            .join("RustMTM/PowerLimits"),
     )
 }
 fn load(path: &Path) -> Result<Option<Journal>, String> {
@@ -145,8 +145,19 @@ struct Manager<B> {
     dir: PathBuf,
     secure: bool,
 }
+
+/// Released by hand: on Unix a child process that is just being started
+/// shares the lock for a moment, so closing the file is not enough.
+struct OperationLock(File);
+
+impl Drop for OperationLock {
+    fn drop(&mut self) {
+        let _ = self.0.unlock();
+    }
+}
+
 impl<B: PowerApi> Manager<B> {
-    fn lock(&self) -> Result<File, String> {
+    fn lock(&self) -> Result<OperationLock, String> {
         if !self.backend.admin() {
             return Err("Administrator rights required to change Windows power limits".into());
         }
@@ -167,7 +178,7 @@ impl<B: PowerApi> Manager<B> {
             .map_err(|e| e.to_string())?;
         lock.try_lock()
             .map_err(|e| format!("Another power-limit operation is running: {e}"))?;
-        Ok(lock)
+        Ok(OperationLock(lock))
     }
     fn refresh_if_active(&mut self, plan: &str) -> Result<(), String> {
         if self.backend.active()? == plan {

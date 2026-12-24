@@ -12,7 +12,7 @@ pub const ANTHROPIC_VERSION: &str = "2026-10-21";
 const FALLBACK_BETA: &str = "server-side-fallback-2026-07-01";
 /// How long one answer may take: thinking models can be slow.
 pub const TIMEOUT_MS: i32 = 180_000;
-const USER_AGENT: &str = concat!("RustWTM/", env!("CARGO_PKG_VERSION"));
+const USER_AGENT: &str = concat!("RustMTM/", env!("CARGO_PKG_VERSION"));
 
 /// Sends one HTTP request; a seam so tests never reach a real provider.
 pub trait Transport {
@@ -88,7 +88,7 @@ impl<T: Transport> Client<T> {
                 .map(|v| format!(" (or set {v})"))
                 .unwrap_or_default();
             return Err(format!(
-                "no API key for {}: add one in Settings → AI or with `wtm ai key`{hint}",
+                "no API key for {}: add one in Settings → AI or with `mtm ai key`{hint}",
                 cfg.provider.label()
             ));
         }
@@ -97,7 +97,7 @@ impl<T: Transport> Client<T> {
             && cfg.base_url().starts_with("http://")
             && !is_loopback_url(cfg.base_url())
         {
-            return Err("an API key is only sent over https:// (or to this PC)".into());
+            return Err("an API key is only sent over https:// (or to this Mac)".into());
         }
         Ok(Self {
             cfg,
@@ -125,7 +125,7 @@ impl<T: Transport> Client<T> {
                 }
                 if self.cfg.provider == ProviderKind::OpenRouter {
                     // OpenRouter's attribution headers, optional.
-                    h.push(("X-Title", "RustWTM".to_owned()));
+                    h.push(("X-Title", "RustMTM".to_owned()));
                 }
             }
         }

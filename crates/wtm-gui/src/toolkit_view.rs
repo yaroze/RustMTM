@@ -287,7 +287,7 @@ impl View {
     }
 
     /// Holds a freeing of memory open for a test to answer.
-    #[cfg(test)]
+    #[cfg(all(test, windows))]
     pub(crate) fn hold_ram_reply(
         &mut self,
     ) -> std::sync::mpsc::SyncSender<Result<MemoryTrimReport, String>> {
@@ -691,7 +691,7 @@ impl View {
                         }
                         if let Ok(local) = std::env::var("LOCALAPPDATA") {
                             let qdir = std::path::PathBuf::from(local)
-                                .join("RustWTM")
+                                .join("RustMTM")
                                 .join("quarantine");
                             if qdir.is_dir()
                                 && ui

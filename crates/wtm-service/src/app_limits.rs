@@ -331,13 +331,19 @@ fn add(job: &Job, p: &ProcessInfo) -> wtm_sys::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(windows)]
     use std::os::windows::process::CommandExt;
+    #[cfg(windows)]
     use std::process::{Child, Command, Stdio};
+    #[cfg(windows)]
     use std::time::Duration;
+    #[cfg(windows)]
     use wtm_core::Sampler;
 
+    #[cfg(windows)]
     struct Guard(Child);
 
+    #[cfg(windows)]
     impl Drop for Guard {
         fn drop(&mut self) {
             let _ = self.0.kill();
@@ -345,6 +351,7 @@ mod tests {
         }
     }
 
+    #[cfg(windows)]
     /// A copy of cmd.exe with a unique name that starts a ping child.
     fn spawn_app(dir: &std::path::Path, name: &str) -> Guard {
         static NEXT_OUTPUT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
@@ -393,6 +400,7 @@ mod tests {
         }
     }
 
+    #[cfg(windows)]
     /// Whether `p` is a child of `parent`. Tests running alongside spawn
     /// the same cmd and ping pair; when one of their cmd processes exits,
     /// its PID can be reused here and its orphaned ping still names it as
@@ -405,6 +413,7 @@ mod tests {
                 .is_some_and(|q| p.create_time >= q.create_time)
     }
 
+    #[cfg(windows)]
     fn sample_with(pids: &[u32]) -> Vec<ProcessInfo> {
         let mut sampler = Sampler::new();
         crate::test_util::wait_for("children in the snapshot", || {
@@ -418,10 +427,13 @@ mod tests {
         })
     }
 
+    #[cfg(windows)]
     fn messages(events: &EventLog) -> Vec<String> {
         events.after(0).into_iter().map(|e| e.message).collect()
     }
 
+    // Only Windows has job objects.
+    #[cfg(windows)]
     #[test]
     fn a_budget_whose_launcher_left_is_lifted_not_dropped() {
         let dir = std::env::temp_dir().join(format!("wtm-applaunch-{}", std::process::id()));
@@ -462,6 +474,8 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    // Only Windows has job objects.
+    #[cfg(windows)]
     #[test]
     fn a_job_that_could_not_be_created_is_tried_again() {
         let dir = std::env::temp_dir().join(format!("wtm-appretry-{}", std::process::id()));
@@ -507,6 +521,8 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    // Only Windows has job objects.
+    #[cfg(windows)]
     #[test]
     fn limits_apps_with_their_children_and_lifts_on_change() {
         let dir = std::env::temp_dir().join(format!("wtm-applimit-{}", std::process::id()));
@@ -698,6 +714,8 @@ mod tests {
         assert_eq!(alerts(&events).len(), 3);
     }
 
+    // Only Windows has job objects.
+    #[cfg(windows)]
     #[test]
     fn failures_are_reported() {
         let events = EventLog::default();
@@ -743,6 +761,8 @@ mod tests {
         );
     }
 
+    // Only Windows has job objects.
+    #[cfg(windows)]
     #[test]
     fn processes_in_foreign_jobs_are_counted_not_reported_one_by_one() {
         let dir = std::env::temp_dir().join(format!("wtm-applimit-foreign-{}", std::process::id()));

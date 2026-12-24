@@ -114,6 +114,11 @@ fn utf16_bounded(s: &str, max: usize) -> Vec<u16> {
         .collect()
 }
 
+/// Whether [`send_message`] can reach `session` at all.
+pub fn can_message(_session: u32) -> bool {
+    true
+}
+
 /// Shows a message box with `title` and `text` on `session`'s desktop, as
 /// Task Manager's Send message, without waiting for the user to close it.
 /// Other users' sessions need administrator rights.

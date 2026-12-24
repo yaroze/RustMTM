@@ -75,7 +75,7 @@ const MAX_TABLE: u32 = 1024 * 1024;
 /// Most slots reported.
 const MAX_MODULES: usize = 64;
 
-/// The memory slots of this PC, empty ones included.
+/// The memory slots of this Mac, empty ones included.
 pub fn memory_modules() -> Result<Vec<MemoryModule>> {
     // SAFETY: no buffer: asks for the size only.
     let size = unsafe { GetSystemFirmwareTable(RSMB, 0, None) };

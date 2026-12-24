@@ -1,7 +1,10 @@
 //! Controlled system repair and network maintenance actions.
 
+#[cfg(windows)]
 use std::os::windows::process::CommandExt;
 use std::process::Command;
+#[cfg(not(windows))]
+use wtm_sys::windowless::CommandExt;
 
 use serde::{Deserialize, Serialize};
 
@@ -174,9 +177,9 @@ pub fn run_repair(action: RepairAction) -> Result<String, String> {
                 .map(|_| format!("DNS updated to {}.", provider.label()))
         }
         RepairAction::CreateRestorePoint => {
-            let script = "Enable-ComputerRestore -Drive \"$env:SystemDrive\\\"; Checkpoint-Computer -Description 'RustWTM Restore Point' -RestorePointType 'MODIFY_SETTINGS'";
+            let script = "Enable-ComputerRestore -Drive \"$env:SystemDrive\\\"; Checkpoint-Computer -Description 'RustMTM Restore Point' -RestorePointType 'MODIFY_SETTINGS'";
             run_cmd("powershell", &["-NoProfile", "-Command", script])
-                .map(|_| "System restore point 'RustWTM Restore Point' created.".to_owned())
+                .map(|_| "System restore point 'RustMTM Restore Point' created.".to_owned())
         }
     }
 }

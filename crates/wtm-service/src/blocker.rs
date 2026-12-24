@@ -11,10 +11,10 @@ use winreg::RegKey;
 use winreg::enums::{HKEY_LOCAL_MACHINE, KEY_ALL_ACCESS};
 
 pub const IFEO: &str = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options";
-/// DWORD value identifying entries RustWTM created.
-const MARKER: &str = "RustWTMBlock";
+/// DWORD value identifying entries RustMTM created.
+const MARKER: &str = "RustMTMBlock";
 const DEBUGGER: &str = "Debugger";
-/// How RustWTM's debugger command ends (see the service's `block_debugger`).
+/// How RustMTM's debugger command ends (see the service's `block_debugger`).
 const BLOCKED_ARG: &str = "--blocked";
 
 pub struct Blocker {
@@ -45,7 +45,7 @@ impl Blocker {
         Ok(Self { root, debugger })
     }
 
-    /// Image names currently blocked by RustWTM (lower case).
+    /// Image names currently blocked by RustMTM (lower case).
     pub fn blocked(&self) -> BTreeSet<String> {
         self.root
             .enum_keys()
@@ -60,7 +60,7 @@ impl Blocker {
             .collect()
     }
 
-    /// Makes the set of RustWTM entries equal to `names`.
+    /// Makes the set of RustMTM entries equal to `names`.
     pub fn sync(&self, names: &[String]) -> io::Result<SyncReport> {
         let wanted: BTreeSet<String> = names.iter().map(|n| n.to_lowercase()).collect();
         let current = self.blocked();
@@ -90,10 +90,11 @@ impl Blocker {
         Ok(true)
     }
 
-    /// Removes every entry RustWTM marked (on uninstall), carrying on past
-    /// failures. A debugger that is no longer RustWTM's (another program
+    /// Removes every entry RustMTM marked (on uninstall), carrying on past
+    /// failures. A debugger that is no longer RustMTM's (another program
     /// replaced it) is left in place; only the marker goes. Returns the
     /// names cleared and the failures.
+    #[cfg_attr(not(windows), allow(dead_code))]
     pub fn remove_all(&self) -> (Vec<String>, Vec<String>) {
         let (mut removed, mut failed) = (Vec::new(), Vec::new());
         for name in self.blocked() {
@@ -105,8 +106,8 @@ impl Blocker {
         (removed, failed)
     }
 
-    /// Takes RustWTM's entry for `name` back out: its debugger only while it
-    /// is still RustWTM's (the one this blocker writes, or any RustWTM build
+    /// Takes RustMTM's entry for `name` back out: its debugger only while it
+    /// is still RustMTM's (the one this blocker writes, or any RustMTM build
     /// wrote), then the marker, then the key once it is empty.
     fn clear(&self, name: &str) -> io::Result<()> {
         let key = self.root.open_subkey_with_flags(name, KEY_ALL_ACCESS)?;
@@ -128,37 +129,44 @@ impl Blocker {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(windows)]
     use winreg::enums::HKEY_CURRENT_USER;
 
+    #[cfg(windows)]
     /// A blocker on a scratch key under HKCU, deleted on drop.
     struct Scratch {
         path: String,
         blocker: Blocker,
     }
 
+    #[cfg(windows)]
     impl Scratch {
         fn new(test: &str) -> Self {
-            let path = format!(r"Software\RustWTM-test-ifeo-{test}-{}", std::process::id());
+            let path = format!(r"Software\RustMTM-test-ifeo-{test}-{}", std::process::id());
             let blocker = Blocker::at(
                 RegKey::predef(HKEY_CURRENT_USER),
                 &path,
-                r#""C:\RustWTM\rustwtm.exe" --blocked"#.into(),
+                r#""C:\RustMTM\rustwtm.exe" --blocked"#.into(),
             )
             .unwrap();
             Self { path, blocker }
         }
     }
 
+    #[cfg(windows)]
     impl Drop for Scratch {
         fn drop(&mut self) {
             let _ = RegKey::predef(HKEY_CURRENT_USER).delete_subkey_all(&self.path);
         }
     }
 
+    #[cfg(windows)]
     fn names(list: &[&str]) -> Vec<String> {
         list.iter().map(|s| (*s).to_owned()).collect()
     }
 
+    // Kept in the registry.
+    #[cfg(windows)]
     #[test]
     fn sync_adds_and_removes_only_its_own_entries() {
         let s = Scratch::new("sync");
@@ -210,6 +218,8 @@ mod tests {
         assert_eq!(foreign, "vsjitdebugger.exe");
     }
 
+    // Kept in the registry.
+    #[cfg(windows)]
     #[test]
     fn unblocking_keeps_a_debugger_another_program_put_there() {
         let s = Scratch::new("sync-taken");
@@ -235,6 +245,8 @@ mod tests {
         assert_eq!(foreign, "vsjitdebugger.exe");
     }
 
+    // Kept in the registry.
+    #[cfg(windows)]
     #[test]
     fn remove_all_clears_only_marked_entries() {
         let s = Scratch::new("remove-all");
@@ -272,11 +284,13 @@ mod tests {
         assert_eq!(b.remove_all(), (Vec::new(), Vec::new()));
     }
 
+    // Kept in the registry.
+    #[cfg(windows)]
     #[test]
     fn unblocking_takes_back_the_debugger_this_blocker_wrote() {
-        let path = format!(r"Software\RustWTM-test-ifeo-own-{}", std::process::id());
+        let path = format!(r"Software\RustMTM-test-ifeo-own-{}", std::process::id());
         let root = RegKey::predef(HKEY_CURRENT_USER);
-        // A debugger of another shape than RustWTM's `--blocked` one.
+        // A debugger of another shape than RustMTM's `--blocked` one.
         let b = Blocker::at(
             RegKey::predef(HKEY_CURRENT_USER),
             &path,
@@ -289,6 +303,8 @@ mod tests {
         let _ = root.delete_subkey_all(&path);
     }
 
+    // Kept in the registry.
+    #[cfg(windows)]
     #[test]
     fn errors_are_reported() {
         let s = Scratch::new("errors");
@@ -297,11 +313,11 @@ mod tests {
         assert!(s.blocker.sync(&[too_long]).is_err());
     }
 
-    /// Writes the real IFEO key, so it only runs where RUSTWTM_SCM_TESTS is
+    /// Writes the real IFEO key, so it only runs where RUSTMTM_SCM_TESTS is
     /// set (an elevated, disposable CI machine).
     #[test]
     fn windows_runs_the_debugger_instead_of_a_blocked_program() {
-        if std::env::var_os("RUSTWTM_SCM_TESTS").is_none() {
+        if std::env::var_os("RUSTMTM_SCM_TESTS").is_none() {
             return;
         }
         let name = format!("wtm-ifeo-test-{}.exe", std::process::id());

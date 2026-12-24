@@ -140,17 +140,19 @@ impl ThreadReader {
         };
         if self.target.as_ref() != Some(&target) {
             self.target = Some(target.clone());
-            self.modules = wtm_core::process_modules(target.pid, target.create_time)
-                .map(|list| {
-                    list.into_iter()
-                        .map(|m| ModuleRange {
-                            name: m.name,
-                            base: m.base,
-                            size: m.size,
-                        })
-                        .collect()
-                })
-                .unwrap_or_default();
+            // They name start addresses, which macOS does not tell.
+            self.modules = if crate::WINDOWS {
+                wtm_core::process_modules(target.pid, target.create_time).unwrap_or_default()
+            } else {
+                Vec::new()
+            }
+            .into_iter()
+            .map(|m| ModuleRange {
+                name: m.name,
+                base: m.base,
+                size: m.size,
+            })
+            .collect();
             self.starts.clear();
             self.last = None;
         }
@@ -273,14 +275,17 @@ pub fn show(ui: &mut Ui, data: &Data, sel: &ProcessRef, intents: &mut Vec<Intent
         fill,
         |ui| {
             egui::Grid::new("threads_grid")
-                .num_columns(6)
+                .num_columns(if crate::WINDOWS { 6 } else { 5 })
                 .striped(true)
                 .spacing(egui::vec2(12.0, 2.0))
                 .show(ui, |ui| {
                     // TID and CPU read the same in every language.
                     ui.weak("TID");
                     ui.weak("CPU");
-                    ui.weak(crate::i18n::tr("Start address"));
+                    // macOS tells it only to a debugger.
+                    if crate::WINDOWS {
+                        ui.weak(crate::i18n::tr("Start address"));
+                    }
                     ui.weak(crate::i18n::tr("State"));
                     ui.weak(crate::i18n::tr("Priority"))
                         .on_hover_text(crate::i18n::tr("Current priority (base priority)"));
@@ -301,12 +306,14 @@ pub fn show(ui: &mut Ui, data: &Data, sel: &ProcessRef, intents: &mut Vec<Intent
                             "Processor time: {0}",
                             std::slice::from_ref(&time),
                         ));
-                        match &t.start {
-                            Some(s) => ui.label(RichText::new(s).monospace().small()),
-                            None => ui.weak("—").on_hover_text(crate::i18n::tr(
-                                "Not readable with this window's rights",
-                            )),
-                        };
+                        if crate::WINDOWS {
+                            match &t.start {
+                                Some(s) => ui.label(RichText::new(s).monospace().small()),
+                                None => ui.weak("—").on_hover_text(crate::i18n::tr(
+                                    "Not readable with this window's rights",
+                                )),
+                            };
+                        }
                         let state = ui.label(state_label(t.state));
                         if t.state == 5 {
                             state.on_hover_text(crate::i18n::format(
@@ -382,6 +389,8 @@ mod tests {
         assert_eq!(out[1].start, None);
     }
 
+    // macOS does not tell where a thread began.
+    #[cfg(windows)]
     #[test]
     fn this_process_lists_its_own_thread_with_a_start_routine() {
         let data = Mutex::new(Data::default());

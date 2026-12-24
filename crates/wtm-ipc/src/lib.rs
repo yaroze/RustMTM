@@ -1,4 +1,4 @@
-//! Protocol between the RustWTM service and its clients (GUI, CLI).
+//! Protocol between the RustMTM service and its clients (GUI, CLI).
 //!
 //! Transport: the local named pipe [`PIPE_NAME`]; every message is a
 //! little-endian `u32` length followed by a postcard-encoded body. The client
@@ -16,12 +16,17 @@ use serde::{Deserialize, Serialize};
 use wtm_core::Snapshot;
 use wtm_core::control::{EcoQos, Limits, PriorityClass, ProcessDetails, ProcessRef};
 use wtm_policy::{AppStats, Finding, MinuteRow, Source};
+#[cfg(any(windows, test))]
 use wtm_sys::services::Presence;
 
-pub const PIPE_NAME: &str = r"\\.\pipe\RustWTM";
+#[cfg(windows)]
+pub const PIPE_NAME: &str = r"\\.\pipe\RustMTM";
+/// Only root can put a socket there.
+#[cfg(not(windows))]
+pub const PIPE_NAME: &str = "/var/run/rustmtm.sock";
 
 /// Name of the Windows service that owns [`PIPE_NAME`].
-pub const SERVICE_NAME: &str = "RustWTM";
+pub const SERVICE_NAME: &str = "RustMTM";
 
 /// SYSTEM, Administrators and the pipe's owner (the server's account, which
 /// creates its instances): full; interactive users: what a client needs
@@ -52,6 +57,9 @@ impl std::fmt::Display for ProtocolMismatch {
 impl std::error::Error for ProtocolMismatch {}
 
 const MAX_FRAME: usize = 32 * 1024 * 1024;
+/// The largest [`Request`], a configuration file, fits many times. The
+/// service reads it before it knows whether the client may ask for that.
+const MAX_REQUEST: usize = 1024 * 1024;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Request {
@@ -324,7 +332,7 @@ pub struct GameStatus {
     pub calmed: usize,
 }
 
-/// The rescue core while engaged: processors left to RustWTM and Windows.
+/// The rescue core while engaged: processors left to RustMTM and Windows.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RescueStatus {
     /// Group-relative logical processor numbers.
@@ -430,10 +438,23 @@ pub fn write_frame_with<T: Serialize>(
 
 /// [`read_frame`] reading the body into `buf`, which keeps its capacity.
 pub fn read_frame_with<T: DeserializeOwned>(r: &mut impl Read, buf: &mut Vec<u8>) -> io::Result<T> {
+    read_bounded(r, buf, MAX_FRAME)
+}
+
+/// Reads a client's request, which is far smaller than a reply may be.
+pub fn read_request(r: &mut impl Read) -> io::Result<Request> {
+    read_bounded(r, &mut Vec::new(), MAX_REQUEST)
+}
+
+fn read_bounded<T: DeserializeOwned>(
+    r: &mut impl Read,
+    buf: &mut Vec<u8>,
+    most: usize,
+) -> io::Result<T> {
     let mut len = [0u8; 4];
     r.read_exact(&mut len)?;
     let len = u32::from_le_bytes(len) as usize;
-    if len > MAX_FRAME {
+    if len > most {
         return Err(invalid("frame too large"));
     }
     // Grown as the body arrives: a header alone commits nothing.
@@ -468,6 +489,22 @@ impl Client {
 
     /// Connects to the pipe `name`. Only the service's own pipe is checked
     /// against the service: other names are test and development servers.
+    #[cfg(not(windows))]
+    pub fn connect_to(name: &str) -> io::Result<Self> {
+        // The kernel says who serves the socket.
+        Self::connect_verified(name, |pipe| match wtm_sys::pipe::server_is_root(pipe)? {
+            true if name == PIPE_NAME => Ok(true),
+            false if name == PIPE_NAME => Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "the socket is not served by the RustMTM service",
+            )),
+            _ => Ok(false),
+        })
+    }
+
+    /// Connects to the pipe `name`. Only the service's own pipe is checked
+    /// against the service: other names are test and development servers.
+    #[cfg(windows)]
     pub fn connect_to(name: &str) -> io::Result<Self> {
         let service = if name == PIPE_NAME {
             wtm_sys::services::presence(SERVICE_NAME)
@@ -479,7 +516,17 @@ impl Client {
 
     /// Connects to `name`, requiring its server to be the service's process
     /// while the service is installed.
+    #[cfg(any(windows, test))]
     fn connect_checked(name: &str, service: Presence) -> io::Result<Self> {
+        Self::connect_verified(name, |pipe| verify_server(pipe, service))
+    }
+
+    /// Connects to `name` and has `verify` say whether its server is the
+    /// service, or refuse it.
+    fn connect_verified(
+        name: &str,
+        verify: impl FnOnce(&File) -> io::Result<bool>,
+    ) -> io::Result<Self> {
         let mut attempts = 0;
         let pipe = loop {
             match wtm_sys::pipe::open_client(name) {
@@ -491,7 +538,7 @@ impl Client {
                 Err(e) => return Err(e),
             }
         };
-        let verified = verify_server(&pipe, service)?;
+        let verified = verify(&pipe)?;
         let mut client = Self {
             pipe,
             admin: false,
@@ -521,7 +568,7 @@ impl Client {
         self.admin
     }
 
-    /// Whether the pipe server is the installed RustWTM service.
+    /// Whether the pipe server is the installed RustMTM service.
     pub fn is_verified(&self) -> bool {
         self.verified
     }
@@ -542,16 +589,17 @@ impl Client {
 /// vouch for anyone, so its pipe is refused: any user could have taken the
 /// name meanwhile. Without the service installed (console mode during
 /// development) the server cannot be verified: `Ok(false)`.
+#[cfg(any(windows, test))]
 fn verify_server(pipe: &File, service: Presence) -> io::Result<bool> {
     match service {
         Presence::Running(pid) if wtm_sys::pipe::server_pid(pipe).ok() == Some(pid) => Ok(true),
         Presence::Running(_) => Err(io::Error::new(
             io::ErrorKind::PermissionDenied,
-            "the pipe is not served by the RustWTM service",
+            "the pipe is not served by the RustMTM service",
         )),
         Presence::NotRunning => Err(io::Error::new(
             io::ErrorKind::PermissionDenied,
-            "the RustWTM service is installed but not running",
+            "the RustMTM service is installed but not running",
         )),
         Presence::Missing => Ok(false),
     }
@@ -824,6 +872,7 @@ mod tests {
         assert_eq!(e.kind(), io::ErrorKind::NotFound);
     }
 
+    #[cfg(windows)]
     #[test]
     fn connect_gives_up_while_the_pipe_stays_busy() {
         let name = pipe_name();
@@ -834,6 +883,7 @@ mod tests {
         assert_eq!(e.raw_os_error(), Some(ERROR_PIPE_BUSY));
     }
 
+    #[cfg(windows)]
     #[test]
     fn the_pipe_grants_clients_exactly_what_they_open_with() {
         let client = format!("(A;;{:#x};;;IU)", wtm_sys::pipe::CLIENT_ACCESS);

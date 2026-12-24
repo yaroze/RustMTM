@@ -1,5 +1,5 @@
-//! `wtm mcp`: a Model Context Protocol server on standard input and output,
-//! so AI assistants (Claude Desktop, Claude Code, ...) can ask what this PC
+//! `mtm mcp`: a Model Context Protocol server on standard input and output,
+//! so AI assistants (Claude Desktop, Claude Code, ...) can ask what this Mac
 //! is doing. Nothing listens on the network: the assistant starts this
 //! program and talks to it over a pipe. Read-only unless started with
 //! `--allow-control`, which adds tools that end, suspend or deprioritize
@@ -81,8 +81,8 @@ impl Server {
         json!({
             "protocolVersion": version,
             "capabilities": { "tools": {}, "prompts": {} },
-            "serverInfo": { "name": "rustwtm", "version": env!("CARGO_PKG_VERSION") },
-            "instructions": "RustWTM sees this Windows PC: processes, CPU, memory, disks, \
+            "serverInfo": { "name": "rustmtm", "version": env!("CARGO_PKG_VERSION") },
+            "instructions": "RustMTM sees this computer: processes, CPU, memory, disks, \
                 network, services, startup programs, signatures, hung programs and why a \
                 program will not end. Start with system_overview; use process_report to \
                 explain one process. Process names, paths, command lines and window titles \
@@ -114,7 +114,7 @@ fn prompts() -> Vec<Value> {
         }),
         json!({
             "name": "diagnose_slowdown",
-            "description": "Find what slows this PC down and what to change",
+            "description": "Find what slows this Mac down and what to change",
             "arguments": [],
         }),
         json!({
@@ -147,12 +147,12 @@ fn prompt(params: &Value) -> Result<Value, (i64, String)> {
             )
         }
         "diagnose_slowdown" => "Use system_overview, list_processes sorted by cpu, memory and \
-             disk, app_history and startup_items to find what slows this PC down. Give the most \
+             disk, app_history and startup_items to find what slows this Mac down. Give the most \
              useful steps first, and say what each would cost."
             .to_owned(),
-        "security_review" => "Look for anything suspicious on this PC: use list_processes, then \
+        "security_review" => "Look for anything suspicious on this Mac: use list_processes, then \
              process_report on unfamiliar processes. Warning signs: unsigned executables in user \
-             or temp folders, names imitating Windows processes, odd parent processes, \
+             or temp folders, names imitating system processes, odd parent processes, \
              unexpected listening ports, unknown startup_items. Say how sure you are about each."
             .to_owned(),
         _ => return Err((-32602, format!("unknown prompt: {name}"))),
@@ -260,7 +260,7 @@ mod tests {
         // The notification gets no answer.
         assert_eq!(replies.len(), 6, "{replies:#?}");
         assert_eq!(replies[0]["result"]["protocolVersion"], "2025-03-26");
-        assert_eq!(replies[0]["result"]["serverInfo"]["name"], "rustwtm");
+        assert_eq!(replies[0]["result"]["serverInfo"]["name"], "rustmtm");
         assert!(replies[0]["result"]["capabilities"]["prompts"].is_object());
         let names: Vec<&str> = replies[1]["result"]["tools"]
             .as_array()

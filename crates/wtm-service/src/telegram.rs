@@ -23,7 +23,7 @@ use wtm_policy::{Config, TelegramConfig};
 use crate::ipc_server::EngineMsg;
 use crate::ipc_server::Shared;
 
-const USER_AGENT: &str = concat!("RustWTM/", env!("CARGO_PKG_VERSION"));
+const USER_AGENT: &str = concat!("RustMTM/", env!("CARGO_PKG_VERSION"));
 /// How long `getUpdates` waits for a message; also how often alerts go out.
 const POLL_SECS: u64 = 2;
 /// Telegram's limit is 4096 characters per message.
@@ -117,7 +117,7 @@ fn api_result(status: u16, body: &[u8]) -> Result<Value, ApiError> {
     }
 }
 
-/// What the bot reads and changes on this PC.
+/// What the bot reads and changes on this Mac.
 pub trait Host {
     fn snapshot(&self) -> Option<Arc<Snapshot>>;
     fn status(&self) -> Status;
@@ -419,7 +419,7 @@ fn count(arg: &str, default: usize, max: usize) -> usize {
     arg.parse::<usize>().map_or(default, |n| n.clamp(1, max))
 }
 
-const CONTROL_OFF: &str = "Control from Telegram is turned off. It requires a control-enabled RustWTM service and local opt-in.";
+const CONTROL_OFF: &str = "Control from Telegram is turned off. It requires a control-enabled RustMTM service and local opt-in.";
 const PRIVATE_CONTROL: &str = "Control is available only in an allowed private chat with the bot.";
 
 fn control_command(cmd: &str) -> bool {
@@ -522,7 +522,7 @@ impl<A: Api, H: Host> Bot<A, H> {
             .collect();
         self.call("setMyCommands", json!({ "commands": commands }))?;
         let hello = Reply::text(format!(
-            "✅ RustWTM is connected on <b>{}</b>. Send /help for what I can do.",
+            "✅ RustMTM is connected on <b>{}</b>. Send /help for what I can do.",
             esc(&self.computer)
         ));
         self.send_all(&hello)
@@ -666,7 +666,7 @@ impl<A: Api, H: Host> Bot<A, H> {
         self.send(
             chat,
             &Reply::text(format!(
-                "This chat is not allowed to use this bot.\nIts ID is <code>{chat}</code>: add it in RustWTM → Settings → Telegram to allow it."
+                "This chat is not allowed to use this bot.\nIts ID is <code>{chat}</code>: add it in RustMTM → Settings → Telegram to allow it."
             )),
         )
     }
@@ -726,7 +726,7 @@ impl<A: Api, H: Host> Bot<A, H> {
             });
         }
         let Some(snap) = self.host.snapshot() else {
-            return Reply::text("RustWTM is still starting; try again in a few seconds.");
+            return Reply::text("RustMTM is still starting; try again in a few seconds.");
         };
         let procs = &snap.processes;
         match cmd.as_str() {
@@ -774,14 +774,14 @@ impl<A: Api, H: Host> Bot<A, H> {
     }
 
     fn help(&self, private: bool) -> Reply {
-        let mut text = format!("<b>RustWTM</b> on <b>{}</b>\n\n", esc(&self.computer));
+        let mut text = format!("<b>RustMTM</b> on <b>{}</b>\n\n", esc(&self.computer));
         let can_control = self.cfg.control && private;
         for (c, d) in MENU {
             if can_control || !control_command(c) {
                 text.push_str(&format!("/{c} – {}\n", esc(d)));
             }
         }
-        text.push_str("\nProcesses can be named by PID or by name (chrome or chrome.exe).");
+        text.push_str("\nProcesses can be named by PID or by name (such as chrome).");
         if !can_control {
             let message = if private {
                 CONTROL_OFF
@@ -1440,7 +1440,7 @@ impl<A: Api, H: Host> Bot<A, H> {
         }
         if op != ServiceOp::Start && name.eq_ignore_ascii_case(wtm_ipc::SERVICE_NAME) {
             return Reply::text(
-                "Stopping RustWTM itself would also stop this bot; do it on the PC.",
+                "Stopping RustMTM itself would also stop this bot; do it on the Mac.",
             );
         }
         let verb = match op {
@@ -1502,7 +1502,7 @@ impl<A: Api, H: Host> Bot<A, H> {
     fn panic(&mut self, chat: i64, procs: &[ProcessInfo]) -> Reply {
         let config = self.host.config();
         if config.kill.is_empty() {
-            return Reply::text("The kill list is empty; add programs in RustWTM → Kill list.");
+            return Reply::text("The kill list is empty; add programs in RustMTM → Kill list.");
         }
         let host = &self.host;
         let targets = wtm_policy::panic_targets(&config.kill, procs, &mut |p| host.command_line(p));
@@ -1643,7 +1643,7 @@ impl<A: Api, H: Host> Bot<A, H> {
             };
         }
         let Some(snap) = self.host.snapshot() else {
-            return Pressed::Toast("RustWTM is still starting.".into());
+            return Pressed::Toast("RustMTM is still starting.".into());
         };
         let procs = &snap.processes;
         match kind {
@@ -1701,7 +1701,7 @@ impl<A: Api, H: Host> Bot<A, H> {
 }
 
 fn computer_name() -> String {
-    std::env::var("COMPUTERNAME").unwrap_or_else(|_| "this PC".into())
+    std::env::var("COMPUTERNAME").unwrap_or_else(|_| "this Mac".into())
 }
 
 fn describe(e: ApiError) -> String {
@@ -1733,7 +1733,7 @@ fn test_with(api: &mut impl Api, cfg: &TelegramConfig, computer: &str) -> Result
     for chat in &cfg.chats {
         let body = json!({
             "chat_id": chat,
-            "text": format!("🔔 Test message from RustWTM on {computer}."),
+            "text": format!("🔔 Test message from RustMTM on {computer}."),
         });
         if let Err(e) = api.call("sendMessage", body, timeout) {
             let e = describe(e);
@@ -1874,7 +1874,7 @@ fn run(
                     conflict_told = true;
                     events.warn(
                         None,
-                        "Another program is reading this Telegram bot's messages; give RustWTM its own bot",
+                        "Another program is reading this Telegram bot's messages; give RustMTM its own bot",
                     );
                 }
                 std::thread::sleep(Duration::from_secs(10));
@@ -1895,6 +1895,12 @@ fn clean_cpu(v: f32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const PROTECTED: &str = if cfg!(windows) {
+        "csrss.exe"
+    } else {
+        "WindowServer"
+    };
     use std::cell::RefCell;
     use std::collections::VecDeque;
     use std::rc::Rc;
@@ -1936,7 +1942,7 @@ mod tests {
                 .borrow_mut()
                 .push((method.to_owned(), body.clone()));
             match method {
-                "getMe" => Ok(json!({"username": "RustWtmBot"})),
+                "getMe" => Ok(json!({"username": "RustMtmBot"})),
                 "getUpdates" if body["offset"] == -1 => Ok(Value::Array(
                     self.backlog.last().cloned().into_iter().collect(),
                 )),
@@ -2096,7 +2102,7 @@ mod tests {
                 proc(100, "chrome.exe", 30.0),
                 proc(101, "chrome.exe", 5.0),
                 proc(200, "node.exe", 50.0),
-                proc(300, "csrss.exe", 0.0),
+                proc(300, PROTECTED, 0.0),
                 proc(666, "stubborn.exe", 1.0),
             ],
             ..FakeHost::default()
@@ -2179,7 +2185,7 @@ mod tests {
             "chat": {"id": ME, "type": "group"}, "from": {}, "text": "lunch?"}}));
         b.tick().unwrap();
         assert!(texts(&calls).is_empty(), "{:?}", texts(&calls));
-        b.api.updates.push_back(message(3, ME, "/top@rustwtmbot"));
+        b.api.updates.push_back(message(3, ME, "/top@rustmtmbot"));
         b.tick().unwrap();
         assert_eq!(texts(&calls).len(), 1, "its own name, any case");
         assert!(addressed_to("/top", None) && !addressed_to("/top@x", None));
@@ -2507,7 +2513,9 @@ mod tests {
         );
         assert!(sent[sent.len() - 1].contains("expired"), "{sent:?}");
 
-        b.api.updates.push_back(message(5, ME, "/kill csrss"));
+        b.api
+            .updates
+            .push_back(message(5, ME, &format!("/kill {PROTECTED}")));
         b.tick().unwrap();
         let reply = texts(&calls).pop().unwrap();
         assert!(
@@ -2595,7 +2603,7 @@ mod tests {
             message(2, ME, "/free 3000"),
             message(3, ME, "/free 9999"),
             message(4, ME, "/services sql"),
-            message(5, ME, "/stopsvc RustWTM"),
+            message(5, ME, "/stopsvc RustMTM"),
             message(6, ME, "/startsvc Nope"),
             message(7, ME, "/panic"),
         ]);
@@ -2662,11 +2670,11 @@ mod tests {
     }
 
     #[test]
-    fn services_restart_but_rustwtm_does_not() {
+    fn services_restart_but_rustmtm_does_not() {
         let (mut b, calls) = bot(true);
         b.api.updates.extend([
             message(1, ME, "/restartsvc Spooler"),
-            message(2, ME, "/restartsvc rustwtm"),
+            message(2, ME, "/restartsvc rustmtm"),
             message(3, ME, "/info 100"),
         ]);
         b.tick().unwrap();

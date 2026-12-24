@@ -234,7 +234,7 @@ impl Default for InsightsConfig {
             handle_min: 10_000,
             thread_growth_per_hour: 50.0,
             thread_min: 500,
-            exempt: vec!["explorer.exe".into(), "Taskmgr.exe".into()],
+            exempt: crate::DESKTOP.map(String::from).to_vec(),
         }
     }
 }
@@ -684,7 +684,7 @@ mod tests {
                 stats("leaky.exe", 300, 1.0, 500.0, 4096),
                 stats("brief.exe", 10, 90.0, 900.0, 9000), // too few minutes
                 stats("small-leak.exe", 300, 1.0, 500.0, 300), // below growth_min_mb
-                stats("Taskmgr.exe", 300, 50.0, 0.0, 100), // exempt
+                stats(crate::DESKTOP[1], 300, 50.0, 0.0, 100), // exempt
             ],
             &cfg,
         );
@@ -712,14 +712,18 @@ mod tests {
         assert_eq!(raised.len(), 1);
         assert!(restores.is_empty());
 
-        let procs = [proc(1, "HOG.EXE"), proc(2, "hog.exe"), proc(3, "other.exe")];
+        let procs = [
+            proc(101, "HOG.EXE"),
+            proc(2, "hog.exe"),
+            proc(3, "other.exe"),
+        ];
         let d = p.tick(&procs, &cfg);
         // Two default chronic actions for each of the two instances.
         assert_eq!(d.len(), 4);
         assert!(p.tick(&procs, &cfg).is_empty(), "applied once per instance");
 
         // A new instance is covered on the next tick.
-        let more = [proc(1, "hog.exe"), proc(2, "hog.exe"), proc(5, "hog.exe")];
+        let more = [proc(101, "hog.exe"), proc(2, "hog.exe"), proc(5, "hog.exe")];
         assert_eq!(p.tick(&more, &cfg).len(), 2);
 
         // Same finding again: not raised twice.
@@ -729,7 +733,7 @@ mod tests {
         let (_, restores) = p.update(vec![], &cfg);
         let mut pids: Vec<u32> = restores.iter().map(|d| d.target().pid).collect();
         pids.sort_unstable();
-        assert_eq!(pids, [1, 2, 5]);
+        assert_eq!(pids, [2, 5, 101]);
     }
 
     #[test]
@@ -742,13 +746,13 @@ mod tests {
             detail: "x".into(),
         };
         p.update(vec![finding], &cfg);
-        let procs = [proc(1, "çay.EXE"), proc(2, "cay.exe")];
+        let procs = [proc(101, "çay.EXE"), proc(2, "cay.exe")];
         let pids: Vec<u32> = p
             .tick(&procs, &cfg)
             .iter()
             .map(|d| d.target().pid)
             .collect();
-        assert_eq!(pids, [1, 1]);
+        assert_eq!(pids, [101, 101]);
     }
 
     #[test]
@@ -763,7 +767,7 @@ mod tests {
             }],
             &cfg,
         );
-        assert!(p.tick(&[proc(1, "leaky.exe")], &cfg).is_empty());
+        assert!(p.tick(&[proc(101, "leaky.exe")], &cfg).is_empty());
     }
 
     #[test]
@@ -887,7 +891,7 @@ mod tests {
                 })
                 .collect()
         };
-        let procs = [proc(1, "app.exe")];
+        let procs = [proc(101, "app.exe")];
         let mut p = InsightPolicy::new();
         p.update(vec![found(FindingKind::ChronicCpu)], &cfg);
         assert_eq!(applied(p.tick(&procs, &cfg)), [Action::EcoQos]);

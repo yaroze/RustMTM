@@ -120,7 +120,7 @@ impl View {
             ui.set_width(width);
             ui.horizontal_wrapped(|ui| {
                 ui.heading(i18n::tr(match session.reason {
-                    Reason::FirstRun => "Welcome to RustWTM",
+                    Reason::FirstRun => "Welcome to RustMTM",
                     Reason::Updated => "Welcome back",
                     Reason::Manual => "Quick setup",
                 }));
@@ -249,7 +249,7 @@ fn body(ui: &mut Ui, session: &mut Session) {
     match session.step {
         0 => {
             ui.label(i18n::tr(
-                "Understand your PC, inspect changes and keep important work responsive.",
+                "Understand your Mac, inspect changes and keep important work responsive.",
             ));
             theme::setting_row(ui, i18n::tr("Language"), |ui, label| {
                 egui::ComboBox::from_id_salt("setup-language")

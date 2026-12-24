@@ -1,4 +1,4 @@
-//! "Find handle or DLL": a window that searches every process for a file,
+//! "Find handle or dylib": a window that searches every process for a file,
 //! key or other object it has open, or a DLL it has loaded, as Process
 //! Explorer's Find does. The search runs on a worker thread, one process
 //! at a time, and its hits arrive here process by process.
@@ -58,12 +58,12 @@ pub fn window(ctx: &egui::Context, w: &mut FindWindow, data: &Data) -> Option<Fi
         .frame(crate::theme::dialog_frame(ctx))
         .show(ctx, |ui| {
         ui.set_width(ui.available_width().min(720.0));
-        ui.heading(crate::i18n::tr("Find handle or DLL"));
+        ui.heading(crate::i18n::tr("Find handle or dylib"));
         ui.weak(crate::i18n::tr(
-            "Processes with a file, key or other object open, or a DLL loaded, whose name contains the text.",
+            "Processes with a file, key or other object open, or a dylib loaded, whose name contains the text.",
         ));
         ui.horizontal(|ui| {
-            let label = crate::i18n::tr("Text in a file, key, object or DLL name");
+            let label = crate::i18n::tr("Text in a file, key, object or dylib name");
             let edit = ui.add(
                 egui::TextEdit::singleline(&mut w.query)
                     .char_limit(256)
@@ -148,7 +148,9 @@ fn progress(ui: &mut egui::Ui, s: &FindState, running: bool) {
     }
     // Only a search that reached every process may say nothing matched.
     if p.done && p.hits == 0 && p.total > 0 && p.searched == p.total {
-        ui.label(crate::i18n::tr("No process has a matching handle or DLL."));
+        ui.label(crate::i18n::tr(
+            "No process has a matching handle or dylib.",
+        ));
     }
 }
 

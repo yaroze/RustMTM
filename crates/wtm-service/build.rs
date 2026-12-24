@@ -1,4 +1,4 @@
-//! Embeds the RustWTM icon and version information in the executable.
+//! Embeds the RustMTM icon and version information in the executable.
 
 fn main() {
     println!("cargo:rerun-if-changed=../../assets/rustwtm.ico");
@@ -7,8 +7,8 @@ fn main() {
     }
     let mut res = winresource::WindowsResource::new();
     res.set_icon("../../assets/rustwtm.ico")
-        .set("ProductName", "RustWTM")
-        .set("FileDescription", "RustWTM governor service")
+        .set("ProductName", "RustMTM")
+        .set("FileDescription", "RustMTM governor service")
         .set("CompanyName", "OXOGNET OÜ")
         .set(
             "LegalCopyright",

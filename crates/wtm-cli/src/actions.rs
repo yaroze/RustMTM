@@ -1,14 +1,18 @@
 //! Process control subcommands.
 
 use std::process::ExitCode;
+#[cfg(any(windows, test))]
 use std::sync::Arc;
+#[cfg(any(windows, test))]
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::{Duration, Instant, SystemTime};
+#[cfg(any(windows, test))]
+use std::time::Instant;
+use std::time::{Duration, SystemTime};
 
 use anyhow::bail;
-use wtm_core::control::{
-    self, ControlResult, EcoQos, Limiter, Limits, PriorityClass, ProcessDetails, ProcessRef,
-};
+use wtm_core::control::{self, ControlResult, EcoQos, PriorityClass, ProcessDetails, ProcessRef};
+#[cfg(any(windows, test))]
+use wtm_core::control::{Limiter, Limits};
 use wtm_core::{ProcessInfo, Sampler};
 
 use crate::{parse, table};
@@ -132,6 +136,7 @@ pub fn resume(specs: &[String]) -> anyhow::Result<ExitCode> {
     for_each(specs, "resume", control::resume)
 }
 
+#[cfg(any(windows, test))]
 pub fn dump(specs: &[String], dir: &std::path::Path) -> anyhow::Result<ExitCode> {
     let mut ok = true;
     for t in resolve(specs, &snapshot()?)? {
@@ -151,6 +156,7 @@ pub fn dump(specs: &[String], dir: &std::path::Path) -> anyhow::Result<ExitCode>
     Ok(exit_code(ok))
 }
 
+#[cfg(any(windows, test))]
 pub fn trim(specs: &[String]) -> anyhow::Result<ExitCode> {
     for_each(specs, "free memory", control::trim_memory)
 }
@@ -163,6 +169,7 @@ pub fn eco(specs: &[String], mode: EcoQos) -> anyhow::Result<ExitCode> {
     for_each(specs, "eco", |t| control::set_eco_qos(t, mode))
 }
 
+#[cfg(any(windows, test))]
 pub fn affinity(specs: &[String], cpus: Option<&str>) -> anyhow::Result<ExitCode> {
     let Some(cpus) = cpus else {
         let mut ok = true;
@@ -181,6 +188,7 @@ pub fn affinity(specs: &[String], cpus: Option<&str>) -> anyhow::Result<ExitCode
     for_each(specs, "affinity", |t| control::set_affinity(t, mask))
 }
 
+#[cfg(any(windows, test))]
 pub fn core_affinity(
     specs: &[String],
     selection: wtm_core::cpu::CoreSelection,
@@ -190,6 +198,7 @@ pub fn core_affinity(
     })
 }
 
+#[cfg(any(windows, test))]
 /// Report line for `affinity` without a CPU list: `Ok` for stdout, `Err` for stderr.
 fn affinity_line(
     t: &ProcessRef,
@@ -306,6 +315,7 @@ fn uptime(d: Duration) -> String {
     }
 }
 
+#[cfg(any(windows, test))]
 pub fn limit(
     specs: &[String],
     cpu_percent: Option<f32>,
@@ -341,6 +351,7 @@ pub fn limit(
     Ok(exit_code(ok))
 }
 
+#[cfg(any(windows, test))]
 /// Prints the limited processes every second until they have all exited or
 /// `stop` is set; then lifts the limits. Returns whether lifting succeeded.
 fn hold(
@@ -391,6 +402,7 @@ fn hold(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(windows)]
     use std::process::{Child, Command, Stdio};
     use wtm_core::control::ControlError;
 
@@ -559,8 +571,10 @@ mod tests {
         assert_eq!(yes_no(false), "no");
     }
 
+    #[cfg(windows)]
     struct Guard(Child);
 
+    #[cfg(windows)]
     impl Drop for Guard {
         fn drop(&mut self) {
             let _ = self.0.kill();
@@ -568,6 +582,8 @@ mod tests {
         }
     }
 
+    // Only Windows has job objects.
+    #[cfg(windows)]
     #[test]
     fn hold_lifts_limits_when_stopped() {
         let child = Guard(

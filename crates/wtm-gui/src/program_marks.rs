@@ -1,5 +1,5 @@
 //! Marks beside program names in the process list: 32-bit, unsigned, signed
-//! by nobody this PC trusts, and changed after signing.
+//! by nobody this Mac trusts, and changed after signing.
 //!
 //! Signatures are checked offline on one background thread at the lowest
 //! priority, as the whole file has to be read and hashed. Each new process has
@@ -197,7 +197,7 @@ impl Marks {
                     .small(),
             )
             .on_hover_text(crate::i18n::tr(
-                "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.",
+                "The program file is signed, but this Mac does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this Mac.",
             ));
         } else if self.unsigned {
             ui.label(RichText::new(crate::i18n::tr("Unsigned")).weak().small())

@@ -3,13 +3,17 @@
 mod actions;
 mod ai;
 mod config;
+#[cfg(any(windows, test))]
 mod cores;
 mod kill;
 mod mcp;
 mod parse;
 mod ports;
+#[cfg(any(windows, test))]
 mod power;
 mod table;
+mod tasks;
+#[cfg(any(windows, test))]
 mod toolkit;
 mod top;
 
@@ -21,17 +25,32 @@ use clap::{Parser, Subcommand, ValueEnum};
 use wtm_core::control::{self, EcoQos, PriorityClass};
 use wtm_core::{Sampler, SortKey, sort_processes};
 
+const ABOUT: &str = if cfg!(windows) {
+    "RustMTM - Windows task manager"
+} else {
+    "RustMTM - task manager"
+};
+
+const CREDIT: &str = "\
+RustMTM is a macOS port of RustWTM by Ersin KOÇ, OXOGNET OÜ and its contributors
+(https://github.com/RustWTM/RustWTM), under the MIT license. It is an
+independent project, not made or endorsed by them.
+
+Copyright (c) 2026 Ersin KOÇ
+Copyright (c) 2026 yaroze (macOS port)";
+
 #[derive(Parser)]
-#[command(name = "wtm", version, about = "RustWTM - Windows task manager")]
+#[command(name = if cfg!(windows) { "wtm" } else { "mtm" }, version, about = ABOUT, after_help = CREDIT)]
 struct Cli {
     #[command(subcommand)]
     command: Command,
 }
 
-/// Targets are PIDs or image names (`.exe` optional, case-insensitive);
+/// Targets are PIDs or program names (upper or lower case);
 /// a name applies to every process with that name.
 #[derive(Subcommand)]
 enum Command {
+    #[cfg(any(windows, test))]
     /// Inspect or change the Ctrl+Shift+Esc Task Manager replacement
     TaskManager {
         #[arg(long, conflicts_with = "restore")]
@@ -40,11 +59,13 @@ enum Command {
         #[arg(long, conflicts_with = "enable")]
         restore: bool,
     },
+    #[cfg(any(windows, test))]
     /// Read or explicitly change shared Windows power-plan frequency limits
     Power {
         #[command(subcommand)]
         action: Option<power::PowerCommand>,
     },
+    #[cfg(any(windows, test))]
     /// List CPU Sets, processor groups and relative P/E/LP-E tiers, and
     /// where the service runs the processes it placed on cores
     Cores {
@@ -58,6 +79,7 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    #[cfg(any(windows, test))]
     /// Scan or clean temporary files, shader/browser caches, Recycle Bin, or system RAM
     Clean {
         /// Actually delete files (default is a dry-run scan)
@@ -72,21 +94,24 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
-    /// Inspect, enable, or disable Windows scheduled tasks
+    /// Inspect, enable, or disable scheduled tasks
     Tasks {
         #[command(subcommand)]
-        action: toolkit::TaskCommand,
+        action: tasks::TaskCommand,
     },
+    #[cfg(any(windows, test))]
     /// Scan for suspicious processes, startup entries, services, and files
     Risk {
         #[command(subcommand)]
         action: toolkit::RiskCommand,
     },
+    #[cfg(any(windows, test))]
     /// Inspect, apply, or undo reversible Windows privacy and performance tweaks
     Tweaks {
         #[command(subcommand)]
         action: toolkit::TweakCommand,
     },
+    #[cfg(any(windows, test))]
     /// Run system file repair (SFC/DISM), DNS profile changes, or network reset
     Repair {
         #[command(subcommand)]
@@ -117,7 +142,7 @@ enum Command {
         allow_control: bool,
     },
     /// Ask an AI provider (Claude, OpenAI, Gemini, local models...) to
-    /// explain a process or advise on this PC, with your own API key
+    /// explain a process or advise on this Mac, with your own API key
     Ai {
         #[command(subcommand)]
         action: ai::AiCommand,
@@ -145,6 +170,7 @@ enum Command {
         #[arg(long, short)]
         tree: bool,
     },
+    #[cfg(any(windows, test))]
     /// Write a full memory dump file of processes, for debugging
     Dump {
         #[arg(required = true)]
@@ -153,6 +179,7 @@ enum Command {
         #[arg(long, short)]
         dir: Option<std::path::PathBuf>,
     },
+    #[cfg(any(windows, test))]
     /// Free RAM: move working sets to the standby list (nothing is lost)
     Trim {
         #[arg(required = true)]
@@ -171,10 +198,11 @@ enum Command {
     /// Change the priority class
     Priority {
         target: String,
-        /// Realtime needs elevation, otherwise Windows silently uses High
+        /// Realtime needs administrator rights, otherwise High is used
         #[arg(value_enum)]
         class: PriorityArg,
     },
+    #[cfg(any(windows, test))]
     /// Show or set the CPU affinity, e.g. `0-3,6` or `0xF`
     Affinity {
         target: String,
@@ -189,7 +217,7 @@ enum Command {
         #[arg(long)]
         all_cores: bool,
     },
-    /// Toggle efficiency mode (EcoQoS power throttling)
+    /// Toggle efficiency mode (background CPU and disk use)
     Eco {
         target: String,
         #[arg(value_enum, default_value_t = EcoArg::On)]
@@ -204,20 +232,21 @@ enum Command {
         #[arg(long, short = 'n', default_value_t = 20)]
         limit: usize,
     },
-    /// Inspect or change this user's RustWTM administrator/startup preference
+    /// Inspect or change this user's RustMTM administrator/startup preference
     GuiStartup {
         #[arg(long, action = clap::ArgAction::Set)]
         administrator: Option<bool>,
         #[arg(long, action = clap::ArgAction::Set)]
         autostart: Option<bool>,
     },
+    #[cfg(any(windows, test))]
     /// Per-app CPU / memory budgets enforced by the service (persistent)
     AppLimit {
         #[command(subcommand)]
         action: config::LimitAction,
     },
     /// The kill list: programs the service may end (automatically when they
-    /// keep eating CPU, or all at once with `wtm panic`)
+    /// keep eating CPU, or all at once with `mtm panic`)
     KillList {
         #[command(subcommand)]
         action: kill::KillAction,
@@ -238,7 +267,7 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
-    /// End whatever keeps a port busy, e.g. `wtm free-port 3000` (preview
+    /// End whatever keeps a port busy, e.g. `mtm free-port 3000` (preview
     /// without --yes)
     FreePort {
         #[arg(value_parser = parse_port)]
@@ -254,6 +283,7 @@ enum Command {
         #[command(subcommand)]
         action: config::Action,
     },
+    #[cfg(any(windows, test))]
     /// Hard-cap CPU and/or memory using a job object
     Limit {
         #[arg(required = true)]
@@ -321,7 +351,7 @@ enum EcoArg {
     On,
     /// Never throttle
     Off,
-    /// Let Windows decide (default for all processes)
+    /// Let the system decide (default for all processes)
     Auto,
 }
 
@@ -341,17 +371,17 @@ fn service_connection_message(error: &io::Error) -> String {
         .and_then(|cause| cause.downcast_ref::<wtm_ipc::ProtocolMismatch>());
     if let Some(mismatch) = mismatch {
         let recovery = if mismatch.service < mismatch.client {
-            "Update the installed RustWTM package to match this CLI"
+            "Update the installed RustMTM package to match this CLI"
         } else {
-            "Run wtm.exe from the same release as the service"
+            "Run mtm from the same release as the service"
         };
-        format!("RustWTM service protocol mismatch ({error}). {recovery}")
+        format!("RustMTM service protocol mismatch ({error}). {recovery}")
     } else {
-        format!("RustWTM service not reachable ({error})")
+        format!("RustMTM service not reachable ({error})")
     }
 }
 
-/// Ends the kill list: through the service when this prompt is elevated
+/// Ends the kill list: through the service when run as an administrator
 /// (it can end anything), otherwise directly with our own rights.
 fn run_panic(yes: bool) -> anyhow::Result<ExitCode> {
     let mut client = wtm_ipc::Client::connect()
@@ -361,7 +391,7 @@ fn run_panic(yes: bool) -> anyhow::Result<ExitCode> {
     // took the pipe's name while the service is not running.
     anyhow::ensure!(
         client.is_verified(),
-        "the RustWTM pipe is not served by the installed service; its kill list is not used"
+        "the RustMTM pipe is not served by the installed service; its kill list is not used"
     );
     let text = kill::fetch(&mut client)?;
     let entries = wtm_policy::Config::from_toml(&text)?.kill;
@@ -427,9 +457,11 @@ fn main() -> anyhow::Result<ExitCode> {
     control::enable_debug_privilege();
 
     match cli.command {
+        #[cfg(any(windows, test))]
         Command::Power { action } => {
             power::run(action.unwrap_or(power::PowerCommand::Show { json: false }))
         }
+        #[cfg(any(windows, test))]
         Command::Cores { json, action } => cores::run(
             json,
             action,
@@ -454,6 +486,7 @@ fn main() -> anyhow::Result<ExitCode> {
                 .map(|()| ExitCode::SUCCESS)
         }
         Command::Info { targets, json } => actions::info(&targets, json),
+        #[cfg(any(windows, test))]
         Command::TaskManager { enable, restore } => {
             let state = if enable || restore {
                 wtm_core::task_manager::configure(enable)
@@ -490,6 +523,7 @@ fn main() -> anyhow::Result<ExitCode> {
             &mut io::stdout().lock(),
         )
         .map(|()| ExitCode::SUCCESS),
+        #[cfg(any(windows, test))]
         Command::AppLimit { action } => {
             config::app_limit(action, wtm_ipc::Client::connect, &mut io::stdout().lock())
         }
@@ -500,15 +534,19 @@ fn main() -> anyhow::Result<ExitCode> {
             kill::kill_list(action, wtm_ipc::Client::connect, &mut io::stdout().lock())
         }
         Command::Panic { yes } => run_panic(yes),
+        #[cfg(any(windows, test))]
         Command::Clean {
             apply,
             ram,
             category,
             json,
         } => Ok(toolkit::run_clean(apply, ram, category, json)),
-        Command::Tasks { action } => Ok(toolkit::run_tasks(action)),
+        Command::Tasks { action } => Ok(tasks::run_tasks(action)),
+        #[cfg(any(windows, test))]
         Command::Risk { action } => Ok(toolkit::run_risk(action)),
+        #[cfg(any(windows, test))]
         Command::Tweaks { action } => Ok(toolkit::run_tweaks(action)),
+        #[cfg(any(windows, test))]
         Command::Repair { action } => Ok(toolkit::run_repair(action)),
         Command::Sensors { json } => {
             let mut reader = wtm_core::hardware::HardwareReader::new(false);
@@ -571,12 +609,15 @@ fn main() -> anyhow::Result<ExitCode> {
         }
         Command::Kill { targets, tree } => actions::kill(&targets, tree),
         Command::Suspend { targets } => actions::suspend(&targets),
+        #[cfg(any(windows, test))]
         Command::Trim { targets } => actions::trim(&targets),
+        #[cfg(any(windows, test))]
         Command::Dump { targets, dir } => {
             actions::dump(&targets, &dir.unwrap_or_else(std::env::temp_dir))
         }
         Command::Resume { targets } => actions::resume(&targets),
         Command::Priority { target, class } => actions::priority(&[target], class.into()),
+        #[cfg(any(windows, test))]
         Command::Affinity {
             target,
             cpus,
@@ -604,6 +645,7 @@ fn main() -> anyhow::Result<ExitCode> {
             }
         }
         Command::Eco { target, mode } => actions::eco(&[target], mode.into()),
+        #[cfg(any(windows, test))]
         Command::Limit {
             targets,
             cpu,
@@ -669,7 +711,7 @@ fn list(
     Ok(())
 }
 
-/// `wtm list --json`: the snapshot, with network rates `null` when they
+/// `mtm list --json`: the snapshot, with network rates `null` when they
 /// were not measured (not 0) and, with `cmdline`, each command line.
 fn list_json(
     snap: &wtm_core::Snapshot,
@@ -765,7 +807,9 @@ mod tests {
             "started later: left out"
         );
         assert!(
-            before.iter().any(|p| p.pid == 4),
+            before
+                .iter()
+                .any(|p| p.pid == if cfg!(windows) { 4 } else { 1 }),
             "System, started at boot, stays"
         );
         let after = owners_then(procs, started + Duration::from_secs(1));
@@ -1089,7 +1133,7 @@ mod tests {
         }
     }
 
-    /// Runs `test` unless the RustWTM service is installed, which makes the
+    /// Runs `test` unless the RustMTM service is installed, which makes the
     /// client (rightly) refuse fake servers.
     pub(crate) fn with_fake_service(test: impl FnOnce()) {
         if wtm_sys::services::service_pid(wtm_ipc::SERVICE_NAME).is_none() {
@@ -1193,10 +1237,10 @@ mod tests {
     fn history_points_to_the_right_recovery_for_both_protocol_mismatches() {
         let mut failures = Vec::new();
         for (version, guidance) in [
-            (PROTOCOL_VERSION - 1, "Update the installed RustWTM package"),
+            (PROTOCOL_VERSION - 1, "Update the installed RustMTM package"),
             (
                 PROTOCOL_VERSION + 1,
-                "Run wtm.exe from the same release as the service",
+                "Run mtm from the same release as the service",
             ),
         ] {
             let mut out = Vec::new();
@@ -1239,7 +1283,7 @@ mod tests {
         assert!(text.contains("GROUP  CPU  CORE"), "{text}");
         assert!(text.contains("Core placement unknown"), "{text}");
         assert!(
-            text.contains("Run wtm.exe from the same release as the service"),
+            text.contains("Run mtm from the same release as the service"),
             "{text}"
         );
     }
@@ -1268,7 +1312,7 @@ mod tests {
                 .unwrap()
                 .command,
             Command::Tasks {
-                action: toolkit::TaskCommand::List {
+                action: tasks::TaskCommand::List {
                     microsoft: false,
                     json: true
                 }

@@ -139,9 +139,7 @@ pub fn show_with(
                 theme::empty_state(
                     ui,
                     crate::i18n::tr("Docker is unavailable"),
-                    crate::i18n::tr(
-                        "Start Docker Desktop and select a local Windows named-pipe context.",
-                    ),
+                    crate::i18n::tr("Start Docker Desktop and select a local context."),
                 );
                 ui.add(egui::Label::new(crate::i18n::message(error).into_owned()).wrap());
             } else {

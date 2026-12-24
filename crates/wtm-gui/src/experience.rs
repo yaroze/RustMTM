@@ -120,6 +120,9 @@ impl View {
         self.prefs.minimized_seconds = self.prefs.minimized_seconds.clamp(1, 60);
         self.prefs.tray_seconds = self.prefs.tray_seconds.clamp(1, 60);
         self.prefs.function_key = self.prefs.function_key.clamp(2, 12);
+        // On macOS it takes the right to watch the keyboard, so it is not
+        // offered; one saved as on stays off.
+        self.prefs.global_shortcut &= crate::WINDOWS;
         self.prefs.background_memory_minutes = self.prefs.background_memory_minutes.clamp(1, 120);
         ctx.data_mut(|d| d.insert_temp(egui::Id::unique("experience-preferences"), self.prefs));
         let raw = window.load(Ordering::Relaxed);
@@ -221,49 +224,53 @@ impl View {
             ui,
             icon::VIEW,
             crate::i18n::tr("Always on top"),
-            crate::i18n::tr("Keeps the RustWTM window above other windows."),
+            crate::i18n::tr("Keeps the RustMTM window above other windows."),
             &mut self.prefs.always_on_top,
         );
-        option_switch(
-            ui,
-            icon::MINIMIZE,
-            crate::i18n::tr("Yield memory when hidden"),
-            crate::i18n::tr(
-                "After the window stays minimized or in the tray, Windows may reclaim its memory first. Sampling, history and protection continue.",
-            ),
-            &mut self.prefs.background_memory,
-        );
-        let enabled = self.prefs.background_memory;
-        option_labelled(
-            ui,
-            icon::HISTORY,
-            crate::i18n::tr("Yield memory after"),
-            "",
-            |ui, id| {
+        if crate::WINDOWS {
+            option_switch(
+                ui,
+                icon::MINIMIZE,
+                crate::i18n::tr("Yield memory when hidden"),
+                crate::i18n::tr(
+                    "After the window stays minimized or in the tray, Windows may reclaim its memory first. Sampling, history and protection continue.",
+                ),
+                &mut self.prefs.background_memory,
+            );
+            let enabled = self.prefs.background_memory;
+            option_labelled(
+                ui,
+                icon::HISTORY,
+                crate::i18n::tr("Yield memory after"),
+                "",
+                |ui, id| {
+                    ui.add_enabled(
+                        enabled,
+                        egui::Slider::new(&mut self.prefs.background_memory_minutes, 1..=120)
+                            .suffix(" min"),
+                    )
+                    .labelled_by(id);
+                },
+            );
+        }
+        if crate::WINDOWS {
+            let title = crate::i18n::tr("Global show / hide shortcut");
+            option_named_by_control(ui, icon::SETTINGS, title, "", |ui| {
+                let key_label = ui.label("Ctrl + Alt + F");
                 ui.add_enabled(
-                    enabled,
-                    egui::Slider::new(&mut self.prefs.background_memory_minutes, 1..=120)
-                        .suffix(" min"),
+                    self.prefs.global_shortcut,
+                    egui::DragValue::new(&mut self.prefs.function_key).range(2..=12),
                 )
-                .labelled_by(id);
-            },
-        );
-        let title = crate::i18n::tr("Global show / hide shortcut");
-        option_named_by_control(ui, icon::SETTINGS, title, "", |ui| {
-            let key_label = ui.label("Ctrl + Alt + F");
-            ui.add_enabled(
-                self.prefs.global_shortcut,
-                egui::DragValue::new(&mut self.prefs.function_key).range(2..=12),
-            )
-            .labelled_by(key_label.id);
-            ui.add_space(8.0);
-            ui.label(crate::i18n::tr(if self.prefs.global_shortcut {
-                "On"
-            } else {
-                "Off"
-            }));
-            crate::theme::switch(ui, &mut self.prefs.global_shortcut, title);
-        });
+                .labelled_by(key_label.id);
+                ui.add_space(8.0);
+                ui.label(crate::i18n::tr(if self.prefs.global_shortcut {
+                    "On"
+                } else {
+                    "Off"
+                }));
+                crate::theme::switch(ui, &mut self.prefs.global_shortcut, title);
+            });
+        }
         if let Some(e) = &self.error {
             crate::theme::colored(ui, crate::theme::warn(), e);
         }
@@ -287,7 +294,7 @@ impl View {
             let modal=egui::Modal::new(egui::Id::unique("welcome-guide"))
         .frame(crate::theme::dialog_frame(ctx))
         .show(ctx,|ui|{
-   ui.set_max_width(620.0);ui.heading(crate::i18n::tr("Welcome to RustWTM"));ui.label(crate::i18n::tr("Understand your PC, inspect changes and keep important work responsive."));
+   ui.set_max_width(620.0);ui.heading(crate::i18n::tr("Welcome to RustMTM"));ui.label(crate::i18n::tr("Understand your Mac, inspect changes and keep important work responsive."));
    for (title,description,target) in [("Explore devices","Inspect device identity, health and recent readings.",Destination::Hardware),("Manage applications","Review installed apps and choose package updates.",Destination::Applications),("Build a protection rule","Preview the matching programs before saving a policy.",Destination::Rules),("Review recorded activity","Inspect resource history and recorded protection actions.",Destination::History)]{
     crate::theme::panel(ui,|ui|{if ui.button(crate::i18n::tr(title)).clicked(){destination=Some(target);close=true;}ui.weak(crate::i18n::tr(description));});
    }
@@ -305,8 +312,8 @@ impl View {
                     ui.set_max_width(560.0);
                     ui.heading(crate::i18n::tr("Keyboard shortcuts"));
                     for (key, action) in [
-                        ("Ctrl+K", "Quick navigation"),
-                        ("Ctrl+F", "Search"),
+                        (crate::theme::QUICK_KEY, "Quick navigation"),
+                        (crate::theme::SEARCH_KEY, "Search"),
                         ("Ctrl+Tab", "Next page"),
                         ("Ctrl+Shift+Tab", "Previous page"),
                         ("F6", "Pause process updates"),
@@ -415,7 +422,7 @@ mod tests {
     fn memory_priority_drops_once_after_the_delay_and_returns_when_shown() {
         let mut view = View::default();
         // Off unless chosen: a lowered priority can make the window slower to
-        // come back exactly when the PC is short of memory.
+        // come back exactly when the Mac is short of memory.
         assert_eq!(view.memory_priority_change(true, Instant::now()), None);
         view.prefs.background_memory = true;
         let start = Instant::now();

@@ -14,7 +14,12 @@ wtm-sys.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
+
+[target.'cfg(windows)'.dependencies]
 winreg.workspace = true
+
+[target.'cfg(not(windows))'.dependencies]
+wtm-noreg = { path = "../wtm-noreg" }
 
 [lints]
 workspace = true

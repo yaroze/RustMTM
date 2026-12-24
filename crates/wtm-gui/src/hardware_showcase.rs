@@ -253,7 +253,7 @@ pub(crate) fn show(ui: &mut Ui, items: &[Item]) {
     }
 }
 
-/// The banner: the PC's name and its headline numbers.
+/// The banner: the Mac's name and its headline numbers.
 fn hero(ui: &mut Ui, spec: &Spec) {
     let dark = ui.visuals().dark_mode;
     let background = ui.painter().add(egui::Shape::Noop);
@@ -262,14 +262,14 @@ fn hero(ui: &mut Ui, spec: &Spec) {
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.label(
-                RichText::new(crate::i18n::tr("This PC"))
+                RichText::new(crate::i18n::tr("This Mac"))
                     .small()
                     .strong()
                     .color(theme::accent_text(ui)),
             );
             let title = spec.title();
             let title = if title.is_empty() {
-                crate::i18n::tr("This PC").to_owned()
+                crate::i18n::tr("This Mac").to_owned()
             } else {
                 title
             };
@@ -1070,7 +1070,7 @@ mod tests {
         h.run();
         for text in [
             "Contoso Studio",
-            "This PC",
+            "This Mac",
             "32.0 GiB",
             "2.0 TiB",
             "4.7 GHz",

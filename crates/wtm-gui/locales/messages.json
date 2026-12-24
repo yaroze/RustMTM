@@ -845,11 +845,11 @@
     "fr": "Affichage des 512 premiers conteneurs.",
     "es": "Se muestran los primeros 512 contenedores."
   },
-  "Start Docker Desktop and select a local Windows named-pipe context.": {
-    "tr": "Docker Desktop’ı başlatıp yerel Windows named-pipe bağlantısı kullanan bir context seçin.",
-    "de": "Starten Sie Docker Desktop und wählen Sie einen lokalen Windows-Named-Pipe-Kontext.",
-    "fr": "Démarrez Docker Desktop et choisissez un contexte Windows local utilisant un tube nommé.",
-    "es": "Inicie Docker Desktop y seleccione un contexto local de Windows con canalización con nombre."
+  "Start Docker Desktop and select a local context.": {
+    "tr": "Docker Desktop’ı başlatıp yerel bir context seçin.",
+    "de": "Starten Sie Docker Desktop und wählen Sie einen lokalen Kontext.",
+    "fr": "Démarrez Docker Desktop et choisissez un contexte local.",
+    "es": "Inicie Docker Desktop y seleccione un contexto local."
   },
   "Started": {
     "tr": "Başlatıldı",
@@ -953,23 +953,23 @@
     "fr": "Le service n’a pas encore fourni d’échantillon.",
     "es": "El servicio aún no ha proporcionado una muestra."
   },
-  "Usage history is recorded by the RustWTM service": {
-    "tr": "Kullanım geçmişini RustWTM servisi kaydeder",
-    "de": "Der RustWTM-Dienst zeichnet den Verlauf auf",
-    "fr": "Le service RustWTM enregistre l'historique",
-    "es": "El servicio RustWTM registra el historial"
+  "Usage history is recorded by the RustMTM service": {
+    "tr": "Kullanım geçmişini RustMTM servisi kaydeder",
+    "de": "Der RustMTM-Dienst zeichnet den Verlauf auf",
+    "fr": "Le service RustMTM enregistre l'historique",
+    "es": "El servicio RustMTM registra el historial"
   },
-  "The configuration belongs to the RustWTM service": {
-    "tr": "Yapılandırma RustWTM servisine aittir",
-    "de": "Die Konfiguration gehört zum RustWTM-Dienst",
-    "fr": "La configuration appartient au service RustWTM",
-    "es": "La configuración pertenece al servicio RustWTM"
+  "The configuration belongs to the RustMTM service": {
+    "tr": "Yapılandırma RustMTM servisine aittir",
+    "de": "Die Konfiguration gehört zum RustMTM-Dienst",
+    "fr": "La configuration appartient au service RustMTM",
+    "es": "La configuración pertenece al servicio RustMTM"
   },
-  "The Telegram bot runs in the RustWTM service": {
-    "tr": "Telegram botu RustWTM servisinde çalışır",
-    "de": "Der Telegram-Bot läuft im RustWTM-Dienst",
-    "fr": "Le bot Telegram fonctionne dans le service RustWTM",
-    "es": "El bot de Telegram funciona en el servicio RustWTM"
+  "The Telegram bot runs in the RustMTM service": {
+    "tr": "Telegram botu RustMTM servisinde çalışır",
+    "de": "Der Telegram-Bot läuft im RustMTM-Dienst",
+    "fr": "Le bot Telegram fonctionne dans le service RustMTM",
+    "es": "El bot de Telegram funciona en el servicio RustMTM"
   },
   "Shared CPU frequency limit saved; original values are available in Restore": {
     "tr": "Ortak CPU frekans sınırı kaydedildi; ilk değerler Geri yükle ile alınabilir",
@@ -983,11 +983,11 @@
     "fr": "Paramètres CPU d'origine restaurés",
     "es": "Configuración de frecuencia original restaurada"
   },
-  "Cooling needs the matching RustWTM service and an elevated window": {
-    "tr": "Soğutma için aynı sürüm RustWTM servisi ve yönetici penceresi gerekir",
-    "de": "Kühlung erfordert einen passenden RustWTM-Dienst und Administratorrechte",
-    "fr": "Le refroidissement exige un service RustWTM de même version et une fenêtre administrateur",
-    "es": "La refrigeración requiere un servicio RustWTM compatible y una ventana de administrador"
+  "Cooling needs the matching RustMTM service and an elevated window": {
+    "tr": "Soğutma için aynı sürüm RustMTM servisi ve yönetici penceresi gerekir",
+    "de": "Kühlung erfordert einen passenden RustMTM-Dienst und Administratorrechte",
+    "fr": "Le refroidissement exige un service RustMTM de même version et une fenêtre administrateur",
+    "es": "La refrigeración requiere un servicio RustMTM compatible y una ventana de administrador"
   },
   "Cooling request applied": {
     "tr": "Soğutma isteği uygulandı",
@@ -1097,11 +1097,11 @@
     "fr": "Programmes pouvant être arrêtés. Le service les termine si le seuil CPU reste dépassé ; l'urgence termine toute la liste.",
     "es": "Programas que se pueden finalizar. El servicio actúa si se mantiene el exceso de CPU; la emergencia finaliza toda la lista."
   },
-  "Shows what will be ended first (Ctrl+Shift+K)": {
-    "tr": "Önce sonlanacakları gösterir (Ctrl+Shift+K)",
-    "de": "Zeigt zuerst die betroffenen Prozesse (Strg+Umschalt+K)",
-    "fr": "Affiche d'abord les processus concernés (Ctrl+Maj+K)",
-    "es": "Muestra primero los procesos afectados (Ctrl+Mayús+K)"
+  "Shows what will be ended first (Cmd+Shift+K)": {
+    "tr": "Önce sonlanacakları gösterir (Cmd+Shift+K)",
+    "de": "Zeigt zuerst die betroffenen Prozesse (Cmd+Umschalt+K)",
+    "fr": "Affiche d'abord les processus concernés (Cmd+Maj+K)",
+    "es": "Muestra primero los procesos afectados (Cmd+Mayús+K)"
   },
   "Retry": {
     "tr": "Yeniden dene",
@@ -1115,7 +1115,7 @@
     "fr": "Surveillance seule : les arrêts automatiques sont seulement journalisés. Le bouton panique fonctionne toujours.",
     "es": "Solo supervisión: los cierres automáticos solo se registran. El botón de pánico siempre funciona."
   },
-  "Run RustWTM as administrator to change the kill list.": {
+  "Run RustMTM as administrator to change the kill list.": {
     "tr": "Sonlandırma listesini değiştirmek için yönetici olarak çalıştırın.",
     "de": "Zum Ändern der Liste als Administrator starten.",
     "fr": "Exécutez en administrateur pour modifier la liste.",
@@ -1175,11 +1175,11 @@
     "fr": "Ajouter à la liste d'arrêt",
     "es": "Añadir a la lista de finalización"
   },
-  "e.g. node.exe or python*.exe": {
-    "tr": "ör. node.exe veya python*.exe",
-    "de": "z. B. node.exe oder python*.exe",
-    "fr": "p. ex. node.exe ou python*.exe",
-    "es": "p. ej. node.exe o python*.exe"
+  "e.g. node or python*": {
+    "tr": "ör. node veya python*",
+    "de": "z. B. node oder python*",
+    "fr": "p. ex. node ou python*",
+    "es": "p. ej. node o python*"
   },
   "Command line contains": {
     "tr": "Komut satırı şunu içerir",
@@ -1187,11 +1187,11 @@
     "fr": "La ligne de commande contient",
     "es": "La línea de comandos contiene"
   },
-  "optional, e.g. vitest (only those node.exe)": {
-    "tr": "isteğe bağlı, ör. vitest (yalnızca bu node.exe işlemleri)",
-    "de": "optional, z. B. vitest (nur diese node.exe)",
-    "fr": "facultatif, p. ex. vitest (uniquement ces node.exe)",
-    "es": "opcional, p. ej. vitest (solo esos node.exe)"
+  "optional, e.g. vitest (only those node)": {
+    "tr": "isteğe bağlı, ör. vitest (yalnızca bu node işlemleri)",
+    "de": "optional, z. B. vitest (nur diese node)",
+    "fr": "facultatif, p. ex. vitest (uniquement ces node)",
+    "es": "opcional, p. ej. vitest (solo esos node)"
   },
   "End it automatically at": {
     "tr": "Şu değerde otomatik sonlandır",
@@ -1199,10 +1199,10 @@
     "fr": "Terminer automatiquement à",
     "es": "Finalizar automáticamente al"
   },
-  "only while the PC is above": {
+  "only while the Mac is above": {
     "tr": "yalnızca bilgisayar şu değerin üzerindeyken",
-    "de": "nur bei PC-Last über",
-    "fr": "uniquement si le PC dépasse",
+    "de": "nur bei Mac-Last über",
+    "fr": "uniquement si le Mac dépasse",
     "es": "solo si el equipo supera"
   },
   "Also end the processes it started": {
@@ -1253,7 +1253,7 @@
     "fr": "Surveillance seule : les limites n'apparaissent que dans le journal des événements. Choisissez « Actif » dans les paramètres.",
     "es": "Solo supervisión: los límites solo se muestran en el registro de eventos. Cambie a \"Aplicando\" en Configuración."
   },
-  "Run RustWTM as administrator to change limits.": {
+  "Run RustMTM as administrator to change limits.": {
     "tr": "Sınırları değiştirmek için yönetici olarak çalıştırın.",
     "de": "Zum Ändern der Grenzen als Administrator starten.",
     "fr": "Exécutez en administrateur pour modifier les limites.",
@@ -1463,11 +1463,11 @@
     "fr": "Attribuer un budget CPU/mémoire permanent.",
     "es": "Asignar un presupuesto permanente de CPU/memoria."
   },
-  "Nothing yet. RustWTM steps in when the machine is overloaded or a rule matches.": {
-    "tr": "Henüz yok. Sistem aşırı yüklendiğinde veya bir kural eşleştiğinde RustWTM müdahale eder.",
-    "de": "Noch nichts. RustWTM greift bei Überlast oder passenden Regeln ein.",
-    "fr": "Aucune. RustWTM intervient en cas de surcharge ou de règle correspondante.",
-    "es": "Aún ninguna. RustWTM actúa ante sobrecarga o una regla coincidente."
+  "Nothing yet. RustMTM steps in when the machine is overloaded or a rule matches.": {
+    "tr": "Henüz yok. Sistem aşırı yüklendiğinde veya bir kural eşleştiğinde RustMTM müdahale eder.",
+    "de": "Noch nichts. RustMTM greift bei Überlast oder passenden Regeln ein.",
+    "fr": "Aucune. RustMTM intervient en cas de surcharge ou de règle correspondante.",
+    "es": "Aún ninguna. RustMTM actúa ante sobrecarga o una regla coincidente."
   },
   "Download the latest release": {
     "tr": "En güncel sürümü indir",
@@ -1475,11 +1475,11 @@
     "fr": "Télécharger la dernière version",
     "es": "Descargar última versión"
   },
-  "The RustWTM service is not running, so nothing is limited automatically.": {
-    "tr": "RustWTM servisi çalışmıyor; otomatik sınırlama yapılmıyor.",
-    "de": "Der RustWTM-Dienst läuft nicht; keine automatische Begrenzung.",
-    "fr": "Le service RustWTM est arrêté ; aucune limite automatique.",
-    "es": "El servicio RustWTM no está activo; sin límites automáticos."
+  "The RustMTM service is not running, so nothing is limited automatically.": {
+    "tr": "RustMTM servisi çalışmıyor; otomatik sınırlama yapılmıyor.",
+    "de": "Der RustMTM-Dienst läuft nicht; keine automatische Begrenzung.",
+    "fr": "Le service RustMTM est arrêté ; aucune limite automatique.",
+    "es": "El servicio RustMTM no está activo; sin límites automáticos."
   },
   "Install and start it from an elevated prompt:": {
     "tr": "Yönetici terminalinden kurup başlatın:",
@@ -1535,19 +1535,19 @@
     "fr": "Personnalisé (modifié dans les paramètres)",
     "es": "Personalizado (editado en Configuración)"
   },
-  "Only programs on this PC can connect": {
+  "Only programs on this Mac can connect": {
     "tr": "Yalnızca bu bilgisayardaki programlar bağlanabilir",
-    "de": "Nur Programme auf diesem PC können sich verbinden",
-    "fr": "Seuls les programmes de ce PC peuvent se connecter",
+    "de": "Nur Programme auf diesem Mac können sich verbinden",
+    "fr": "Seuls les programmes de ce Mac peuvent se connecter",
     "es": "Solo pueden conectarse programas de este equipo"
   },
-  "Reachable from one network this PC is on": {
+  "Reachable from one network this Mac is on": {
     "tr": "Bu bilgisayarın bir ağından erişilebilir",
-    "de": "Aus einem Netzwerk dieses PCs erreichbar",
-    "fr": "Accessible depuis un des réseaux de ce PC",
+    "de": "Aus einem Netzwerk dieses Macs erreichbar",
+    "fr": "Accessible depuis un des réseaux de ce Mac",
     "es": "Accesible desde una red de este equipo"
   },
-  "Reachable from every network this PC is on, unless the firewall blocks it": {
+  "Reachable from every network this Mac is on, unless the firewall blocks it": {
     "tr": "Güvenlik duvarı engellemezse tüm bağlı ağlardan erişilebilir",
     "de": "Aus allen verbundenen Netzwerken erreichbar, sofern die Firewall es erlaubt",
     "fr": "Accessible depuis tous les réseaux connectés, sauf blocage du pare-feu",
@@ -1555,7 +1555,7 @@
   },
   "Listening on 0.0.0.0 or ::, so other computers may reach them": {
     "tr": "0.0.0.0 veya :: üzerinde dinliyor; başka bilgisayarlar erişebilir",
-    "de": "Lauscht auf 0.0.0.0 oder ::; andere PCs können darauf zugreifen",
+    "de": "Lauscht auf 0.0.0.0 oder ::; andere Macs können darauf zugreifen",
     "fr": "Écoute sur 0.0.0.0 ou :: ; d'autres ordinateurs peuvent y accéder",
     "es": "Escucha en 0.0.0.0 o ::; otros equipos pueden acceder"
   },
@@ -1871,14 +1871,14 @@
     "fr": "Restaurer les paramètres d'alimentation",
     "es": "Restaurar ajustes de energía"
   },
-  "This affects all apps using that policy class, not one PID. It persists after RustWTM closes. Original values are saved before writing; use Restore to undo it.": {
-    "tr": "Tek PID yerine bu ilke sınıfındaki tüm uygulamaları etkiler. RustWTM kapansa da kalır. İlk değerler yazmadan önce saklanır; Geri yükle ile geri alın.",
+  "This affects all apps using that policy class, not one PID. It persists after RustMTM closes. Original values are saved before writing; use Restore to undo it.": {
+    "tr": "Tek PID yerine bu ilke sınıfındaki tüm uygulamaları etkiler. RustMTM kapansa da kalır. İlk değerler yazmadan önce saklanır; Geri yükle ile geri alın.",
     "de": "Betrifft alle Apps dieser Klasse, nicht eine PID. Bleibt nach dem Schließen aktiv. Originalwerte werden vor dem Schreiben gesichert; Wiederherstellen macht es rückgängig.",
     "fr": "Affecte toutes les applications de la classe, pas un PID. Persiste après fermeture. Les valeurs initiales sont sauvegardées avant écriture ; utilisez Restaurer pour annuler.",
     "es": "Afecta a todas las aplicaciones de la clase, no a un PID. Persiste al cerrar. Se guardan los valores originales antes de escribir; use Restaurar para deshacer."
   },
-  "Restore the saved values on the original plan without switching plans. If another app changed these settings, RustWTM will refuse to overwrite them.": {
-    "tr": "Plan değiştirmeden kayıtlı değerleri asıl plana geri yükler. Başka uygulama bu ayarları değiştirmişse RustWTM üzerine yazmaz.",
+  "Restore the saved values on the original plan without switching plans. If another app changed these settings, RustMTM will refuse to overwrite them.": {
+    "tr": "Plan değiştirmeden kayıtlı değerleri asıl plana geri yükler. Başka uygulama bu ayarları değiştirmişse RustMTM üzerine yazmaz.",
     "de": "Stellt Werte im ursprünglichen Plan wieder her, ohne den Plan zu wechseln. Fremde Änderungen werden nicht überschrieben.",
     "fr": "Restaure le plan d'origine sans changer de plan. Les modifications d'une autre application ne sont pas écrasées.",
     "es": "Restaura valores en el plan original sin cambiar de plan. No sobrescribe cambios de otra aplicación."
@@ -1907,11 +1907,11 @@
     "fr": "Ligne de commande",
     "es": "Línea de comandos"
   },
-  "name, PID, path or command line (Ctrl+F)": {
-    "tr": "ad, PID, yol veya komut satırı (Ctrl+F)",
-    "de": "Name, PID, Pfad oder Befehlszeile (Strg+F)",
-    "fr": "nom, PID, chemin ou commande (Ctrl+F)",
-    "es": "nombre, PID, ruta o comando (Ctrl+F)"
+  "name, PID, path or command line (Cmd+F)": {
+    "tr": "ad, PID, yol veya komut satırı (Cmd+F)",
+    "de": "Name, PID, Pfad oder Befehlszeile (Cmd+F)",
+    "fr": "nom, PID, chemin ou commande (Cmd+F)",
+    "es": "nombre, PID, ruta o comando (Cmd+F)"
   },
   "List": {
     "tr": "Liste",
@@ -1987,8 +1987,8 @@
   },
   "At least 5% of the whole machine; excludes the idle process": {
     "tr": "Bilgisayarın en az %5'i; boşta işlemi hariç",
-    "de": "Mindestens 5% des PCs; ohne Leerlaufprozess",
-    "fr": "Au moins 5 % du PC ; hors processus inactif",
+    "de": "Mindestens 5% des Macs; ohne Leerlaufprozess",
+    "fr": "Au moins 5 % du Mac ; hors processus inactif",
     "es": "Al menos 5 % del equipo; excluye el proceso inactivo"
   },
   "High memory": {
@@ -2105,11 +2105,11 @@
     "fr": "Activé",
     "es": "Activado"
   },
-  "Off (let Windows decide)": {
-    "tr": "Kapalı (Windows karar versin)",
-    "de": "Aus (Windows entscheidet)",
-    "fr": "Désactivé (laisser Windows décider)",
-    "es": "Desactivado (decide Windows)"
+  "Off (let macOS decide)": {
+    "tr": "Kapalı (macOS karar versin)",
+    "de": "Aus (macOS entscheidet)",
+    "fr": "Désactivé (laisser macOS décider)",
+    "es": "Desactivado (decide macOS)"
   },
   "CPU core type": {
     "tr": "CPU çekirdek türü",
@@ -2363,11 +2363,11 @@
     "fr": "Aucun canal de ventilateur contrôlable.",
     "es": "No hay canales de ventilador controlables."
   },
-  "Hardware automatic / no RustWTM profile applied": {
-    "tr": "Donanım otomatik / RustWTM profili uygulanmadı",
-    "de": "Hardwareautomatik / kein RustWTM-Profil aktiv",
-    "fr": "Automatique matériel / aucun profil RustWTM appliqué",
-    "es": "Hardware automático / sin perfil RustWTM aplicado"
+  "Hardware automatic / no RustMTM profile applied": {
+    "tr": "Donanım otomatik / RustMTM profili uygulanmadı",
+    "de": "Hardwareautomatik / kein RustMTM-Profil aktiv",
+    "fr": "Automatique matériel / aucun profil RustMTM appliqué",
+    "es": "Hardware automático / sin perfil RustMTM aplicado"
   },
   "Hardware automatic": {
     "tr": "Donanım otomatik",
@@ -2453,7 +2453,7 @@
     "fr": "Appliquer le profil",
     "es": "Aplicar perfil de refrigeración"
   },
-  "Connect to the matching service from an elevated RustWTM window to apply controls.": {
+  "Connect to the matching service from an elevated RustMTM window to apply controls.": {
     "tr": "Kontrol için yönetici penceresinden aynı sürüm servise bağlanın.",
     "de": "Mit einem Administratorfenster am passenden Dienst verbinden.",
     "fr": "Connectez une fenêtre administrateur au service de même version.",
@@ -2507,7 +2507,7 @@
     "fr": "Annuler les modifications",
     "es": "Descartar cambios"
   },
-  "Run RustWTM as administrator to save.": {
+  "Run RustMTM as administrator to save.": {
     "tr": "Kaydetmek için yönetici olarak çalıştırın.",
     "de": "Zum Speichern als Administrator starten.",
     "fr": "Exécutez en administrateur pour enregistrer.",
@@ -2693,10 +2693,10 @@
     "fr": "🔔 Bot Telegram",
     "es": "🔔 Bot de Telegram"
   },
-  "Check on this PC and control it from your phone: status, busiest processes, ports and services; end, suspend and resume processes; get alerts when the CPU is overloaded or a program runs hundreds of copies.": {
+  "Check on this Mac and control it from your phone: status, busiest processes, ports and services; end, suspend and resume processes; get alerts when the CPU is overloaded or a program runs hundreds of copies.": {
     "tr": "Telefondan durumu, yoğun işlemleri, portları ve servisleri görün; işlemleri sonlandırın, askıya alın veya sürdürün. CPU yükü ve aşırı işlem kopyaları için uyarı alın.",
-    "de": "PC vom Handy prüfen und steuern: Status, Prozesse, Ports und Dienste; Prozesse beenden, anhalten, fortsetzen und Warnungen bei Überlast oder Prozessschwärmen erhalten.",
-    "fr": "Consultez et contrôlez le PC depuis votre téléphone : état, processus, ports, services et alertes de surcharge ou de prolifération.",
+    "de": "Mac vom Handy prüfen und steuern: Status, Prozesse, Ports und Dienste; Prozesse beenden, anhalten, fortsetzen und Warnungen bei Überlast oder Prozessschwärmen erhalten.",
+    "fr": "Consultez et contrôlez le Mac depuis votre téléphone : état, processus, ports, services et alertes de surcharge ou de prolifération.",
     "es": "Consulte y controle el equipo desde el móvil: estado, procesos, puertos, servicios y alertas de sobrecarga o proliferación."
   },
   "Setting up the bot needs administrator rights.": {
@@ -2705,11 +2705,11 @@
     "fr": "La configuration du bot exige les droits administrateur.",
     "es": "Configurar el bot requiere derechos de administrador."
   },
-  "The bot runs in the RustWTM service, which is not running. Install RustWTM with the MSI to use it.": {
-    "tr": "Bot RustWTM servisinde çalışır; servis çalışmıyor. Kullanmak için MSI ile kurun.",
-    "de": "Der Bot läuft im RustWTM-Dienst, der nicht aktiv ist. Mit MSI installieren.",
-    "fr": "Le bot utilise le service RustWTM, actuellement arrêté. Installez avec le MSI.",
-    "es": "El bot usa el servicio RustWTM, que no está activo. Instale mediante MSI."
+  "The bot runs in the RustMTM service, which is not running.": {
+    "tr": "Bot RustMTM servisinde çalışır; servis çalışmıyor.",
+    "de": "Der Bot läuft im RustMTM-Dienst, der nicht aktiv ist.",
+    "fr": "Le bot utilise le service RustMTM, actuellement arrêté.",
+    "es": "El bot usa el servicio RustMTM, que no está activo."
   },
   "Bot token": {
     "tr": "Bot anahtarı",
@@ -2759,11 +2759,11 @@
     "fr": "Autoriser arrêt, suspension et reprise des processus et services",
     "es": "Permitir finalizar, suspender y reanudar procesos y servicios"
   },
-  "Without it the bot only reports; protected Windows processes are never ended": {
-    "tr": "Kapalıysa bot yalnızca raporlar; korunan Windows işlemleri asla sonlandırılmaz",
-    "de": "Sonst meldet der Bot nur; geschützte Windows-Prozesse werden nie beendet",
-    "fr": "Sinon le bot informe seulement ; les processus Windows protégés ne sont jamais arrêtés",
-    "es": "Si no, el bot solo informa; nunca finaliza procesos protegidos de Windows"
+  "Without it the bot only reports; protected macOS processes are never ended": {
+    "tr": "Kapalıysa bot yalnızca raporlar; korunan macOS işlemleri asla sonlandırılmaz",
+    "de": "Sonst meldet der Bot nur; geschützte macOS-Prozesse werden nie beendet",
+    "fr": "Sinon le bot informe seulement ; les processus macOS protégés ne sont jamais arrêtés",
+    "es": "Si no, el bot solo informa; nunca finaliza procesos protegidos de macOS"
   },
   "This build only reports: the bot cannot end, suspend or resume processes or services.": {
     "tr": "Bu sürüm yalnızca raporlar: bot işlem ve servisleri sonlandıramaz, askıya alamaz veya sürdüremez.",
@@ -2837,17 +2837,17 @@
     "fr": "4. Ajoutez l'ID aux chats autorisés et enregistrez. Envoyez /help.",
     "es": "4. Añada el ID a chats permitidos y guarde. Envíe /help al bot."
   },
-  "The token is stored in %ProgramData%\\RustWTM\\telegram.toml, readable only by administrators. Anyone with the token can read what the bot sends, so keep it private; chats not on the list cannot give commands.": {
-    "tr": "Anahtar %ProgramData%\\RustWTM\\telegram.toml içinde yalnızca yöneticilerin okuyabileceği şekilde saklanır. Anahtarı bilenler botun iletilerini okuyabilir; gizli tutun. Listede olmayan sohbetler komut veremez.",
-    "de": "Das Token liegt unter %ProgramData%\\RustWTM\\telegram.toml, nur für Administratoren lesbar. Token-Inhaber können Botnachrichten lesen; geheim halten. Nicht erlaubte Chats können keine Befehle senden.",
-    "fr": "Le jeton est dans %ProgramData%\\RustWTM\\telegram.toml, lisible seulement par les administrateurs. Quiconque le possède peut lire les messages du bot ; gardez-le secret. Les chats absents de la liste ne peuvent pas commander.",
-    "es": "El token está en %ProgramData%\\RustWTM\\telegram.toml, legible solo por administradores. Quien lo tenga puede leer los mensajes; manténgalo privado. Chats fuera de la lista no pueden dar órdenes."
+  "The token is stored in /Library/Application Support/RustMTM/telegram.toml, readable only by administrators. Anyone with the token can read what the bot sends, so keep it private; chats not on the list cannot give commands.": {
+    "tr": "Anahtar /Library/Application Support/RustMTM/telegram.toml içinde yalnızca yöneticilerin okuyabileceği şekilde saklanır. Anahtarı bilenler botun iletilerini okuyabilir; gizli tutun. Listede olmayan sohbetler komut veremez.",
+    "de": "Das Token liegt unter /Library/Application Support/RustMTM/telegram.toml, nur für Administratoren lesbar. Token-Inhaber können Botnachrichten lesen; geheim halten. Nicht erlaubte Chats können keine Befehle senden.",
+    "fr": "Le jeton est dans /Library/Application Support/RustMTM/telegram.toml, lisible seulement par les administrateurs. Quiconque le possède peut lire les messages du bot ; gardez-le secret. Les chats absents de la liste ne peuvent pas commander.",
+    "es": "El token está en /Library/Application Support/RustMTM/telegram.toml, legible solo por administradores. Quien lo tenga puede leer los mensajes; manténgalo privado. Chats fuera de la lista no pueden dar órdenes."
   },
-  "Show RustWTM": {
-    "tr": "RustWTM'yi göster",
-    "de": "RustWTM anzeigen",
-    "fr": "Afficher RustWTM",
-    "es": "Mostrar RustWTM"
+  "Show RustMTM": {
+    "tr": "RustMTM'yi göster",
+    "de": "RustMTM anzeigen",
+    "fr": "Afficher RustMTM",
+    "es": "Mostrar RustMTM"
   },
   "Notifications": {
     "tr": "Bildirimler",
@@ -3119,17 +3119,17 @@
     "fr": "Conçu pour la sécurité",
     "es": "Seguridad desde el diseño"
   },
-  "Dry-run first, core Windows processes are untouchable, and every change is rolled back when the service stops.": {
-    "tr": "Önce deneme modu; temel Windows işlemlerine dokunulmaz ve servis durduğunda tüm değişiklikler geri alınır.",
-    "de": "Zuerst der Testmodus: Windows-Kernprozesse bleiben geschützt. Beim Dienstende werden alle Änderungen zurückgesetzt.",
-    "fr": "Mode simulation d'abord, processus Windows essentiels protégés et annulation des changements à l'arrêt du service.",
-    "es": "Primero simulación, procesos esenciales de Windows protegidos y cambios revertidos al detener el servicio."
+  "Dry-run first, core macOS processes are untouchable, and every change is rolled back when the service stops.": {
+    "tr": "Önce deneme modu; temel macOS işlemlerine dokunulmaz ve servis durduğunda tüm değişiklikler geri alınır.",
+    "de": "Zuerst der Testmodus: macOS-Kernprozesse bleiben geschützt. Beim Dienstende werden alle Änderungen zurückgesetzt.",
+    "fr": "Mode simulation d'abord, processus macOS essentiels protégés et annulation des changements à l'arrêt du service.",
+    "es": "Primero simulación, procesos esenciales de macOS protegidos y cambios revertidos al detener el servicio."
   },
-  "The Windows task manager that keeps your PC responsive": {
-    "tr": "Bilgisayarınızın akıcı çalışmasını sağlayan Windows görev yöneticisi",
-    "de": "Der Windows-Taskmanager für einen reaktionsschnellen PC",
-    "fr": "Le gestionnaire des tâches Windows qui préserve la réactivité",
-    "es": "El administrador de tareas de Windows que mantiene la fluidez"
+  "The macOS task manager that keeps your Mac responsive": {
+    "tr": "Bilgisayarınızın akıcı çalışmasını sağlayan macOS görev yöneticisi",
+    "de": "Der macOS-Taskmanager für einen reaktionsschnellen Mac",
+    "fr": "Le gestionnaire des tâches macOS qui préserve la réactivité",
+    "es": "El administrador de tareas de macOS que mantiene la fluidez"
   },
   "Checking for updates…": {
     "tr": "Güncellemeler denetleniyor…",
@@ -3149,9 +3149,9 @@
     "fr": "Rechercher des mises à jour",
     "es": "Buscar actualizaciones"
   },
-  "★ Star RustWTM on GitHub": {
-    "tr": "★ GitHub'da RustWTM'ye yıldız verin",
-    "de": "★ RustWTM auf GitHub markieren",
+  "★ Star RustMTM on GitHub": {
+    "tr": "★ GitHub'da RustMTM'ye yıldız verin",
+    "de": "★ RustMTM auf GitHub markieren",
     "fr": "★ Ajouter une étoile sur GitHub",
     "es": "★ Dar una estrella en GitHub"
   },
@@ -3275,17 +3275,17 @@
     "fr": "Activer",
     "es": "Activar"
   },
-  "RustWTM then steps in by itself next time": {
-    "tr": "Bir sonraki sefer RustWTM otomatik müdahale eder",
-    "de": "RustWTM greift beim nächsten Mal automatisch ein",
-    "fr": "RustWTM interviendra automatiquement la prochaine fois",
-    "es": "RustWTM intervendrá automáticamente la próxima vez"
+  "RustMTM then steps in by itself next time": {
+    "tr": "Bir sonraki sefer RustMTM otomatik müdahale eder",
+    "de": "RustMTM greift beim nächsten Mal automatisch ein",
+    "fr": "RustMTM interviendra automatiquement la prochaine fois",
+    "es": "RustMTM intervendrá automáticamente la próxima vez"
   },
-  "Install the RustWTM service and it steps in automatically next time.": {
-    "tr": "Otomatik müdahale için RustWTM servisini kurun.",
-    "de": "Installieren Sie den RustWTM-Dienst für automatische Eingriffe.",
-    "fr": "Installez le service RustWTM pour une intervention automatique.",
-    "es": "Instale el servicio RustWTM para la intervención automática."
+  "Install the RustMTM service and it steps in automatically next time.": {
+    "tr": "Otomatik müdahale için RustMTM servisini kurun.",
+    "de": "Installieren Sie den RustMTM-Dienst für automatische Eingriffe.",
+    "fr": "Installez le service RustMTM pour une intervention automatique.",
+    "es": "Instale el servicio RustMTM para la intervención automática."
   },
   "Close": {
     "tr": "Kapat",
@@ -3403,8 +3403,8 @@
   },
   "Your machine at a glance": {
     "tr": "Bilgisayarınıza hızlı bir bakış",
-    "de": "Ihr PC auf einen Blick",
-    "fr": "Votre PC en un coup d'œil",
+    "de": "Ihr Mac auf einen Blick",
+    "fr": "Votre Mac en un coup d'œil",
     "es": "Su equipo de un vistazo"
   },
   "Find what is busy. Keep what matters running.": {
@@ -3431,10 +3431,10 @@
     "fr": "Comprendre l'utilisation des ressources dans le temps",
     "es": "Comprenda el uso de recursos a lo largo del tiempo"
   },
-  "How automatic protection keeps your PC responsive": {
+  "How automatic protection keeps your Mac responsive": {
     "tr": "Otomatik koruma bilgisayarınızı nasıl akıcı tutar",
-    "de": "Wie automatischer Schutz Ihren PC reaktionsschnell hält",
-    "fr": "Comment la protection préserve la réactivité du PC",
+    "de": "Wie automatischer Schutz Ihren Mac reaktionsschnell hält",
+    "fr": "Comment la protection préserve la réactivité du Mac",
     "es": "Cómo la protección mantiene la fluidez del equipo"
   },
   "Give each app a predictable resource budget": {
@@ -3461,15 +3461,15 @@
     "fr": "Choisir les applications lancées à la connexion",
     "es": "Elija qué se inicia al entrar en la sesión"
   },
-  "Inspect and manage Windows services": {
-    "tr": "Windows servislerini inceleyin ve yönetin",
-    "de": "Windows-Dienste prüfen und verwalten",
-    "fr": "Examiner et gérer les services Windows",
-    "es": "Examine y gestione los servicios de Windows"
+  "Inspect and manage macOS services": {
+    "tr": "macOS servislerini inceleyin ve yönetin",
+    "de": "macOS-Dienste prüfen und verwalten",
+    "fr": "Examiner et gérer les services macOS",
+    "es": "Examine y gestione los servicios de macOS"
   },
   "Sessions and the people using this machine": {
     "tr": "Oturumlar ve bu bilgisayarı kullananlar",
-    "de": "Sitzungen und Benutzer dieses PCs",
+    "de": "Sitzungen und Benutzer dieses Macs",
     "fr": "Sessions et utilisateurs de cet ordinateur",
     "es": "Sesiones y usuarios de este equipo"
   },
@@ -3485,17 +3485,17 @@
     "fr": "Trouver les ports en écoute, outils et ports libres",
     "es": "Encuentre puertos en escucha, herramientas y puertos libres"
   },
-  "Make RustWTM work the way you do": {
-    "tr": "RustWTM'yi kendinize göre ayarlayın",
-    "de": "RustWTM nach Ihren Wünschen einrichten",
-    "fr": "Adapter RustWTM à vos besoins",
-    "es": "Adapte RustWTM a sus necesidades"
+  "Make RustMTM work the way you do": {
+    "tr": "RustMTM'yi kendinize göre ayarlayın",
+    "de": "RustMTM nach Ihren Wünschen einrichten",
+    "fr": "Adapter RustMTM à vos besoins",
+    "es": "Adapte RustMTM a sus necesidades"
   },
-  "Built for a responsive Windows PC": {
-    "tr": "Akıcı bir Windows deneyimi için geliştirildi",
-    "de": "Für einen reaktionsschnellen Windows-PC",
-    "fr": "Conçu pour un PC Windows réactif",
-    "es": "Diseñado para un PC Windows fluido"
+  "Built for a responsive Mac": {
+    "tr": "Akıcı bir Mac deneyimi için geliştirildi",
+    "de": "Für einen reaktionsschnellen Mac",
+    "fr": "Conçu pour un Mac réactif",
+    "es": "Diseñado para un Mac fluido"
   },
   "SYSTEM MONITOR": {
     "tr": "SİSTEM İZLEYİCİ",
@@ -3545,11 +3545,11 @@
     "fr": "🚨 Arrêt d'urgence",
     "es": "🚨 Emergencia"
   },
-  "End everything on the kill list (Ctrl+Shift+K)": {
-    "tr": "Listedeki her şeyi sonlandır (Ctrl+Shift+K)",
-    "de": "Alle Einträge der Beendigungsliste beenden (Strg+Umschalt+K)",
-    "fr": "Terminer toute la liste (Ctrl+Maj+K)",
-    "es": "Finalizar toda la lista (Ctrl+Mayús+K)"
+  "End everything on the kill list (Cmd+Shift+K)": {
+    "tr": "Listedeki her şeyi sonlandır (Cmd+Shift+K)",
+    "de": "Alle Einträge der Beendigungsliste beenden (Cmd+Umschalt+K)",
+    "fr": "Terminer toute la liste (Cmd+Maj+K)",
+    "es": "Finalizar toda la lista (Cmd+Mayús+K)"
   },
   "Run new task": {
     "tr": "Yeni görev çalıştır",
@@ -3725,10 +3725,10 @@
     "fr": "Alerter si le CPU reste au-dessus de",
     "es": "Avisar si la CPU permanece por encima de"
   },
-  "Shows the busiest apps with one-click fixes before the PC becomes unusable": {
+  "Shows the busiest apps with one-click fixes before the Mac becomes unusable": {
     "tr": "Bilgisayar kullanılmaz hale gelmeden yoğun uygulamaları ve hızlı çözümleri gösterir",
-    "de": "Zeigt starke Verbraucher und schnelle Lösungen, bevor der PC unbenutzbar wird",
-    "fr": "Affiche les applications gourmandes et des solutions rapides avant le blocage du PC",
+    "de": "Zeigt starke Verbraucher und schnelle Lösungen, bevor der Mac unbenutzbar wird",
+    "fr": "Affiche les applications gourmandes et des solutions rapides avant le blocage du Mac",
     "es": "Muestra las aplicaciones más exigentes y soluciones rápidas antes de que el equipo se bloquee"
   },
   "Keep running in the tray when the window is closed": {
@@ -3749,11 +3749,11 @@
     "fr": "Interroge GitHub au démarrage et deux fois par jour",
     "es": "Consulta GitHub al iniciar y dos veces al día"
   },
-  "Start RustWTM in the tray when I sign in": {
-    "tr": "Oturum açtığımda RustWTM'yi tepside başlat",
-    "de": "RustWTM bei der Anmeldung im Infobereich starten",
-    "fr": "Lancer RustWTM dans la zone de notification à la connexion",
-    "es": "Iniciar RustWTM en la bandeja al entrar en la sesión"
+  "Start RustMTM in the tray when I sign in": {
+    "tr": "Oturum açtığımda RustMTM'yi tepside başlat",
+    "de": "RustMTM bei der Anmeldung im Infobereich starten",
+    "fr": "Lancer RustMTM dans la zone de notification à la connexion",
+    "es": "Iniciar RustMTM en la bandeja al entrar en la sesión"
   },
   "○ Starting": {
     "tr": "○ Başlatılıyor",
@@ -3773,11 +3773,11 @@
     "fr": "● Instance console",
     "es": "● Instancia de consola"
   },
-  "Connected to a RustWTM engine that is not the installed service (e.g. `wtm-service console`).": {
-    "tr": "Kurulu servis olmayan bir RustWTM motoruna bağlı (ör. `wtm-service console`).",
-    "de": "Mit einer RustWTM-Instanz verbunden, die nicht der installierte Dienst ist (z. B. `wtm-service console`).",
-    "fr": "Connecté à un moteur RustWTM distinct du service installé (p. ex. `wtm-service console`).",
-    "es": "Conectado a un motor RustWTM distinto del servicio instalado (p. ej. `wtm-service console`)."
+  "Connected to a RustMTM engine that is not the installed service (e.g. `mtm-service console`).": {
+    "tr": "Kurulu servis olmayan bir RustMTM motoruna bağlı (ör. `mtm-service console`).",
+    "de": "Mit einer RustMTM-Instanz verbunden, die nicht der installierte Dienst ist (z. B. `mtm-service console`).",
+    "fr": "Connecté à un moteur RustMTM distinct du service installé (p. ex. `mtm-service console`).",
+    "es": "Conectado a un motor RustMTM distinto del servicio instalado (p. ej. `mtm-service console`)."
   },
   "● Service": {
     "tr": "● Servis",
@@ -3785,11 +3785,11 @@
     "fr": "● Service",
     "es": "● Servicio"
   },
-  "Connected to the RustWTM service with full control.": {
-    "tr": "RustWTM servisine tam kontrolle bağlı.",
-    "de": "Mit voller Kontrolle am RustWTM-Dienst verbunden.",
-    "fr": "Connecté au service RustWTM avec contrôle complet.",
-    "es": "Conectado al servicio RustWTM con control completo."
+  "Connected to the RustMTM service with full control.": {
+    "tr": "RustMTM servisine tam kontrolle bağlı.",
+    "de": "Mit voller Kontrolle am RustMTM-Dienst verbunden.",
+    "fr": "Connecté au service RustMTM avec contrôle complet.",
+    "es": "Conectado al servicio RustMTM con control completo."
   },
   "● Service (read-only)": {
     "tr": "● Servis (salt okunur)",
@@ -3797,7 +3797,7 @@
     "fr": "● Service (lecture seule)",
     "es": "● Servicio (solo lectura)"
   },
-  "Connected to the service. Run RustWTM as administrator to send commands through it; until then actions use your own rights.": {
+  "Connected to the service. Run RustMTM as administrator to send commands through it; until then actions use your own rights.": {
     "tr": "Servise bağlı. Komut göndermek için yönetici olarak çalıştırın; şimdilik işlemler kendi haklarınızla uygulanır.",
     "de": "Mit dem Dienst verbunden. Als Administrator starten, um Befehle zu senden; sonst gelten Ihre eigenen Rechte.",
     "fr": "Connecté au service. Exécutez en administrateur pour envoyer des commandes ; sinon vos droits s'appliquent.",
@@ -3809,11 +3809,11 @@
     "fr": "○ Local",
     "es": "○ Local"
   },
-  "The RustWTM service is not running. Monitoring and actions use this window's own rights.": {
-    "tr": "RustWTM servisi çalışmıyor. İzleme ve eylemler bu pencerenin haklarıyla yürütülüyor.",
-    "de": "Der RustWTM-Dienst läuft nicht. Überwachung und Aktionen nutzen die Rechte dieses Fensters.",
-    "fr": "Le service RustWTM est arrêté. La surveillance et les actions utilisent les droits de cette fenêtre.",
-    "es": "El servicio RustWTM no está activo. La supervisión y acciones usan los permisos de esta ventana."
+  "The RustMTM service is not running. Monitoring and actions use this window's own rights.": {
+    "tr": "RustMTM servisi çalışmıyor. İzleme ve eylemler bu pencerenin haklarıyla yürütülüyor.",
+    "de": "Der RustMTM-Dienst läuft nicht. Überwachung und Aktionen nutzen die Rechte dieses Fensters.",
+    "fr": "Le service RustMTM est arrêté. La surveillance et les actions utilisent les droits de cette fenêtre.",
+    "es": "El servicio RustMTM no está activo. La supervisión y acciones usan los permisos de esta ventana."
   },
   "This process has exited.": {
     "tr": "Bu işlem sonlandı.",
@@ -3983,11 +3983,11 @@
     "fr": "Actualiser",
     "es": "Actualizar"
   },
-  "Relative Windows CPU performance tiers; not vendor model identifiers.": {
-    "tr": "Göreli Windows performans sınıflarıdır; üretici model adları değildir.",
-    "de": "Relative Windows-Leistungsklassen, keine Herstellermodellnamen.",
-    "fr": "Classes de performances relatives de Windows, pas des modèles constructeur.",
-    "es": "Clases de rendimiento relativas de Windows, no modelos del fabricante."
+  "Relative macOS CPU performance tiers; not vendor model identifiers.": {
+    "tr": "Göreli macOS performans sınıflarıdır; üretici model adları değildir.",
+    "de": "Relative macOS-Leistungsklassen, keine Herstellermodellnamen.",
+    "fr": "Classes de performances relatives de macOS, pas des modèles constructeur.",
+    "es": "Clases de rendimiento relativas de macOS, no modelos del fabricante."
   },
   "Per-core tier labels are unavailable across multiple processor groups.": {
     "tr": "Birden fazla işlemci grubunda çekirdek sınıfı etiketleri kullanılamıyor.",
@@ -4037,11 +4037,11 @@
     "fr": "Service arrêté",
     "es": "Servicio detenido"
   },
-  "The governor runs inside the RustWTM service. Install and start it from an elevated prompt:": {
-    "tr": "Kaynak yöneticisi RustWTM servisinde çalışır. Yönetici terminalinden kurup başlatın:",
-    "de": "Die Ressourcensteuerung läuft im RustWTM-Dienst. In einer Administratorkonsole installieren und starten:",
-    "fr": "Le régulateur fonctionne dans le service RustWTM. Installez et démarrez depuis une console administrateur :",
-    "es": "El regulador funciona en el servicio RustWTM. Instale e inicie desde una consola de administrador:"
+  "The governor runs inside the RustMTM service. Install and start it from an elevated prompt:": {
+    "tr": "Kaynak yöneticisi RustMTM servisinde çalışır. Yönetici terminalinden kurup başlatın:",
+    "de": "Die Ressourcensteuerung läuft im RustMTM-Dienst. In einer Administratorkonsole installieren und starten:",
+    "fr": "Le régulateur fonctionne dans le service RustMTM. Installez et démarrez depuis une console administrateur :",
+    "es": "El regulador funciona en el servicio RustMTM. Instale e inicie desde una consola de administrador:"
   },
   "Mode": {
     "tr": "Mod",
@@ -4187,11 +4187,11 @@
     "fr": "Échec de la recherche : {0}",
     "es": "Error al buscar actualizaciones: {0}"
   },
-  "⚠ Your PC is overloaded: CPU {0}%": {
+  "⚠ Your Mac is overloaded: CPU {0}%": {
     "tr": "⚠ Bilgisayarınız aşırı yüklü: CPU %{0}",
-    "de": "⚠ Ihr PC ist überlastet: CPU {0}%",
-    "fr": "⚠ Votre PC est surchargé : CPU {0}%",
-    "es": "⚠ Su PC está sobrecargado: CPU {0}%"
+    "de": "⚠ Ihr Mac ist überlastet: CPU {0}%",
+    "fr": "⚠ Votre Mac est surchargé : CPU {0}%",
+    "es": "⚠ Su Mac está sobrecargado: CPU {0}%"
   },
   "🚨 End the kill list ({0} processes)": {
     "tr": "🚨 Sonlandırma listesini bitir ({0} işlem)",
@@ -4199,11 +4199,11 @@
     "fr": "🚨 Terminer la liste ({0} processus)",
     "es": "🚨 Finalizar la lista ({0} procesos)"
   },
-  "RustWTM - CPU {0}%, memory {1}%": {
-    "tr": "RustWTM - CPU %{0}, bellek %{1}",
-    "de": "RustWTM - CPU {0}%, Speicher {1}%",
-    "fr": "RustWTM - CPU {0}%, mémoire {1}%",
-    "es": "RustWTM - CPU {0}%, memoria {1}%"
+  "RustMTM - CPU {0}%, memory {1}%": {
+    "tr": "RustMTM - CPU %{0}, bellek %{1}",
+    "de": "RustMTM - CPU {0}%, Speicher {1}%",
+    "fr": "RustMTM - CPU {0}%, mémoire {1}%",
+    "es": "RustMTM - CPU {0}%, memoria {1}%"
   },
   "CPU {0}%   Memory {1} / {2}": {
     "tr": "CPU %{0}   Bellek {1} / {2}",
@@ -4247,17 +4247,17 @@
     "fr": "Échec de la mise à jour : {0}",
     "es": "Error de actualización: {0}"
   },
-  "Downloading and verifying RustWTM {0}; the installer starts next and RustWTM restarts by itself.": {
-    "tr": "RustWTM {0} indiriliyor ve doğrulanıyor; ardından kurulum başlayıp RustWTM yeniden açılacak.",
-    "de": "RustWTM {0} wird geladen und geprüft. Danach startet die Installation und RustWTM wird neu gestartet.",
-    "fr": "Téléchargement et vérification de RustWTM {0} ; l'installation puis le redémarrage suivront.",
-    "es": "Descargando y verificando RustWTM {0}; después se instalará y reiniciará."
+  "Downloading and verifying RustMTM {0}; the installer starts next and RustMTM restarts by itself.": {
+    "tr": "RustMTM {0} indiriliyor ve doğrulanıyor; ardından kurulum başlayıp RustMTM yeniden açılacak.",
+    "de": "RustMTM {0} wird geladen und geprüft. Danach startet die Installation und RustMTM wird neu gestartet.",
+    "fr": "Téléchargement et vérification de RustMTM {0} ; l'installation puis le redémarrage suivront.",
+    "es": "Descargando y verificando RustMTM {0}; después se instalará y reiniciará."
   },
-  "⬆ RustWTM {0} is available (you have {1}).": {
-    "tr": "⬆ RustWTM {0} hazır (mevcut {1}).",
-    "de": "⬆ RustWTM {0} ist verfügbar (installiert: {1}).",
-    "fr": "⬆ RustWTM {0} est disponible (version actuelle : {1}).",
-    "es": "⬆ RustWTM {0} disponible (actual: {1})."
+  "⬆ RustMTM {0} is available (you have {1}).": {
+    "tr": "⬆ RustMTM {0} hazır (mevcut {1}).",
+    "de": "⬆ RustMTM {0} ist verfügbar (installiert: {1}).",
+    "fr": "⬆ RustMTM {0} est disponible (version actuelle : {1}).",
+    "es": "⬆ RustMTM {0} disponible (actual: {1})."
   },
   "{0} of {1} CPUs": {
     "tr": "{0} / {1} CPU",
@@ -4283,11 +4283,11 @@
     "fr": "CPU {0} · {1}",
     "es": "CPU {0} · {1}"
   },
-  " · Group {0}, physical core {1}, Windows class {2}": {
-    "tr": " · Grup {0}, fiziksel çekirdek {1}, Windows sınıfı {2}",
-    "de": " · Gruppe {0}, physischer Kern {1}, Windows-Klasse {2}",
-    "fr": " · Groupe {0}, cœur physique {1}, classe Windows {2}",
-    "es": " · Grupo {0}, núcleo físico {1}, clase de Windows {2}"
+  " · Group {0}, physical core {1}, macOS class {2}": {
+    "tr": " · Grup {0}, fiziksel çekirdek {1}, macOS sınıfı {2}",
+    "de": " · Gruppe {0}, physischer Kern {1}, macOS-Klasse {2}",
+    "fr": " · Groupe {0}, cœur physique {1}, classe macOS {2}",
+    "es": " · Grupo {0}, núcleo físico {1}, clase de macOS {2}"
   },
   "Per logical processor ({0})": {
     "tr": "Mantıksal işlemci başına ({0})",
@@ -4391,65 +4391,65 @@
     "fr": "Connexion au service perdue : {0}",
     "es": "Conexión con el servicio perdida: {0}"
   },
-  "The RustWTM service went away (it may be restarting); reconnecting…": {
-    "tr": "RustWTM servisi bağlantıyı kapattı (yeniden başlıyor olabilir); yeniden bağlanılıyor…",
-    "de": "Der RustWTM-Dienst ist nicht mehr erreichbar (er startet eventuell neu); Verbindung wird wiederhergestellt…",
-    "fr": "Le service RustWTM ne répond plus (il redémarre peut-être) ; reconnexion…",
-    "es": "El servicio RustWTM dejó de responder (puede que se esté reiniciando); reconectando…"
+  "The RustMTM service went away (it may be restarting); reconnecting…": {
+    "tr": "RustMTM servisi bağlantıyı kapattı (yeniden başlıyor olabilir); yeniden bağlanılıyor…",
+    "de": "Der RustMTM-Dienst ist nicht mehr erreichbar (er startet eventuell neu); Verbindung wird wiederhergestellt…",
+    "fr": "Le service RustMTM ne répond plus (il redémarre peut-être) ; reconnexion…",
+    "es": "El servicio RustMTM dejó de responder (puede que se esté reiniciando); reconectando…"
   },
-  "access denied to process {0} (restart RustWTM as administrator)": {
-    "tr": "{0} işlemine erişim reddedildi (RustWTM'i yönetici olarak yeniden başlatın)",
-    "de": "Zugriff auf Prozess {0} verweigert (RustWTM als Administrator neu starten)",
-    "fr": "Accès au processus {0} refusé (redémarrez RustWTM en administrateur)",
-    "es": "Acceso denegado al proceso {0} (reinicie RustWTM como administrador)"
+  "access denied to process {0} (restart RustMTM as administrator)": {
+    "tr": "{0} işlemine erişim reddedildi (RustMTM'i yönetici olarak yeniden başlatın)",
+    "de": "Zugriff auf Prozess {0} verweigert (RustMTM als Administrator neu starten)",
+    "fr": "Accès au processus {0} refusé (redémarrez RustMTM en administrateur)",
+    "es": "Acceso denegado al proceso {0} (reinicie RustMTM como administrador)"
   },
-  "access denied to process {0} (Windows protects it even from administrators)": {
-    "tr": "{0} işlemine erişim reddedildi (Windows onu yöneticilere karşı da korur)",
-    "de": "Zugriff auf Prozess {0} verweigert (Windows schützt ihn auch vor Administratoren)",
-    "fr": "Accès au processus {0} refusé (Windows le protège même des administrateurs)",
-    "es": "Acceso denegado al proceso {0} (Windows lo protege incluso de los administradores)"
+  "access denied to process {0} (macOS protects it even from administrators)": {
+    "tr": "{0} işlemine erişim reddedildi (macOS onu yöneticilere karşı da korur)",
+    "de": "Zugriff auf Prozess {0} verweigert (macOS schützt ihn auch vor Administratoren)",
+    "fr": "Accès au processus {0} refusé (macOS le protège même des administrateurs)",
+    "es": "Acceso denegado al proceso {0} (macOS lo protege incluso de los administradores)"
   },
-  "{0}, but the installed service is newer than this window ({1}). Restart RustWTM, or update it with the latest installer.": {
-    "tr": "{0}, ancak kurulu servis bu pencereden daha yeni ({1}). RustWTM'i yeniden başlatın ya da en son yükleyiciyle güncelleyin.",
-    "de": "{0}, aber der installierte Dienst ist neuer als dieses Fenster ({1}). Starten Sie RustWTM neu oder aktualisieren Sie es mit dem neuesten Installationsprogramm.",
-    "fr": "{0}, mais le service installé est plus récent que cette fenêtre ({1}). Redémarrez RustWTM ou mettez-le à jour avec le dernier programme d’installation.",
-    "es": "{0}, pero el servicio instalado es más reciente que esta ventana ({1}). Reinicie RustWTM o actualícelo con el instalador más reciente."
+  "{0}, but the installed service is newer than this window ({1}). Restart RustMTM, or update it with the latest installer.": {
+    "tr": "{0}, ancak kurulu servis bu pencereden daha yeni ({1}). RustMTM'i yeniden başlatın ya da en son yükleyiciyle güncelleyin.",
+    "de": "{0}, aber der installierte Dienst ist neuer als dieses Fenster ({1}). Starten Sie RustMTM neu oder aktualisieren Sie es mit dem neuesten Installationsprogramm.",
+    "fr": "{0}, mais le service installé est plus récent que cette fenêtre ({1}). Redémarrez RustMTM ou mettez-le à jour avec le dernier programme d’installation.",
+    "es": "{0}, pero el servicio instalado es más reciente que esta ventana ({1}). Reinicie RustMTM o actualícelo con el instalador más reciente."
   },
-  "{0}, but another program answers in its place, so RustWTM does not use it.": {
-    "tr": "{0}, ancak onun yerine başka bir program yanıt veriyor; RustWTM bunu kullanmaz.",
-    "de": "{0}, aber an seiner Stelle antwortet ein anderes Programm, daher verwendet RustWTM es nicht.",
-    "fr": "{0}, mais un autre programme répond à sa place ; RustWTM ne l’utilise donc pas.",
-    "es": "{0}, pero otro programa responde en su lugar, así que RustWTM no lo usa."
+  "{0}, but another program answers in its place, so RustMTM does not use it.": {
+    "tr": "{0}, ancak onun yerine başka bir program yanıt veriyor; RustMTM bunu kullanmaz.",
+    "de": "{0}, aber an seiner Stelle antwortet ein anderes Programm, daher verwendet RustMTM es nicht.",
+    "fr": "{0}, mais un autre programme répond à sa place ; RustMTM ne l’utilise donc pas.",
+    "es": "{0}, pero otro programa responde en su lugar, así que RustMTM no lo usa."
   },
-  "The installed RustWTM service is newer than this window ({0}). Restart RustWTM to use it; if this window stays older, update it with the latest installer.": {
-    "tr": "Kurulu RustWTM servisi bu pencereden daha yeni ({0}). Kullanmak için RustWTM'i yeniden başlatın; pencere eski kalırsa en son yükleyiciyle güncelleyin.",
-    "de": "Der installierte RustWTM-Dienst ist neuer als dieses Fenster ({0}). Starten Sie RustWTM neu, um ihn zu nutzen; bleibt dieses Fenster älter, aktualisieren Sie es mit dem neuesten Installationsprogramm.",
-    "fr": "Le service RustWTM installé est plus récent que cette fenêtre ({0}). Redémarrez RustWTM pour l’utiliser ; si cette fenêtre reste plus ancienne, mettez-la à jour avec le dernier programme d’installation.",
-    "es": "El servicio RustWTM instalado es más reciente que esta ventana ({0}). Reinicie RustWTM para usarlo; si esta ventana sigue siendo más antigua, actualícela con el instalador más reciente."
+  "The installed RustMTM service is newer than this window ({0}). Restart RustMTM to use it; if this window stays older, update it with the latest installer.": {
+    "tr": "Kurulu RustMTM servisi bu pencereden daha yeni ({0}). Kullanmak için RustMTM'i yeniden başlatın; pencere eski kalırsa en son yükleyiciyle güncelleyin.",
+    "de": "Der installierte RustMTM-Dienst ist neuer als dieses Fenster ({0}). Starten Sie RustMTM neu, um ihn zu nutzen; bleibt dieses Fenster älter, aktualisieren Sie es mit dem neuesten Installationsprogramm.",
+    "fr": "Le service RustMTM installé est plus récent que cette fenêtre ({0}). Redémarrez RustMTM pour l’utiliser ; si cette fenêtre reste plus ancienne, mettez-la à jour avec le dernier programme d’installation.",
+    "es": "El servicio RustMTM instalado es más reciente que esta ventana ({0}). Reinicie RustMTM para usarlo; si esta ventana sigue siendo más antigua, actualícela con el instalador más reciente."
   },
-  "Another program answers in place of the RustWTM service, so RustWTM does not use it and nothing is limited automatically.": {
-    "tr": "RustWTM servisi yerine başka bir program yanıt veriyor; RustWTM bunu kullanmaz ve hiçbir şey otomatik olarak sınırlanmaz.",
-    "de": "An Stelle des RustWTM-Dienstes antwortet ein anderes Programm; RustWTM verwendet es nicht, und nichts wird automatisch begrenzt.",
-    "fr": "Un autre programme répond à la place du service RustWTM ; RustWTM ne l’utilise pas et rien n’est limité automatiquement.",
-    "es": "Otro programa responde en lugar del servicio RustWTM; RustWTM no lo usa y nada se limita automáticamente."
+  "Another program answers in place of the RustMTM service, so RustMTM does not use it and nothing is limited automatically.": {
+    "tr": "RustMTM servisi yerine başka bir program yanıt veriyor; RustMTM bunu kullanmaz ve hiçbir şey otomatik olarak sınırlanmaz.",
+    "de": "An Stelle des RustMTM-Dienstes antwortet ein anderes Programm; RustMTM verwendet es nicht, und nichts wird automatisch begrenzt.",
+    "fr": "Un autre programme répond à la place du service RustMTM ; RustMTM ne l’utilise pas et rien n’est limité automatiquement.",
+    "es": "Otro programa responde en lugar del servicio RustMTM; RustMTM no lo usa y nada se limita automáticamente."
   },
-  "The RustWTM service is an older version this window cannot talk to; update it. Monitoring and actions use this window's own rights.": {
-    "tr": "RustWTM servisi bu pencerenin iletişim kuramadığı eski bir sürüm; servisi güncelleyin. İzleme ve işlemler bu pencerenin kendi yetkilerini kullanır.",
-    "de": "Der RustWTM-Dienst ist eine ältere Version, mit der dieses Fenster nicht sprechen kann; aktualisieren Sie ihn. Überwachung und Aktionen nutzen die eigenen Rechte dieses Fensters.",
-    "fr": "Le service RustWTM est une version plus ancienne avec laquelle cette fenêtre ne peut pas communiquer ; mettez-le à jour. La surveillance et les actions utilisent les droits propres de cette fenêtre.",
-    "es": "El servicio RustWTM es una versión anterior con la que esta ventana no puede comunicarse; actualícelo. La supervisión y las acciones usan los propios permisos de esta ventana."
+  "The RustMTM service is an older version this window cannot talk to; update it. Monitoring and actions use this window's own rights.": {
+    "tr": "RustMTM servisi bu pencerenin iletişim kuramadığı eski bir sürüm; servisi güncelleyin. İzleme ve işlemler bu pencerenin kendi yetkilerini kullanır.",
+    "de": "Der RustMTM-Dienst ist eine ältere Version, mit der dieses Fenster nicht sprechen kann; aktualisieren Sie ihn. Überwachung und Aktionen nutzen die eigenen Rechte dieses Fensters.",
+    "fr": "Le service RustMTM est une version plus ancienne avec laquelle cette fenêtre ne peut pas communiquer ; mettez-le à jour. La surveillance et les actions utilisent les droits propres de cette fenêtre.",
+    "es": "El servicio RustMTM es una versión anterior con la que esta ventana no puede comunicarse; actualícelo. La supervisión y las acciones usan los propios permisos de esta ventana."
   },
-  "The RustWTM service is newer than this window; restart RustWTM to use it. Until then monitoring and actions use this window's own rights.": {
-    "tr": "RustWTM servisi bu pencereden daha yeni; kullanmak için RustWTM'i yeniden başlatın. O zamana kadar izleme ve işlemler bu pencerenin kendi yetkilerini kullanır.",
-    "de": "Der RustWTM-Dienst ist neuer als dieses Fenster; starten Sie RustWTM neu, um ihn zu nutzen. Bis dahin nutzen Überwachung und Aktionen die eigenen Rechte dieses Fensters.",
-    "fr": "Le service RustWTM est plus récent que cette fenêtre ; redémarrez RustWTM pour l’utiliser. En attendant, la surveillance et les actions utilisent les droits propres de cette fenêtre.",
-    "es": "El servicio RustWTM es más reciente que esta ventana; reinicie RustWTM para usarlo. Hasta entonces, la supervisión y las acciones usan los propios permisos de esta ventana."
+  "The RustMTM service is newer than this window; restart RustMTM to use it. Until then monitoring and actions use this window's own rights.": {
+    "tr": "RustMTM servisi bu pencereden daha yeni; kullanmak için RustMTM'i yeniden başlatın. O zamana kadar izleme ve işlemler bu pencerenin kendi yetkilerini kullanır.",
+    "de": "Der RustMTM-Dienst ist neuer als dieses Fenster; starten Sie RustMTM neu, um ihn zu nutzen. Bis dahin nutzen Überwachung und Aktionen die eigenen Rechte dieses Fensters.",
+    "fr": "Le service RustMTM est plus récent que cette fenêtre ; redémarrez RustMTM pour l’utiliser. En attendant, la surveillance et les actions utilisent les droits propres de cette fenêtre.",
+    "es": "El servicio RustMTM es más reciente que esta ventana; reinicie RustMTM para usarlo. Hasta entonces, la supervisión y las acciones usan los propios permisos de esta ventana."
   },
-  "Another program answers in place of the RustWTM service, so it is not used. Monitoring and actions use this window's own rights.": {
-    "tr": "RustWTM servisi yerine başka bir program yanıt veriyor, bu yüzden kullanılmıyor. İzleme ve işlemler bu pencerenin kendi yetkilerini kullanır.",
-    "de": "An Stelle des RustWTM-Dienstes antwortet ein anderes Programm, daher wird es nicht verwendet. Überwachung und Aktionen nutzen die eigenen Rechte dieses Fensters.",
-    "fr": "Un autre programme répond à la place du service RustWTM ; il n’est donc pas utilisé. La surveillance et les actions utilisent les droits propres de cette fenêtre.",
-    "es": "Otro programa responde en lugar del servicio RustWTM, así que no se usa. La supervisión y las acciones usan los propios permisos de esta ventana."
+  "Another program answers in place of the RustMTM service, so it is not used. Monitoring and actions use this window's own rights.": {
+    "tr": "RustMTM servisi yerine başka bir program yanıt veriyor, bu yüzden kullanılmıyor. İzleme ve işlemler bu pencerenin kendi yetkilerini kullanır.",
+    "de": "An Stelle des RustMTM-Dienstes antwortet ein anderes Programm, daher wird es nicht verwendet. Überwachung und Aktionen nutzen die eigenen Rechte dieses Fensters.",
+    "fr": "Un autre programme répond à la place du service RustMTM ; il n’est donc pas utilisé. La surveillance et les actions utilisent les droits propres de cette fenêtre.",
+    "es": "Otro programa responde en lugar del servicio RustMTM, así que no se usa. La supervisión y las acciones usan los propios permisos de esta ventana."
   },
   "{0} has exited (watched for {1}).": {
     "tr": "{0} sonlandı (izleme süresi {1}).",
@@ -4487,7 +4487,7 @@
     "fr": "{0} : session {1}",
     "es": "{0}: sesión {1}"
   },
-  "Session {0}: access denied (run RustWTM as administrator)": {
+  "Session {0}: access denied (run RustMTM as administrator)": {
     "tr": "Oturum {0}: erişim reddedildi (yönetici olarak çalıştırın)",
     "de": "Sitzung {0}: Zugriff verweigert (als Administrator starten)",
     "fr": "Session {0} : accès refusé (exécutez en administrateur)",
@@ -4571,7 +4571,7 @@
     "fr": "{0} : accès refusé (droits administrateur requis pour tous les utilisateurs)",
     "es": "{0}: acceso denegado (se requiere administrador para todos los usuarios)"
   },
-  "{0} {1}: access denied (run RustWTM as administrator)": {
+  "{0} {1}: access denied (run RustMTM as administrator)": {
     "tr": "{0} {1}: erişim reddedildi (yönetici olarak çalıştırın)",
     "de": "{0} {1}: Zugriff verweigert (als Administrator starten)",
     "fr": "{0} {1} : accès refusé (exécutez en administrateur)",
@@ -4637,11 +4637,11 @@
     "fr": "Échec de l'échantillonnage : {0}",
     "es": "Error de muestreo: {0}"
   },
-  "RustWTM prevented {0} from starting.": {
-    "tr": "RustWTM, {0} programının başlamasını engelledi.",
-    "de": "RustWTM hat den Start von {0} verhindert.",
-    "fr": "RustWTM a empêché le démarrage de {0}.",
-    "es": "RustWTM impidió el inicio de {0}."
+  "RustMTM prevented {0} from starting.": {
+    "tr": "RustMTM, {0} programının başlamasını engelledi.",
+    "de": "RustMTM hat den Start von {0} verhindert.",
+    "fr": "RustMTM a empêché le démarrage de {0}.",
+    "es": "RustMTM impidió el inicio de {0}."
   },
   "These {0} processes will be ended immediately. Unsaved work in them is lost.": {
     "tr": "Bu {0} işlem hemen sonlanacak. Kaydedilmemiş çalışmalar kaybolur.",
@@ -4661,10 +4661,10 @@
     "fr": "🚨 Urgence : terminer {0} processus",
     "es": "🚨 Emergencia: finalizar {0} procesos"
   },
-  "{0}% of this PC = {1} of its {2} logical processors (one fully busy core is {3}%)": {
+  "{0}% of this Mac = {1} of its {2} logical processors (one fully busy core is {3}%)": {
     "tr": "Bu bilgisayarın %{0} kadarı = {2} mantıksal işlemcinin {1} tanesi (tam dolu bir çekirdek %{3})",
-    "de": "{0}% dieses PCs = {1} seiner {2} logischen Prozessoren (ein voller Kern: {3}%)",
-    "fr": "{0}% de ce PC = {1} de ses {2} processeurs logiques (un cœur occupé : {3}%)",
+    "de": "{0}% dieses Macs = {1} seiner {2} logischen Prozessoren (ein voller Kern: {3}%)",
+    "fr": "{0}% de ce Mac = {1} de ses {2} processeurs logiques (un cœur occupé : {3}%)",
     "es": "{0}% del equipo = {1} de sus {2} procesadores lógicos (un núcleo ocupado: {3}%)"
   },
   "Matches {0} running now: {1}": {
@@ -4681,8 +4681,8 @@
   },
   " ({0}% of machine)": {
     "tr": " (bilgisayarın %{0} kadarı)",
-    "de": " ({0}% des PCs)",
-    "fr": " ({0}% du PC)",
+    "de": " ({0}% des Macs)",
+    "fr": " ({0}% du Mac)",
     "es": " ({0}% del equipo)"
   },
   "{0} in {1} instances": {
@@ -4805,7 +4805,7 @@
     "fr": "lecture {0} · écriture {1}",
     "es": "lectura {0} · escritura {1}"
   },
-  "The installed RustWTM service is a different version ({0}), so nothing is limited automatically. Update it with the installer of version {1}.": {
+  "The installed RustMTM service is a different version ({0}), so nothing is limited automatically. Update it with the installer of version {1}.": {
     "tr": "Kurulu servis farklı sürümde ({0}); otomatik sınırlama yapılmıyor. {1} sürümünün kurulum paketiyle güncelleyin.",
     "de": "Der Dienst hat eine andere Version ({0}); keine automatische Begrenzung. Mit Version {1} aktualisieren.",
     "fr": "Version du service différente ({0}) ; aucune limite automatique. Installez la version {1}.",
@@ -4945,8 +4945,8 @@
   },
   "{0}  ({1}% of machine)": {
     "tr": "{0}  (bilgisayarın %{1} kadarı)",
-    "de": "{0}  ({1}% des PCs)",
-    "fr": "{0}  ({1}% du PC)",
+    "de": "{0}  ({1}% des Macs)",
+    "fr": "{0}  ({1}% du Mac)",
     "es": "{0}  ({1}% del equipo)"
   },
   "{0} · {1}s ago": {
@@ -4961,7 +4961,7 @@
     "fr": "Canal : {0}. Modifie la vitesse demandée d'un ventilateur physique. Le rapport cyclique et les tr/min mesurés sont différents.",
     "es": "Canal: {0}. Cambia la velocidad solicitada de un ventilador físico. El ciclo de trabajo y las RPM medidas son distintos."
   },
-  "The bot runs in the RustWTM service, and the installed one is a different version. Update it with the installer of version {0}.": {
+  "The bot runs in the RustMTM service, and the installed one is a different version. Update it with the installer of version {0}.": {
     "tr": "Bot serviste çalışır, ancak kurulu servis farklı sürümde. {0} kurulum paketiyle güncelleyin.",
     "de": "Der Bot läuft im Dienst, dessen Version abweicht. Mit Version {0} aktualisieren.",
     "fr": "Le bot dépend du service, dont la version diffère. Installez la version {0}.",
@@ -5021,11 +5021,11 @@
     "fr": "Langue",
     "es": "Idioma"
   },
-  "Windows language": {
-    "tr": "Windows dili",
-    "de": "Windows-Sprache",
-    "fr": "Langue de Windows",
-    "es": "Idioma de Windows"
+  "macOS language": {
+    "tr": "macOS dili",
+    "de": "macOS-Sprache",
+    "fr": "Langue de macOS",
+    "es": "Idioma de macOS"
   },
   "Cannot save language: {0}": {
     "tr": "Dil kaydedilemedi: {0}",
@@ -5333,7 +5333,7 @@
     "fr": "Échec du rechargement, ancienne configuration conservée : {0}",
     "es": "Error al recargar; se conserva la configuración anterior: {0}"
   },
-  "{0} copies of {1} are running (started by {2}); end them from RustWTM's Overview": {
+  "{0} copies of {1} are running (started by {2}); end them from RustMTM's Overview": {
     "tr": "{1} programının {0} kopyası çalışıyor (başlatan {2}); Genel bakıştan sonlandırabilirsiniz",
     "de": "{0} Kopien von {1} aktiv (gestartet von {2}); in der Übersicht beenden",
     "fr": "{0} copies de {1} actives (lancées par {2}) ; terminez-les dans la vue d'ensemble",
@@ -5723,11 +5723,11 @@
     "fr": "Affichage de la fenêtre : {0} ms en moyenne, {1} ms pour 95 % des images, {2} ms au pire",
     "es": "Dibujo de la ventana: {0} ms de media, {1} ms en el 95 % de los fotogramas, {2} ms en el peor caso"
   },
-  "Rescue core active: CPU {0} kept free for RustWTM and Windows, {1} apps moved off it": {
-    "tr": "Kurtarma çekirdeği etkin: CPU {0} RustWTM ve Windows için boş tutuluyor, {1} uygulama oradan taşındı",
-    "de": "Rettungskern aktiv: CPU {0} bleibt für RustWTM und Windows frei, {1} Apps davon verschoben",
-    "fr": "Cœur de secours actif : CPU {0} gardé libre pour RustWTM et Windows, {1} applis déplacées",
-    "es": "Núcleo de rescate activo: CPU {0} reservada para RustWTM y Windows, {1} apps movidas fuera"
+  "Rescue core active: CPU {0} kept free for RustMTM and macOS, {1} apps moved off it": {
+    "tr": "Kurtarma çekirdeği etkin: CPU {0} RustMTM ve macOS için boş tutuluyor, {1} uygulama oradan taşındı",
+    "de": "Rettungskern aktiv: CPU {0} bleibt für RustMTM und macOS frei, {1} Apps davon verschoben",
+    "fr": "Cœur de secours actif : CPU {0} gardé libre pour RustMTM et macOS, {1} applis déplacées",
+    "es": "Núcleo de rescate activo: CPU {0} reservada para RustMTM y macOS, {1} apps movidas fuera"
   },
   "⛨ Rescue core": {
     "tr": "⛨ Kurtarma çekirdeği",
@@ -5735,23 +5735,23 @@
     "fr": "⛨ Cœur de secours",
     "es": "⛨ Núcleo de rescate"
   },
-  "Reserved for RustWTM": {
-    "tr": "RustWTM için ayrılan",
-    "de": "Für RustWTM reserviert",
-    "fr": "Réservé à RustWTM",
-    "es": "Reservado para RustWTM"
+  "Reserved for RustMTM": {
+    "tr": "RustMTM için ayrılan",
+    "de": "Für RustMTM reserviert",
+    "fr": "Réservé à RustMTM",
+    "es": "Reservado para RustMTM"
   },
-  "Keep one core free for RustWTM when the CPU is overloaded": {
-    "tr": "CPU aşırı yüklendiğinde bir çekirdeği RustWTM için boş tut",
-    "de": "Bei überlasteter CPU einen Kern für RustWTM freihalten",
-    "fr": "Garder un cœur libre pour RustWTM quand le processeur est saturé",
-    "es": "Mantener un núcleo libre para RustWTM cuando la CPU esté saturada"
+  "Keep one core free for RustMTM when the CPU is overloaded": {
+    "tr": "CPU aşırı yüklendiğinde bir çekirdeği RustMTM için boş tut",
+    "de": "Bei überlasteter CPU einen Kern für RustMTM freihalten",
+    "fr": "Garder un cœur libre pour RustMTM quand le processeur est saturé",
+    "es": "Mantener un núcleo libre para RustMTM cuando la CPU esté saturada"
   },
-  "Other apps are moved off that core until the load drops, so RustWTM always responds": {
-    "tr": "Yük düşene kadar diğer uygulamalar o çekirdekten taşınır; böylece RustWTM her zaman yanıt verir",
-    "de": "Andere Apps werden von diesem Kern verschoben, bis die Last sinkt, damit RustWTM immer reagiert",
-    "fr": "Les autres applis quittent ce cœur jusqu'à ce que la charge baisse, pour que RustWTM réponde toujours",
-    "es": "Las demás apps salen de ese núcleo hasta que baje la carga, para que RustWTM responda siempre"
+  "Other apps are moved off that core until the load drops, so RustMTM always responds": {
+    "tr": "Yük düşene kadar diğer uygulamalar o çekirdekten taşınır; böylece RustMTM her zaman yanıt verir",
+    "de": "Andere Apps werden von diesem Kern verschoben, bis die Last sinkt, damit RustMTM immer reagiert",
+    "fr": "Les autres applis quittent ce cœur jusqu'à ce que la charge baisse, pour que RustMTM réponde toujours",
+    "es": "Las demás apps salen de ese núcleo hasta que baje la carga, para que RustMTM responda siempre"
   },
   "When CPU stays above": {
     "tr": "CPU şu değerin üzerinde kalınca",
@@ -6071,11 +6071,11 @@
     "fr": "Amovible",
     "es": "Extraíble"
   },
-  "Runs in the background at low priority; the PC stays responsive": {
+  "Runs in the background at low priority; the Mac stays responsive": {
     "tr": "Arka planda düşük öncelikle çalışır; bilgisayar hızlı kalır",
-    "de": "Läuft im Hintergrund mit niedriger Priorität; der PC bleibt reaktionsschnell",
-    "fr": "S'exécute en arrière-plan à basse priorité ; le PC reste réactif",
-    "es": "Se ejecuta en segundo plano con baja prioridad; el PC sigue respondiendo"
+    "de": "Läuft im Hintergrund mit niedriger Priorität; der Mac bleibt reaktionsschnell",
+    "fr": "S'exécute en arrière-plan à basse priorité ; le Mac reste réactif",
+    "es": "Se ejecuta en segundo plano con baja prioridad; el Mac sigue respondiendo"
   },
   "Scanning {0}: {1} files, {2} in {3} folders ({4} s)": {
     "tr": "{0} taranıyor: {1} dosya, {3} klasörde {2} ({4} sn)",
@@ -6089,11 +6089,11 @@
     "fr": "Part",
     "es": "Proporción"
   },
-  "Show in Explorer": {
-    "tr": "Gezginde göster",
-    "de": "Im Explorer anzeigen",
-    "fr": "Afficher dans l'Explorateur",
-    "es": "Mostrar en el Explorador"
+  "Show in Finder": {
+    "tr": "Finder'da göster",
+    "de": "Im Finder anzeigen",
+    "fr": "Afficher dans le Finder",
+    "es": "Mostrar en el Finder"
   },
   "Size": {
     "tr": "Boyut",
@@ -6215,11 +6215,11 @@
     "fr": "Ne répond pas : « {0} »",
     "es": "No responde: \"{0}\""
   },
-  "Programs whose window Windows marks as not responding": {
-    "tr": "Penceresini Windows'un yanıt vermiyor olarak işaretlediği programlar",
-    "de": "Programme, deren Fenster Windows als nicht reagierend markiert",
-    "fr": "Programmes dont Windows signale la fenêtre comme ne répondant pas",
-    "es": "Programas cuya ventana Windows marca como que no responde"
+  "Programs whose window macOS marks as not responding": {
+    "tr": "Penceresini macOS'un yanıt vermiyor olarak işaretlediği programlar",
+    "de": "Programme, deren Fenster macOS als nicht reagierend markiert",
+    "fr": "Programmes dont macOS signale la fenêtre comme ne répondant pas",
+    "es": "Programas cuya ventana macOS marca como que no responde"
   },
   "Show it and analyze its wait chain": {
     "tr": "Göster ve bekleme zincirini analiz et",
@@ -6341,17 +6341,17 @@
     "fr": "Impossible de l'ouvrir pour l'arrêter : {0}",
     "es": "No se puede abrir para finalizarlo: {0}"
   },
-  "It cannot be opened to end it: {0}. Restart RustWTM as administrator and try again.": {
-    "tr": "Sonlandırmak için açılamıyor: {0}. RustWTM'i yönetici olarak yeniden başlatıp tekrar deneyin.",
-    "de": "Kann zum Beenden nicht geöffnet werden: {0}. Starten Sie RustWTM als Administrator neu und versuchen Sie es erneut.",
-    "fr": "Impossible de l'ouvrir pour l'arrêter : {0}. Redémarrez RustWTM en administrateur et réessayez.",
-    "es": "No se puede abrir para finalizarlo: {0}. Reinicie RustWTM como administrador e inténtelo de nuevo."
+  "It cannot be opened to end it: {0}. Restart RustMTM as administrator and try again.": {
+    "tr": "Sonlandırmak için açılamıyor: {0}. RustMTM'i yönetici olarak yeniden başlatıp tekrar deneyin.",
+    "de": "Kann zum Beenden nicht geöffnet werden: {0}. Starten Sie RustMTM als Administrator neu und versuchen Sie es erneut.",
+    "fr": "Impossible de l'ouvrir pour l'arrêter : {0}. Redémarrez RustMTM en administrateur et réessayez.",
+    "es": "No se puede abrir para finalizarlo: {0}. Reinicie RustMTM como administrador e inténtelo de nuevo."
   },
-  "It is a critical system process: ending it would stop Windows.": {
-    "tr": "Kritik bir sistem işlemi: sonlandırmak Windows'u durdurur.",
-    "de": "Kritischer Systemprozess: Ihn zu beenden würde Windows anhalten.",
-    "fr": "Processus système critique : l'arrêter arrêterait Windows.",
-    "es": "Es un proceso crítico del sistema: finalizarlo detendría Windows."
+  "It is a critical system process: ending it would stop macOS.": {
+    "tr": "Kritik bir sistem işlemi: sonlandırmak macOS'u durdurur.",
+    "de": "Kritischer Systemprozess: Ihn zu beenden würde macOS anhalten.",
+    "fr": "Processus système critique : l'arrêter arrêterait macOS.",
+    "es": "Es un proceso crítico del sistema: finalizarlo detendría macOS."
   },
   "Nothing stops it: it can be ended normally.": {
     "tr": "Engel yok: normal şekilde sonlandırılabilir.",
@@ -6389,23 +6389,23 @@
     "fr": "Pourquoi ne s'arrête-t-il pas ?",
     "es": "¿Por qué no se cierra?"
   },
-  "Windows is already ending it ({0} threads left) and cannot remove it yet.": {
-    "tr": "Windows onu zaten sonlandırıyor ({0} iş parçacığı kaldı) ama henüz kaldıramıyor.",
-    "de": "Windows beendet ihn bereits ({0} Threads übrig) und kann ihn noch nicht entfernen.",
-    "fr": "Windows est déjà en train de l'arrêter ({0} threads restants) et ne peut pas encore le retirer.",
-    "es": "Windows ya lo está finalizando ({0} hilos restantes) y aún no puede quitarlo."
+  "macOS is already ending it ({0} threads left) and cannot remove it yet.": {
+    "tr": "macOS onu zaten sonlandırıyor ({0} iş parçacığı kaldı) ama henüz kaldıramıyor.",
+    "de": "macOS beendet ihn bereits ({0} Threads übrig) und kann ihn noch nicht entfernen.",
+    "fr": "macOS est déjà en train de l'arrêter ({0} threads restants) et ne peut pas encore le retirer.",
+    "es": "macOS ya lo está finalizando ({0} hilos restantes) y aún no puede quitarlo."
   },
-  "Windows is already ending it, but these keep it open: {0}. Closing them lets it go.": {
-    "tr": "Windows onu zaten sonlandırıyor ama şunlar açık tutuyor: {0}. Bunları kapatmak onu serbest bırakır.",
-    "de": "Windows beendet ihn bereits, aber diese halten ihn offen: {0}. Werden sie geschlossen, verschwindet er.",
-    "fr": "Windows est déjà en train de l'arrêter, mais ceux-ci le gardent ouvert : {0}. Les fermer le libère.",
-    "es": "Windows ya lo está finalizando, pero estos lo mantienen abierto: {0}. Cerrarlos lo libera."
+  "macOS is already ending it, but these keep it open: {0}. Closing them lets it go.": {
+    "tr": "macOS onu zaten sonlandırıyor ama şunlar açık tutuyor: {0}. Bunları kapatmak onu serbest bırakır.",
+    "de": "macOS beendet ihn bereits, aber diese halten ihn offen: {0}. Werden sie geschlossen, verschwindet er.",
+    "fr": "macOS est déjà en train de l'arrêter, mais ceux-ci le gardent ouvert : {0}. Les fermer le libère.",
+    "es": "macOS ya lo está finalizando, pero estos lo mantienen abierto: {0}. Cerrarlos lo libera."
   },
-  "Windows protects it ({0}); no program may end it.": {
-    "tr": "Windows onu koruyor ({0}); hiçbir program sonlandıramaz.",
-    "de": "Windows schützt ihn ({0}); kein Programm darf ihn beenden.",
-    "fr": "Windows le protège ({0}) ; aucun programme ne peut l'arrêter.",
-    "es": "Windows lo protege ({0}); ningún programa puede finalizarlo."
+  "macOS protects it ({0}); no program may end it.": {
+    "tr": "macOS onu koruyor ({0}); hiçbir program sonlandıramaz.",
+    "de": "macOS schützt ihn ({0}); kein Programm darf ihn beenden.",
+    "fr": "macOS le protège ({0}) ; aucun programme ne peut l'arrêter.",
+    "es": "macOS lo protege ({0}); ningún programa puede finalizarlo."
   },
   "{0} (PID {1}, {2} handles)": {
     "tr": "{0} (PID {1}, {2} handle)",
@@ -6431,11 +6431,11 @@
     "fr": "Envoi réseau",
     "es": "Envío de red"
   },
-  "none right now (per-program traffic needs the RustWTM service or administrator rights)": {
-    "tr": "şu an yok (program başına trafik için RustWTM servisi veya yönetici hakları gerekir)",
-    "de": "derzeit keiner (Verkehr pro Programm erfordert den RustWTM-Dienst oder Administratorrechte)",
-    "fr": "aucun pour l'instant (le trafic par programme nécessite le service RustWTM ou des droits administrateur)",
-    "es": "ninguno ahora (el tráfico por programa requiere el servicio RustWTM o derechos de administrador)"
+  "none right now (per-program traffic needs the RustMTM service or administrator rights)": {
+    "tr": "şu an yok (program başına trafik için RustMTM servisi veya yönetici hakları gerekir)",
+    "de": "derzeit keiner (Verkehr pro Programm erfordert den RustMTM-Dienst oder Administratorrechte)",
+    "fr": "aucun pour l'instant (le trafic par programme nécessite le service RustMTM ou des droits administrateur)",
+    "es": "ninguno ahora (el tráfico por programa requiere el servicio RustMTM o derechos de administrador)"
   },
   "Cannot close the connection {0} → {1}: {2}": {
     "tr": "{0} → {1} bağlantısı kapatılamıyor: {2}",
@@ -6467,11 +6467,11 @@
     "fr": "Lecture des modules et vérification des signatures…",
     "es": "Leyendo módulos y comprobando firmas…"
   },
-  "The DLLs it has loaded and who signed each one": {
-    "tr": "Yüklediği DLL'ler ve her birini kimin imzaladığı",
-    "de": "Die geladenen DLLs und wer jede signiert hat",
-    "fr": "Les DLL chargées et qui a signé chacune",
-    "es": "Las DLL cargadas y quién firmó cada una"
+  "The dylibs it has loaded and who signed each one": {
+    "tr": "Yüklediği dylib'ler ve her birini kimin imzaladığı",
+    "de": "Die geladenen dylibs und wer jede signiert hat",
+    "fr": "Les dylib chargées et qui a signé chacune",
+    "es": "Las dylib cargadas y quién firmó cada una"
   },
   "invalid signature: {0}": {
     "tr": "geçersiz imza: {0}",
@@ -6557,11 +6557,11 @@
     "fr": "Réseau débloqué pour {0}",
     "es": "Red desbloqueada para {0}"
   },
-  "Remove RustWTM's Windows Firewall rules for it": {
-    "tr": "Onun için RustWTM'in Windows Güvenlik Duvarı kurallarını kaldır",
-    "de": "RustWTMs Windows-Firewall-Regeln dafür entfernen",
-    "fr": "Supprimer les règles du Pare-feu Windows de RustWTM pour lui",
-    "es": "Quitar las reglas del Firewall de Windows de RustWTM para él"
+  "Remove RustMTM's Windows Firewall rules for it": {
+    "tr": "Onun için RustMTM'in Windows Güvenlik Duvarı kurallarını kaldır",
+    "de": "RustMTMs Windows-Firewall-Regeln dafür entfernen",
+    "fr": "Supprimer les règles du Pare-feu Windows de RustMTM pour lui",
+    "es": "Quitar las reglas del Firewall de Windows de RustMTM para él"
   },
   "The program file of {0} is unknown, so it cannot be blocked": {
     "tr": "{0} programının dosyası bilinmiyor, bu yüzden engellenemiyor",
@@ -6605,11 +6605,11 @@
     "fr": "Aucune lecture ni écriture disque ces dernières secondes.",
     "es": "Sin lecturas ni escrituras de disco en los últimos segundos."
   },
-  "Which files are read and written needs the RustWTM service or administrator rights.": {
-    "tr": "Hangi dosyaların okunup yazıldığını görmek için RustWTM servisi veya yönetici hakları gerekir.",
-    "de": "Welche Dateien gelesen und geschrieben werden, erfordert den RustWTM-Dienst oder Administratorrechte.",
-    "fr": "Voir quels fichiers sont lus et écrits nécessite le service RustWTM ou des droits administrateur.",
-    "es": "Ver qué archivos se leen y escriben requiere el servicio RustWTM o derechos de administrador."
+  "Which files are read and written needs the RustMTM service or administrator rights.": {
+    "tr": "Hangi dosyaların okunup yazıldığını görmek için RustMTM servisi veya yönetici hakları gerekir.",
+    "de": "Welche Dateien gelesen und geschrieben werden, erfordert den RustMTM-Dienst oder Administratorrechte.",
+    "fr": "Voir quels fichiers sont lus et écrits nécessite le service RustMTM ou des droits administrateur.",
+    "es": "Ver qué archivos se leen y escriben requiere el servicio RustMTM o derechos de administrador."
   },
   "More below": {
     "tr": "Aşağıda devamı var",
@@ -6755,11 +6755,11 @@
     "fr": "Fréquence maximale",
     "es": "Frecuencia máxima"
   },
-  "Windows decides": {
-    "tr": "Windows karar verir",
-    "de": "Windows entscheidet",
-    "fr": "Windows décide",
-    "es": "Windows decide"
+  "macOS decides": {
+    "tr": "macOS karar verir",
+    "de": "macOS entscheidet",
+    "fr": "macOS décide",
+    "es": "macOS decide"
   },
   "Name, PID, path or command line": {
     "tr": "Ad, PID, yol veya komut satırı",
@@ -6959,10 +6959,10 @@
     "fr": "threads en hausse de {0}/h sur {1} min (ajustement {2}), actuellement {3}",
     "es": "subprocesos creciendo {0}/h durante {1} min (ajuste {2}), ahora {3}"
   },
-  "This PC only": {
+  "This Mac only": {
     "tr": "Yalnızca bu bilgisayar",
-    "de": "Nur dieser PC",
-    "fr": "Ce PC uniquement",
+    "de": "Nur dieser Mac",
+    "fr": "Ce Mac uniquement",
     "es": "Solo este equipo"
   },
   "One network": {
@@ -6983,11 +6983,11 @@
     "fr": "Suspendu",
     "es": "Suspendido"
   },
-  "Per-process network needs the RustWTM service or administrator rights": {
-    "tr": "İşlem başına ağ için RustWTM servisi veya yönetici hakları gerekir",
-    "de": "Netzwerk pro Prozess erfordert den RustWTM-Dienst oder Administratorrechte",
-    "fr": "Le réseau par processus nécessite le service RustWTM ou des droits administrateur",
-    "es": "La red por proceso requiere el servicio RustWTM o derechos de administrador"
+  "Per-process network needs the RustMTM service or administrator rights": {
+    "tr": "İşlem başına ağ için RustMTM servisi veya yönetici hakları gerekir",
+    "de": "Netzwerk pro Prozess erfordert den RustMTM-Dienst oder Administratorrechte",
+    "fr": "Le réseau par processus nécessite le service RustMTM ou des droits administrateur",
+    "es": "La red por proceso requiere el servicio RustMTM o derechos de administrador"
   },
   "The service could not load this file and keeps its previous or default settings: {0}": {
     "tr": "Servis bu dosyayı yükleyemedi ve önceki ya da varsayılan ayarlarla çalışıyor: {0}",
@@ -7019,11 +7019,11 @@
     "fr": "Redémarrer le service « {0} » ? Il s'arrête un instant ; les programmes qui en dépendent peuvent perdre leur connexion.",
     "es": "¿Reiniciar el servicio \"{0}\"? Se detiene un momento; los programas que dependen de él pueden perder la conexión."
   },
-  "Disable the service \"{0}\"? It will no longer start, not even when Windows or a program needs it.": {
-    "tr": "\"{0}\" servisi devre dışı bırakılsın mı? Windows veya bir program ihtiyaç duysa bile artık başlamayacak.",
-    "de": "Dienst \"{0}\" deaktivieren? Er startet nicht mehr, auch nicht, wenn Windows oder ein Programm ihn braucht.",
-    "fr": "Désactiver le service « {0} » ? Il ne démarrera plus, même quand Windows ou un programme en a besoin.",
-    "es": "¿Deshabilitar el servicio \"{0}\"? Ya no se iniciará, ni siquiera cuando Windows o un programa lo necesite."
+  "Disable the service \"{0}\"? It will no longer start, not even when macOS or a program needs it.": {
+    "tr": "\"{0}\" servisi devre dışı bırakılsın mı? macOS veya bir program ihtiyaç duysa bile artık başlamayacak.",
+    "de": "Dienst \"{0}\" deaktivieren? Er startet nicht mehr, auch nicht, wenn macOS oder ein Programm ihn braucht.",
+    "fr": "Désactiver le service « {0} » ? Il ne démarrera plus, même quand macOS ou un programme en a besoin.",
+    "es": "¿Deshabilitar el servicio \"{0}\"? Ya no se iniciará, ni siquiera cuando macOS o un programa lo necesite."
   },
   "Block network access for {0}? It cannot connect until you unblock it in the Network tab.": {
     "tr": "{0} için ağ erişimi engellensin mi? Ağ sekmesinden engeli kaldırana kadar bağlanamaz.",
@@ -7037,17 +7037,17 @@
     "fr": "Tout afficher",
     "es": "Mostrar todo"
   },
-  "Always open RustWTM as administrator": {
-    "de": "RustWTM immer als Administrator öffnen",
-    "es": "Abrir siempre RustWTM como administrador",
-    "fr": "Toujours ouvrir RustWTM en tant qu’administrateur",
-    "tr": "RustWTM’yi her zaman yönetici olarak aç"
+  "Always open RustMTM as administrator": {
+    "de": "RustMTM immer als Administrator öffnen",
+    "es": "Abrir siempre RustMTM como administrador",
+    "fr": "Toujours ouvrir RustMTM en tant qu’administrateur",
+    "tr": "RustMTM’yi her zaman yönetici olarak aç"
   },
-  "Automatic administrator startup requires RustWTM in an administrator-protected installation folder": {
-    "de": "Für den automatischen Administratorstart muss RustWTM in einem geschützten Installationsordner liegen",
+  "Automatic administrator startup requires RustMTM in an administrator-protected installation folder": {
+    "de": "Für den automatischen Administratorstart muss RustMTM in einem geschützten Installationsordner liegen",
     "es": "El inicio automático como administrador requiere una carpeta de instalación protegida",
     "fr": "Le démarrage administrateur automatique nécessite un dossier d’installation protégé",
-    "tr": "Otomatik yönetici başlangıcı için RustWTM yönetici korumalı bir kurulum klasöründe olmalıdır"
+    "tr": "Otomatik yönetici başlangıcı için RustMTM yönetici korumalı bir kurulum klasöründe olmalıdır"
   },
   "Back to disks": {
     "de": "Zurück zu den Datenträgern",
@@ -7067,11 +7067,11 @@
     "fr": "Ouvrir l’analyse du disque",
     "tr": "Disk analizini aç"
   },
-  "Restart RustWTM as administrator to change administrator startup": {
-    "de": "Starten Sie RustWTM als Administrator neu, um den Administratorstart zu ändern",
-    "es": "Reinicie RustWTM como administrador para cambiar este inicio",
-    "fr": "Relancez RustWTM en tant qu’administrateur pour modifier ce démarrage",
-    "tr": "Yönetici başlangıcını değiştirmek için RustWTM’yi yönetici olarak yeniden açın"
+  "Restart RustMTM as administrator to change administrator startup": {
+    "de": "Starten Sie RustMTM als Administrator neu, um den Administratorstart zu ändern",
+    "es": "Reinicie RustMTM como administrador para cambiar este inicio",
+    "fr": "Relancez RustMTM en tant qu’administrateur pour modifier ce démarrage",
+    "tr": "Yönetici başlangıcını değiştirmek için RustMTM’yi yönetici olarak yeniden açın"
   },
   "Saving startup settings…": {
     "de": "Starteinstellungen werden gespeichert…",
@@ -7091,17 +7091,17 @@
     "fr": "Gestionnaire des tâches Windows",
     "es": "Administrador de tareas de Windows"
   },
-  "Open RustWTM whenever Windows starts Task Manager. Applies to all users.": {
-    "tr": "Windows Görev Yöneticisi yerine RustWTM açılsın. Tüm kullanıcılar için geçerlidir.",
-    "de": "RustWTM statt des Windows-Task-Managers öffnen. Gilt für alle Benutzer.",
-    "fr": "Ouvrir RustWTM à la place du Gestionnaire des tâches Windows. Pour tous les utilisateurs.",
-    "es": "Abrir RustWTM en lugar del Administrador de tareas de Windows. Se aplica a todos los usuarios."
+  "Open RustMTM whenever Windows starts Task Manager. Applies to all users.": {
+    "tr": "Windows Görev Yöneticisi yerine RustMTM açılsın. Tüm kullanıcılar için geçerlidir.",
+    "de": "RustMTM statt des Windows-Task-Managers öffnen. Gilt für alle Benutzer.",
+    "fr": "Ouvrir RustMTM à la place du Gestionnaire des tâches Windows. Pour tous les utilisateurs.",
+    "es": "Abrir RustMTM en lugar del Administrador de tareas de Windows. Se aplica a todos los usuarios."
   },
-  "Use RustWTM for Ctrl+Shift+Esc": {
-    "tr": "Ctrl+Shift+Esc ile RustWTM’i aç",
-    "de": "RustWTM mit Strg+Umschalt+Esc öffnen",
-    "fr": "Ouvrir RustWTM avec Ctrl+Maj+Échap",
-    "es": "Abrir RustWTM con Ctrl+Mayús+Esc"
+  "Use RustMTM for Ctrl+Shift+Esc": {
+    "tr": "Ctrl+Shift+Esc ile RustMTM’i aç",
+    "de": "RustMTM mit Strg+Umschalt+Esc öffnen",
+    "fr": "Ouvrir RustMTM avec Ctrl+Maj+Échap",
+    "es": "Abrir RustMTM con Ctrl+Mayús+Esc"
   },
   "Another application currently replaces Task Manager. Restore it there first.": {
     "tr": "Görev Yöneticisi’nin yerini başka bir uygulama almış. Önce o uygulamadan Windows Görev Yöneticisi’ne dönün.",
@@ -7133,17 +7133,17 @@
     "fr": "Une autre application contrôle le remplacement du Gestionnaire des tâches",
     "es": "Otra aplicación controla el reemplazo del Administrador de tareas"
   },
-  "Restart RustWTM as administrator to change the Task Manager replacement": {
-    "tr": "Görev Yöneticisi yönlendirmesini değiştirmek için RustWTM’i yönetici olarak yeniden başlatın",
-    "de": "RustWTM als Administrator neu starten, um den Task-Manager-Ersatz zu ändern",
-    "fr": "Redémarrez RustWTM en tant qu’administrateur pour modifier le remplacement du Gestionnaire des tâches",
-    "es": "Reinicie RustWTM como administrador para cambiar el reemplazo del Administrador de tareas"
+  "Restart RustMTM as administrator to change the Task Manager replacement": {
+    "tr": "Görev Yöneticisi yönlendirmesini değiştirmek için RustMTM’i yönetici olarak yeniden başlatın",
+    "de": "RustMTM als Administrator neu starten, um den Task-Manager-Ersatz zu ändern",
+    "fr": "Redémarrez RustMTM en tant qu’administrateur pour modifier le remplacement du Gestionnaire des tâches",
+    "es": "Reinicie RustMTM como administrador para cambiar el reemplazo del Administrador de tareas"
   },
-  "Task Manager replacement requires an administrator-protected RustWTM installation": {
-    "tr": "Görev Yöneticisi yönlendirmesi, yönetici korumalı bir RustWTM kurulumu gerektirir",
-    "de": "Der Task-Manager-Ersatz erfordert eine administratorgeschützte RustWTM-Installation",
-    "fr": "Le remplacement du Gestionnaire des tâches nécessite une installation de RustWTM protégée par l’administrateur",
-    "es": "El reemplazo del Administrador de tareas requiere una instalación de RustWTM protegida por el administrador"
+  "Task Manager replacement requires an administrator-protected RustMTM installation": {
+    "tr": "Görev Yöneticisi yönlendirmesi, yönetici korumalı bir RustMTM kurulumu gerektirir",
+    "de": "Der Task-Manager-Ersatz erfordert eine administratorgeschützte RustMTM-Installation",
+    "fr": "Le remplacement du Gestionnaire des tâches nécessite une installation de RustMTM protégée par l’administrateur",
+    "es": "El reemplazo del Administrador de tareas requiere una instalación de RustMTM protegida por el administrador"
   },
   "All services": {
     "tr": "Tüm servisler",
@@ -7487,11 +7487,11 @@
     "fr": "Actualiser les détails matériels",
     "es": "Actualizar detalles de hardware"
   },
-  "Read-only specifications reported by Windows. This is an inventory snapshot, not live sensor data.": {
-    "tr": "Windows tarafından bildirilen salt okunur özellikler. Bunlar envanter anlık görüntüsüdür, canlı sensör verisi değildir.",
-    "de": "Von Windows gemeldete schreibgeschützte Spezifikationen. Inventur-Snapshot, keine Live-Sensordaten.",
-    "fr": "Caractéristiques en lecture seule signalées par Windows. Instantané d’inventaire, pas de données de capteurs en direct.",
-    "es": "Especificaciones de solo lectura de Windows. Instantánea de inventario, no datos de sensores en directo."
+  "Read-only specifications reported by macOS. This is an inventory snapshot, not live sensor data.": {
+    "tr": "macOS tarafından bildirilen salt okunur özellikler. Bunlar envanter anlık görüntüsüdür, canlı sensör verisi değildir.",
+    "de": "Von macOS gemeldete schreibgeschützte Spezifikationen. Inventur-Snapshot, keine Live-Sensordaten.",
+    "fr": "Caractéristiques en lecture seule signalées par macOS. Instantané d’inventaire, pas de données de capteurs en direct.",
+    "es": "Especificaciones de solo lectura de macOS. Instantánea de inventario, no datos de sensores en directo."
   },
   "Firmware version": {
     "tr": "Donanım yazılımı sürümü",
@@ -7643,17 +7643,11 @@
     "fr": "Aucun appareil pris en charge signalé.",
     "es": "No se detectaron dispositivos compatibles."
   },
-  "Windows device telemetry": {
-    "tr": "Windows cihaz ölçümleri",
-    "de": "Windows-Gerätemesswerte",
-    "fr": "Télémétrie des appareils Windows",
-    "es": "Telemetría de dispositivos Windows"
-  },
-  "Read-only Windows storage, network and battery telemetry. Missing readings stay unavailable.": {
-    "tr": "Windows depolama, ağ ve batarya verileri salt okunur. Eksik ölçümler kullanılamaz olarak kalır.",
-    "de": "Schreibgeschützte Windows-Speicher-, Netzwerk- und Akkudaten. Fehlende Werte bleiben nicht verfügbar.",
-    "fr": "Données Windows en lecture seule : stockage, réseau et batterie. Les mesures absentes restent indisponibles.",
-    "es": "Datos de almacenamiento, red y batería de Windows en modo de lectura. Las mediciones ausentes siguen sin estar disponibles."
+  "macOS device telemetry": {
+    "tr": "macOS cihaz ölçümleri",
+    "de": "macOS-Gerätemesswerte",
+    "fr": "Télémétrie des appareils macOS",
+    "es": "Telemetría de dispositivos macOS"
   },
   "Recent samples while this window is open; gaps are not interpolated.": {
     "tr": "Bu pencere açıkken alınan son ölçümler; boşluklar doldurulmaz.",
@@ -7781,11 +7775,11 @@
     "fr": "{0} fichiers vérifiés",
     "es": "{0} archivos comprobados"
   },
-  "No owners were reported. Protected processes, directories and mappings may not be reported by Windows.": {
-    "tr": "Kullanan işlem bildirilmedi. Windows korumalı işlemleri, dizinleri ve eşlemeleri bildirmeyebilir.",
-    "de": "Keine Benutzer gemeldet. Windows meldet geschützte Prozesse, Verzeichnisse und Zuordnungen möglicherweise nicht.",
-    "fr": "Aucun utilisateur signalé. Windows peut omettre les processus protégés, dossiers et mappages.",
-    "es": "No se detectaron usuarios. Windows puede omitir procesos protegidos, directorios y asignaciones."
+  "No owners were reported. Protected processes, directories and mappings may not be reported by macOS.": {
+    "tr": "Kullanan işlem bildirilmedi. macOS korumalı işlemleri, dizinleri ve eşlemeleri bildirmeyebilir.",
+    "de": "Keine Benutzer gemeldet. macOS meldet geschützte Prozesse, Verzeichnisse und Zuordnungen möglicherweise nicht.",
+    "fr": "Aucun utilisateur signalé. macOS peut omettre les processus protégés, dossiers et mappages.",
+    "es": "No se detectaron usuarios. macOS puede omitir procesos protegidos, directorios y asignaciones."
   },
   "Inspect process": {
     "tr": "İşlemi incele",
@@ -7877,11 +7871,11 @@
     "fr": "Profils de protection",
     "es": "Perfiles de protección"
   },
-  "Profiles change RustWTM policy settings after review; they do not silently change Windows power plans.": {
-    "tr": "Profiller incelemeden sonra RustWTM ilke ayarlarını değiştirir; Windows güç planlarını sessizce değiştirmez.",
-    "de": "Profile ändern nach Prüfung die RustWTM-Regeln; Windows-Energiepläne werden nicht unbemerkt geändert.",
-    "fr": "Les profils modifient les règles RustWTM après examen, sans modifier discrètement les modes d’alimentation Windows.",
-    "es": "Los perfiles cambian las políticas de RustWTM tras revisarlas, sin modificar silenciosamente los planes de energía de Windows."
+  "Profiles change RustMTM policy settings after review.": {
+    "tr": "Profiller incelemeden sonra RustMTM ilke ayarlarını değiştirir.",
+    "de": "Profile ändern nach Prüfung die RustMTM-Regeln.",
+    "fr": "Les profils modifient les règles RustMTM après examen.",
+    "es": "Los perfiles cambian las políticas de RustMTM tras revisarlas."
   },
   "Saved rules": {
     "tr": "Kayıtlı kurallar",
@@ -8099,17 +8093,17 @@
     "fr": "Raccourcis clavier",
     "es": "Atajos de teclado"
   },
-  "Welcome to RustWTM": {
-    "tr": "RustWTM'e hoş geldiniz",
-    "de": "Willkommen bei RustWTM",
-    "fr": "Bienvenue dans RustWTM",
-    "es": "Bienvenido a RustWTM"
+  "Welcome to RustMTM": {
+    "tr": "RustMTM'e hoş geldiniz",
+    "de": "Willkommen bei RustMTM",
+    "fr": "Bienvenue dans RustMTM",
+    "es": "Bienvenido a RustMTM"
   },
-  "Understand your PC, inspect changes and keep important work responsive.": {
+  "Understand your Mac, inspect changes and keep important work responsive.": {
     "tr": "Bilgisayarınızı tanıyın, değişiklikleri inceleyin, önemli işlerinizi akıcı tutun.",
-    "de": "Verstehen Sie Ihren PC, prüfen Sie Änderungen und halten Sie wichtige Arbeit reaktionsfähig.",
-    "fr": "Comprenez votre PC, examinez les changements et préservez la réactivité de vos tâches importantes.",
-    "es": "Conozca su PC, revise cambios y mantenga ágiles sus tareas importantes."
+    "de": "Verstehen Sie Ihren Mac, prüfen Sie Änderungen und halten Sie wichtige Arbeit reaktionsfähig.",
+    "fr": "Comprenez votre Mac, examinez les changements et préservez la réactivité de vos tâches importantes.",
+    "es": "Conozca su Mac, revise cambios y mantenga ágiles sus tareas importantes."
   },
   "Explore devices": {
     "tr": "Cihazları keşfet",
@@ -8435,17 +8429,17 @@
     "fr": "Afficher les mesures dans des icônes numériques distinctes, même quand la fenêtre est masquée.",
     "es": "Mostrar las mediciones en iconos numéricos separados, incluso con la ventana oculta."
   },
-  "Keep the RustWTM logo icon": {
-    "tr": "RustWTM logo simgesini koru",
-    "de": "RustWTM-Logo beibehalten",
-    "fr": "Conserver l’icône du logo RustWTM",
-    "es": "Mantener el icono del logotipo RustWTM"
+  "Keep the RustMTM logo icon": {
+    "tr": "RustMTM logo simgesini koru",
+    "de": "RustMTM-Logo beibehalten",
+    "fr": "Conserver l’icône du logo RustMTM",
+    "es": "Mantener el icono del logotipo RustMTM"
   },
-  "The logo stays available if no number icon is active. Windows controls which icons are pinned.": {
-    "tr": "Etkin sayı simgesi yoksa logo görünür kalır. Sabitlenen simgeleri Windows yönetir.",
-    "de": "Ohne aktives Zahlensymbol bleibt das Logo verfügbar. Windows verwaltet angeheftete Symbole.",
-    "fr": "Le logo reste disponible si aucune icône numérique n’est active. Windows gère les icônes épinglées.",
-    "es": "El logotipo sigue disponible si no hay iconos numéricos activos. Windows controla los iconos fijados."
+  "The logo stays available if no number icon is active. macOS controls which icons are pinned.": {
+    "tr": "Etkin sayı simgesi yoksa logo görünür kalır. Sabitlenen simgeleri macOS yönetir.",
+    "de": "Ohne aktives Zahlensymbol bleibt das Logo verfügbar. macOS verwaltet angeheftete Symbole.",
+    "fr": "Le logo reste disponible si aucune icône numérique n’est active. macOS gère les icônes épinglées.",
+    "es": "El logotipo sigue disponible si no hay iconos numéricos activos. macOS controla los iconos fijados."
   },
   "Tray numbers refresh": {
     "tr": "Tepsi sayıları yenilemesi",
@@ -8603,10 +8597,10 @@
     "fr": "Assistant IA",
     "es": "Asistente de IA"
   },
-  "Ask an AI model what a process is, whether it is safe, and how to make this PC faster. You bring the API key; requests go straight from this window to the provider you choose.": {
+  "Ask an AI model what a process is, whether it is safe, and how to make this Mac faster. You bring the API key; requests go straight from this window to the provider you choose.": {
     "tr": "Bir yapay zekâ modeline bir işlemin ne olduğunu, güvenli olup olmadığını ve bu bilgisayarı nasıl hızlandıracağınızı sorun. API anahtarını siz sağlarsınız; istekler bu pencereden doğrudan seçtiğiniz sağlayıcıya gider.",
-    "de": "Fragen Sie ein KI-Modell, was ein Prozess ist, ob er sicher ist und wie dieser PC schneller wird. Den API-Schlüssel bringen Sie selbst mit; Anfragen gehen direkt aus diesem Fenster an den gewählten Anbieter.",
-    "fr": "Demandez à un modèle d'IA ce qu'est un processus, s'il est sûr et comment accélérer ce PC. Vous fournissez la clé API ; les requêtes partent directement de cette fenêtre vers le fournisseur choisi.",
+    "de": "Fragen Sie ein KI-Modell, was ein Prozess ist, ob er sicher ist und wie dieser Mac schneller wird. Den API-Schlüssel bringen Sie selbst mit; Anfragen gehen direkt aus diesem Fenster an den gewählten Anbieter.",
+    "fr": "Demandez à un modèle d'IA ce qu'est un processus, s'il est sûr et comment accélérer ce Mac. Vous fournissez la clé API ; les requêtes partent directement de cette fenêtre vers le fournisseur choisi.",
     "es": "Pregunte a un modelo de IA qué es un proceso, si es seguro y cómo hacer más rápido este equipo. Usted aporta la clave de API; las solicitudes van directamente desde esta ventana al proveedor que elija."
   },
   "Send process facts to the AI provider when I ask": {
@@ -8693,11 +8687,11 @@
     "fr": "L'utiliser depuis d'autres applis d'IA (MCP)",
     "es": "Usarlo desde otras apps de IA (MCP)"
   },
-  "Claude Desktop, Claude Code and other MCP clients can query RustWTM directly. Add this command as a stdio MCP server:": {
-    "tr": "Claude Desktop, Claude Code ve diğer MCP istemcileri RustWTM'yi doğrudan sorgulayabilir. Bu komutu stdio MCP sunucusu olarak ekleyin:",
-    "de": "Claude Desktop, Claude Code und andere MCP-Clients können RustWTM direkt abfragen. Fügen Sie diesen Befehl als stdio-MCP-Server hinzu:",
-    "fr": "Claude Desktop, Claude Code et d'autres clients MCP peuvent interroger RustWTM directement. Ajoutez cette commande comme serveur MCP stdio :",
-    "es": "Claude Desktop, Claude Code y otros clientes MCP pueden consultar RustWTM directamente. Agregue este comando como servidor MCP stdio:"
+  "Claude Desktop, Claude Code and other MCP clients can query RustMTM directly. Add this command as a stdio MCP server:": {
+    "tr": "Claude Desktop, Claude Code ve diğer MCP istemcileri RustMTM'yi doğrudan sorgulayabilir. Bu komutu stdio MCP sunucusu olarak ekleyin:",
+    "de": "Claude Desktop, Claude Code und andere MCP-Clients können RustMTM direkt abfragen. Fügen Sie diesen Befehl als stdio-MCP-Server hinzu:",
+    "fr": "Claude Desktop, Claude Code et d'autres clients MCP peuvent interroger RustMTM directement. Ajoutez cette commande comme serveur MCP stdio :",
+    "es": "Claude Desktop, Claude Code y otros clientes MCP pueden consultar RustMTM directamente. Agregue este comando como servidor MCP stdio:"
   },
   "Copy": {
     "tr": "Kopyala",
@@ -8729,11 +8723,11 @@
     "fr": "Collez votre clé API",
     "es": "Pegue su clave de API"
   },
-  "Key stored, sealed for this Windows account.": {
-    "tr": "Anahtar kaydedildi, bu Windows hesabına mühürlendi.",
-    "de": "Schlüssel gespeichert, versiegelt für dieses Windows-Konto.",
-    "fr": "Clé enregistrée, scellée pour ce compte Windows.",
-    "es": "Clave guardada, sellada para esta cuenta de Windows."
+  "Key stored, sealed for this macOS account.": {
+    "tr": "Anahtar kaydedildi, bu macOS hesabına mühürlendi.",
+    "de": "Schlüssel gespeichert, versiegelt für dieses macOS-Konto.",
+    "fr": "Clé enregistrée, scellée pour ce compte macOS.",
+    "es": "Clave guardada, sellada para esta cuenta de macOS."
   },
   "No key needed.": {
     "tr": "Anahtar gerekmez.",
@@ -8753,10 +8747,10 @@
     "fr": "Valeur par défaut du modèle",
     "es": "Predeterminado del modelo"
   },
-  "Ask AI about this PC": {
+  "Ask AI about this Mac": {
     "tr": "Bu bilgisayar hakkında yapay zekâya sor",
-    "de": "KI zu diesem PC fragen",
-    "fr": "Interroger l'IA sur ce PC",
+    "de": "KI zu diesem Mac fragen",
+    "fr": "Interroger l'IA sur ce Mac",
     "es": "Preguntar a la IA sobre este equipo"
   },
   "Open AI settings": {
@@ -8837,10 +8831,10 @@
     "fr": "Interroger l'IA sur {0} (PID {1})",
     "es": "Preguntar a la IA sobre {0} (PID {1})"
   },
-  "What slows this PC down and what to change, from your AI provider": {
+  "What slows this Mac down and what to change, from your AI provider": {
     "tr": "Bu bilgisayarı neyin yavaşlattığı ve neyin değiştirilmesi gerektiği, yapay zekâ sağlayıcınızdan",
-    "de": "Was diesen PC bremst und was zu ändern ist – von Ihrem KI-Anbieter",
-    "fr": "Ce qui ralentit ce PC et ce qu'il faut changer, selon votre fournisseur d'IA",
+    "de": "Was diesen Mac bremst und was zu ändern ist – von Ihrem KI-Anbieter",
+    "fr": "Ce qui ralentit ce Mac et ce qu'il faut changer, selon votre fournisseur d'IA",
     "es": "Qué ralentiza este equipo y qué cambiar, según su proveedor de IA"
   },
   "Ask AI about it": {
@@ -8855,10 +8849,10 @@
     "fr": "Ce que c'est, s'il est sûr et s'il faut l'arrêter, selon votre fournisseur d'IA",
     "es": "Qué es, si es seguro y si conviene finalizarlo, según su proveedor de IA"
   },
-  "When you ask, the provider receives facts about the processes concerned: names, paths, command lines, user names, resource use, signatures, services, startup entries and network endpoints. If you let it look things up, it can also read any process, the network connections, services, startup programs and history of this PC. Secrets and your account name are masked (best effort). The AI only advises: it cannot change anything on this PC.": {
+  "When you ask, the provider receives facts about the processes concerned: names, paths, command lines, user names, resource use, signatures, services, startup entries and network endpoints. If you let it look things up, it can also read any process, the network connections, services, startup programs and history of this Mac. Secrets and your account name are masked (best effort). The AI only advises: it cannot change anything on this Mac.": {
     "tr": "Sorduğunuzda sağlayıcı, ilgili işlemler hakkında şu bilgileri alır: adlar, yollar, komut satırları, kullanıcı adları, kaynak kullanımı, imzalar, servisler, başlangıç kayıtları ve ağ uç noktaları. Bilgi aramasına izin verirseniz bu bilgisayardaki herhangi bir işlemi, ağ bağlantılarını, servisleri, başlangıç programlarını ve geçmişi de okuyabilir. Gizli bilgiler ve hesap adınız maskelenir (elden geldiğince). Yapay zekâ yalnızca öneride bulunur: bu bilgisayarda hiçbir şeyi değiştiremez.",
-    "de": "Wenn Sie fragen, erhält der Anbieter Daten zu den betroffenen Prozessen: Namen, Pfade, Befehlszeilen, Benutzernamen, Ressourcennutzung, Signaturen, Dienste, Autostarteinträge und Netzwerkendpunkte. Wenn Sie das Nachschlagen erlauben, kann er außerdem jeden Prozess, die Netzwerkverbindungen, Dienste, Autostartprogramme und den Verlauf dieses PCs lesen. Geheimnisse und Ihr Kontoname werden maskiert (nach bestem Bemühen). Die KI berät nur: Sie kann auf diesem PC nichts ändern.",
-    "fr": "Quand vous posez une question, le fournisseur reçoit des données sur les processus concernés : noms, chemins, lignes de commande, noms d'utilisateur, utilisation des ressources, signatures, services, entrées de démarrage et points de terminaison réseau. Si vous l'autorisez à consulter des informations, il peut aussi lire n'importe quel processus, les connexions réseau, les services, les programmes de démarrage et l'historique de ce PC. Les secrets et le nom de votre compte sont masqués (au mieux). L'IA ne fait que conseiller : elle ne peut rien modifier sur ce PC.",
+    "de": "Wenn Sie fragen, erhält der Anbieter Daten zu den betroffenen Prozessen: Namen, Pfade, Befehlszeilen, Benutzernamen, Ressourcennutzung, Signaturen, Dienste, Autostarteinträge und Netzwerkendpunkte. Wenn Sie das Nachschlagen erlauben, kann er außerdem jeden Prozess, die Netzwerkverbindungen, Dienste, Autostartprogramme und den Verlauf dieses Macs lesen. Geheimnisse und Ihr Kontoname werden maskiert (nach bestem Bemühen). Die KI berät nur: Sie kann auf diesem Mac nichts ändern.",
+    "fr": "Quand vous posez une question, le fournisseur reçoit des données sur les processus concernés : noms, chemins, lignes de commande, noms d'utilisateur, utilisation des ressources, signatures, services, entrées de démarrage et points de terminaison réseau. Si vous l'autorisez à consulter des informations, il peut aussi lire n'importe quel processus, les connexions réseau, les services, les programmes de démarrage et l'historique de ce Mac. Les secrets et le nom de votre compte sont masqués (au mieux). L'IA ne fait que conseiller : elle ne peut rien modifier sur ce Mac.",
     "es": "Cuando pregunta, el proveedor recibe datos de los procesos implicados: nombres, rutas, líneas de comandos, nombres de usuario, uso de recursos, firmas, servicios, entradas de inicio y puntos de conexión de red. Si le permite consultar información, también puede leer cualquier proceso, las conexiones de red, los servicios, los programas de inicio y el historial de este equipo. Los secretos y el nombre de su cuenta se enmascaran (en la medida de lo posible). La IA solo aconseja: no puede cambiar nada en este equipo."
   },
   "Let the AI look up more details when it needs them (read-only)": {
@@ -8867,10 +8861,10 @@
     "fr": "Laisser l'IA consulter plus de détails quand elle en a besoin (lecture seule)",
     "es": "Permitir que la IA consulte más detalles cuando los necesite (solo lectura)"
   },
-  "What slows this PC down?": {
+  "What slows this Mac down?": {
     "tr": "Bu bilgisayarı ne yavaşlatıyor?",
-    "de": "Was bremst diesen PC?",
-    "fr": "Qu'est-ce qui ralentit ce PC ?",
+    "de": "Was bremst diesen Mac?",
+    "fr": "Qu'est-ce qui ralentit ce Mac ?",
     "es": "¿Qué ralentiza este equipo?"
   },
   "Which startup programs can I safely disable?": {
@@ -8879,11 +8873,11 @@
     "fr": "Quels programmes de démarrage puis-je désactiver sans risque ?",
     "es": "¿Qué programas de inicio puedo desactivar sin riesgo?"
   },
-  "Explain what RustWTM did recently": {
-    "tr": "RustWTM'nin son zamanlarda ne yaptığını açıkla",
-    "de": "Erkläre, was RustWTM zuletzt getan hat",
-    "fr": "Explique ce que RustWTM a fait récemment",
-    "es": "Explica qué hizo RustWTM recientemente"
+  "Explain what RustMTM did recently": {
+    "tr": "RustMTM'nin son zamanlarda ne yaptığını açıkla",
+    "de": "Erkläre, was RustMTM zuletzt getan hat",
+    "fr": "Explique ce que RustMTM a fait récemment",
+    "es": "Explica qué hizo RustMTM recientemente"
   },
   "Does anything look suspicious?": {
     "tr": "Şüpheli görünen bir şey var mı?",
@@ -9023,11 +9017,11 @@
     "fr": "Regroupement et processus système",
     "es": "Agrupación y procesos del sistema"
   },
-  "Hide Windows components and services. Edit the program lists in Settings > Processes.": {
-    "tr": "Windows bileşenlerini ve servislerini gizler. Program listelerini Ayarlar > İşlemler'de düzenleyin.",
-    "de": "Blendet Windows-Komponenten und -Dienste aus. Die Programmlisten bearbeiten Sie unter Einstellungen > Prozesse.",
-    "fr": "Masque les composants et services Windows. Modifiez les listes de programmes dans Paramètres > Processus.",
-    "es": "Oculta los componentes y servicios de Windows. Edite las listas de programas en Configuración > Procesos."
+  "Hide macOS components and services. Edit the program lists in Settings > Processes.": {
+    "tr": "macOS bileşenlerini ve servislerini gizler. Program listelerini Ayarlar > İşlemler'de düzenleyin.",
+    "de": "Blendet macOS-Komponenten und -Dienste aus. Die Programmlisten bearbeiten Sie unter Einstellungen > Prozesse.",
+    "fr": "Masque les composants et services macOS. Modifiez les listes de programmes dans Paramètres > Processus.",
+    "es": "Oculta los componentes y servicios de macOS. Edite las listas de programas en Configuración > Procesos."
   },
   "Hide system processes": {
     "tr": "Sistem işlemlerini gizle",
@@ -9059,11 +9053,11 @@
     "fr": "Illisible avec les droits de cette fenêtre",
     "es": "No se puede leer con los permisos de esta ventana"
   },
-  "One program file name per line, for example notepad.exe.": {
-    "tr": "Her satıra bir program dosya adı, örneğin notepad.exe.",
-    "de": "Ein Programmdateiname pro Zeile, zum Beispiel notepad.exe.",
-    "fr": "Un nom de fichier de programme par ligne, par exemple notepad.exe.",
-    "es": "Un nombre de archivo de programa por línea, por ejemplo notepad.exe."
+  "One program file name per line, for example TextEdit.": {
+    "tr": "Her satıra bir program dosya adı, örneğin TextEdit.",
+    "de": "Ein Programmdateiname pro Zeile, zum Beispiel TextEdit.",
+    "fr": "Un nom de fichier de programme par ligne, par exemple TextEdit.",
+    "es": "Un nombre de archivo de programa por línea, por ejemplo TextEdit."
   },
   "Sign out…": {
     "tr": "Oturumu kapat…",
@@ -9239,11 +9233,11 @@
     "fr": "Afficher le temps noyau",
     "es": "Mostrar tiempo de kernel"
   },
-  "The darker area of each graph is time the processor spent in Windows kernel code, drivers and interrupts.": {
-    "tr": "Her grafikteki koyu alan, işlemcinin Windows çekirdek kodunda, sürücülerde ve kesmelerde geçirdiği süredir.",
-    "de": "Der dunklere Bereich jedes Diagramms ist die Zeit, die der Prozessor in Windows-Kernelcode, Treibern und Interrupts verbracht hat.",
-    "fr": "La zone plus sombre de chaque graphique correspond au temps passé par le processeur dans le noyau Windows, les pilotes et les interruptions.",
-    "es": "El área más oscura de cada gráfico es el tiempo que el procesador pasó en código del kernel de Windows, controladores e interrupciones."
+  "The darker area of each graph is time the processor spent in macOS kernel code, drivers and interrupts.": {
+    "tr": "Her grafikteki koyu alan, işlemcinin macOS çekirdek kodunda, sürücülerde ve kesmelerde geçirdiği süredir.",
+    "de": "Der dunklere Bereich jedes Diagramms ist die Zeit, die der Prozessor in macOS-Kernelcode, Treibern und Interrupts verbracht hat.",
+    "fr": "La zone plus sombre de chaque graphique correspond au temps passé par le processeur dans le noyau macOS, les pilotes et les interruptions.",
+    "es": "El área más oscura de cada gráfico es el tiempo que el procesador pasó en código del kernel de macOS, controladores e interrupciones."
   },
   "Driver date": {
     "tr": "Sürücü tarihi",
@@ -9455,11 +9449,11 @@
     "fr": "En attente",
     "es": "En espera"
   },
-  "Used by programs, drivers and Windows.": {
-    "tr": "Programlar, sürücüler ve Windows tarafından kullanılıyor.",
-    "de": "Von Programmen, Treibern und Windows verwendet.",
-    "fr": "Utilisée par les programmes, les pilotes et Windows.",
-    "es": "En uso por programas, controladores y Windows."
+  "Used by programs, drivers and macOS.": {
+    "tr": "Programlar, sürücüler ve macOS tarafından kullanılıyor.",
+    "de": "Von Programmen, Treibern und macOS verwendet.",
+    "fr": "Utilisée par les programmes, les pilotes et macOS.",
+    "es": "En uso por programas, controladores y macOS."
   },
   "Changed data that must be written to disk before the memory can be reused.": {
     "tr": "Bellek yeniden kullanılmadan önce diske yazılması gereken değiştirilmiş veriler.",
@@ -9503,11 +9497,11 @@
     "fr": "Réservée au matériel",
     "es": "Reservada para hardware"
   },
-  "Kernel memory that Windows may move to disk.": {
-    "tr": "Windows'un diske taşıyabileceği çekirdek belleği.",
-    "de": "Kernelspeicher, den Windows auf den Datenträger auslagern kann.",
-    "fr": "Mémoire du noyau que Windows peut déplacer sur le disque.",
-    "es": "Memoria del kernel que Windows puede mover al disco."
+  "Kernel memory that macOS may move to disk.": {
+    "tr": "macOS'un diske taşıyabileceği çekirdek belleği.",
+    "de": "Kernelspeicher, den macOS auf den Datenträger auslagern kann.",
+    "fr": "Mémoire du noyau que macOS peut déplacer sur le disque.",
+    "es": "Memoria del kernel que macOS puede mover al disco."
   },
   "Kernel memory that must stay in RAM. Steady growth points to a driver leak.": {
     "tr": "RAM'de kalması gereken çekirdek belleği. Sürekli artış bir sürücü sızıntısına işaret eder.",
@@ -9521,11 +9515,11 @@
     "fr": "Pages en attente et modifiées réunies.",
     "es": "Páginas en espera y modificadas en conjunto."
   },
-  "Installed memory kept by firmware, integrated graphics or devices; Windows cannot use it.": {
-    "tr": "Bellenim, tümleşik grafik veya aygıtlar tarafından ayrılan kurulu bellek; Windows bunu kullanamaz.",
-    "de": "Installierter Speicher, den Firmware, integrierte Grafik oder Geräte belegen; Windows kann ihn nicht nutzen.",
-    "fr": "Mémoire installée retenue par le microprogramme, la carte graphique intégrée ou des périphériques ; Windows ne peut pas l'utiliser.",
-    "es": "Memoria instalada que retienen el firmware, los gráficos integrados o los dispositivos; Windows no puede usarla."
+  "Installed memory kept by firmware, integrated graphics or devices; macOS cannot use it.": {
+    "tr": "Bellenim, tümleşik grafik veya aygıtlar tarafından ayrılan kurulu bellek; macOS bunu kullanamaz.",
+    "de": "Installierter Speicher, den Firmware, integrierte Grafik oder Geräte belegen; macOS kann ihn nicht nutzen.",
+    "fr": "Mémoire installée retenue par le microprogramme, la carte graphique intégrée ou des périphériques ; macOS ne peut pas l'utiliser.",
+    "es": "Memoria instalada que retienen el firmware, los gráficos integrados o los dispositivos; macOS no puede usarla."
   },
   "Restart Windows Explorer": {
     "tr": "Windows Gezgini'ni yeniden başlat",
@@ -9587,11 +9581,11 @@
     "fr": "Ouvrir une fois le Gestionnaire des tâches Windows",
     "es": "Abrir una vez el Administrador de tareas de Windows"
   },
-  "Starts the real Task Manager this time; Ctrl+Shift+Esc still opens RustWTM.": {
-    "tr": "Bu kez gerçek Görev Yöneticisi'ni başlatır; Ctrl+Shift+Esc yine RustWTM'i açar.",
-    "de": "Startet diesmal den echten Task-Manager; Strg+Umschalt+Esc öffnet weiterhin RustWTM.",
-    "fr": "Lance cette fois le vrai Gestionnaire des tâches ; Ctrl+Maj+Échap ouvre toujours RustWTM.",
-    "es": "Inicia esta vez el Administrador de tareas real; Ctrl+Mayús+Esc sigue abriendo RustWTM."
+  "Starts the real Task Manager this time; Ctrl+Shift+Esc still opens RustMTM.": {
+    "tr": "Bu kez gerçek Görev Yöneticisi'ni başlatır; Ctrl+Shift+Esc yine RustMTM'i açar.",
+    "de": "Startet diesmal den echten Task-Manager; Strg+Umschalt+Esc öffnet weiterhin RustMTM.",
+    "fr": "Lance cette fois le vrai Gestionnaire des tâches ; Ctrl+Maj+Échap ouvre toujours RustMTM.",
+    "es": "Inicia esta vez el Administrador de tareas real; Ctrl+Mayús+Esc sigue abriendo RustMTM."
   },
   "Copy diagnostic information": {
     "tr": "Tanılama bilgilerini kopyala",
@@ -9599,11 +9593,11 @@
     "fr": "Copier les informations de diagnostic",
     "es": "Copiar información de diagnóstico"
   },
-  "Version, Windows build, rights and display settings for a problem report. No process names, command lines, account names, paths or addresses.": {
-    "tr": "Sorun bildirimi için sürüm, Windows derlemesi, haklar ve ekran ayarları. İşlem adları, komut satırları, hesap adları, yollar veya adresler içermez.",
-    "de": "Version, Windows-Build, Rechte und Anzeigeeinstellungen für einen Problembericht. Keine Prozessnamen, Befehlszeilen, Kontonamen, Pfade oder Adressen.",
-    "fr": "Version, build de Windows, droits et paramètres d'affichage pour un rapport de problème. Aucun nom de processus, ligne de commande, nom de compte, chemin ni adresse.",
-    "es": "Versión, compilación de Windows, derechos y configuración de pantalla para un informe de problemas. Sin nombres de procesos, líneas de comandos, nombres de cuenta, rutas ni direcciones."
+  "Version, macOS build, rights and display settings for a problem report. No process names, command lines, account names, paths or addresses.": {
+    "tr": "Sorun bildirimi için sürüm, macOS derlemesi, haklar ve ekran ayarları. İşlem adları, komut satırları, hesap adları, yollar veya adresler içermez.",
+    "de": "Version, macOS-Build, Rechte und Anzeigeeinstellungen für einen Problembericht. Keine Prozessnamen, Befehlszeilen, Kontonamen, Pfade oder Adressen.",
+    "fr": "Version, build de macOS, droits et paramètres d'affichage pour un rapport de problème. Aucun nom de processus, ligne de commande, nom de compte, chemin ni adresse.",
+    "es": "Versión, compilación de macOS, derechos y configuración de pantalla para un informe de problemas. Sin nombres de procesos, líneas de comandos, nombres de cuenta, rutas ni direcciones."
   },
   "Pin to top": {
     "tr": "Üste sabitle",
@@ -9653,10 +9647,10 @@
     "fr": "Note",
     "es": "Nota"
   },
-  "Only on this PC, for your own reference": {
+  "Only on this Mac, for your own reference": {
     "tr": "Yalnızca bu bilgisayarda, kendi kullanımınız için",
-    "de": "Nur auf diesem PC, für Ihren eigenen Gebrauch",
-    "fr": "Uniquement sur ce PC, pour votre usage personnel",
+    "de": "Nur auf diesem Mac, für Ihren eigenen Gebrauch",
+    "fr": "Uniquement sur ce Mac, pour votre usage personnel",
     "es": "Solo en este equipo, para su propia referencia"
   },
   "Working directory": {
@@ -9725,11 +9719,11 @@
     "fr": "Copier les détails",
     "es": "Copiar detalles"
   },
-  "Copy these readings and facts as text, as Task Manager's Copy does.": {
-    "tr": "Bu ölçümleri ve bilgileri, Görev Yöneticisi’nin Kopyala komutu gibi metin olarak kopyalar.",
-    "de": "Diese Messwerte und Angaben als Text kopieren, wie „Kopieren“ im Task-Manager.",
-    "fr": "Copie ces mesures et informations sous forme de texte, comme la commande Copier du Gestionnaire des tâches.",
-    "es": "Copia estas lecturas y datos como texto, como hace Copiar en el Administrador de tareas."
+  "Copy these readings and facts as text.": {
+    "tr": "Bu ölçümleri ve bilgileri metin olarak kopyalar.",
+    "de": "Diese Messwerte und Angaben als Text kopieren.",
+    "fr": "Copie ces mesures et informations sous forme de texte.",
+    "es": "Copia estas lecturas y datos como texto."
   },
   "Cores": {
     "tr": "Çekirdekler",
@@ -10079,11 +10073,11 @@
     "fr": "Toujours au premier plan",
     "es": "Siempre visible"
   },
-  "Keeps the RustWTM window above other windows.": {
-    "tr": "RustWTM penceresini diğer pencerelerin üstünde tutar.",
-    "de": "Hält das RustWTM-Fenster über anderen Fenstern.",
-    "fr": "Garde la fenêtre RustWTM au-dessus des autres fenêtres.",
-    "es": "Mantiene la ventana de RustWTM sobre las demás ventanas."
+  "Keeps the RustMTM window above other windows.": {
+    "tr": "RustMTM penceresini diğer pencerelerin üstünde tutar.",
+    "de": "Hält das RustMTM-Fenster über anderen Fenstern.",
+    "fr": "Garde la fenêtre RustMTM au-dessus des autres fenêtres.",
+    "es": "Mantiene la ventana de RustMTM sobre las demás ventanas."
   },
   "Peak working set": {
     "tr": "En yüksek çalışma kümesi",
@@ -10151,11 +10145,11 @@
     "fr": "Moteur GPU",
     "es": "Motor de GPU"
   },
-  "{0} \"{1}\" (PID {2})? A realtime process runs before Windows itself, so a busy one can make the mouse, keyboard and disk stop responding. Windows gives High instead unless RustWTM runs as administrator or through its service.": {
-    "tr": "{0}: \"{1}\" (PID {2})? Gerçek zamanlı bir işlem Windows'un kendisinden önce çalışır; meşgul olursa fare, klavye ve disk yanıt vermeyebilir. RustWTM yönetici olarak ya da servisi üzerinden çalışmıyorsa Windows bunun yerine Yüksek uygular.",
-    "de": "{0} \"{1}\" (PID {2})? Ein Echtzeitprozess läuft noch vor Windows selbst; ist er ausgelastet, reagieren Maus, Tastatur und Datenträger womöglich nicht mehr. Ohne Administratorrechte oder Dienst für RustWTM setzt Windows stattdessen Hoch.",
-    "fr": "{0} « {1} » (PID {2}) ? Un processus en temps réel passe avant Windows lui-même ; s'il est occupé, la souris, le clavier et le disque peuvent ne plus répondre. Sans droits administrateur ni service pour RustWTM, Windows applique Haute à la place.",
-    "es": "¿{0} \"{1}\" (PID {2})? Un proceso en tiempo real se ejecuta antes que el propio Windows; si está ocupado, el ratón, el teclado y el disco pueden dejar de responder. Si RustWTM no se ejecuta como administrador ni a través de su servicio, Windows aplica Alta en su lugar."
+  "{0} \"{1}\" (PID {2})? A realtime process runs before macOS itself, so a busy one can make the mouse, keyboard and disk stop responding. macOS gives High instead unless RustMTM runs as administrator or through its service.": {
+    "tr": "{0}: \"{1}\" (PID {2})? Gerçek zamanlı bir işlem macOS'un kendisinden önce çalışır; meşgul olursa fare, klavye ve disk yanıt vermeyebilir. RustMTM yönetici olarak ya da servisi üzerinden çalışmıyorsa macOS bunun yerine Yüksek uygular.",
+    "de": "{0} \"{1}\" (PID {2})? Ein Echtzeitprozess läuft noch vor macOS selbst; ist er ausgelastet, reagieren Maus, Tastatur und Datenträger womöglich nicht mehr. Ohne Administratorrechte oder Dienst für RustMTM setzt macOS stattdessen Hoch.",
+    "fr": "{0} « {1} » (PID {2}) ? Un processus en temps réel passe avant macOS lui-même ; s'il est occupé, la souris, le clavier et le disque peuvent ne plus répondre. Sans droits administrateur ni service pour RustMTM, macOS applique Haute à la place.",
+    "es": "¿{0} \"{1}\" (PID {2})? Un proceso en tiempo real se ejecuta antes que el propio macOS; si está ocupado, el ratón, el teclado y el disco pueden dejar de responder. Si RustMTM no se ejecuta como administrador ni a través de su servicio, macOS aplica Alta en su lugar."
   },
   "Default start page": {
     "tr": "Varsayılan açılış sayfası",
@@ -10223,11 +10217,11 @@
     "fr": "Processeur au démarrage : {0} · E/S disque au démarrage : {1}",
     "es": "CPU al inicio: {0} · E/S de disco al inicio: {1}"
   },
-  "Startup impact needs the RustWTM service or administrator rights.": {
-    "tr": "Başlangıç etkisi için RustWTM servisi veya yönetici hakları gerekir.",
-    "de": "Startauswirkungen erfordern den RustWTM-Dienst oder Administratorrechte.",
-    "fr": "L'impact au démarrage nécessite le service RustWTM ou les droits d'administrateur.",
-    "es": "El impacto de inicio requiere el servicio de RustWTM o derechos de administrador."
+  "Startup impact needs the RustMTM service or administrator rights.": {
+    "tr": "Başlangıç etkisi için RustMTM servisi veya yönetici hakları gerekir.",
+    "de": "Startauswirkungen erfordern den RustMTM-Dienst oder Administratorrechte.",
+    "fr": "L'impact au démarrage nécessite le service RustMTM ou les droits d'administrateur.",
+    "es": "El impacto de inicio requiere el servicio de RustMTM o derechos de administrador."
   },
   "Battery saver": {
     "tr": "Pil tasarrufu",
@@ -10259,11 +10253,11 @@
     "fr": "Sur batterie",
     "es": "Con batería"
   },
-  "Only the resources and their graphs, as Task Manager's summary view.": {
-    "tr": "Yalnızca kaynaklar ve grafikleri; Görev Yöneticisi'nin özet görünümü gibi.",
-    "de": "Nur die Ressourcen und ihre Diagramme, wie die Übersichtsansicht des Task-Managers.",
-    "fr": "Seulement les ressources et leurs graphiques, comme la vue résumée du Gestionnaire des tâches.",
-    "es": "Solo los recursos y sus gráficos, como la vista resumida del Administrador de tareas."
+  "Only the resources and their graphs.": {
+    "tr": "Yalnızca kaynaklar ve grafikleri.",
+    "de": "Nur die Ressourcen und ihre Diagramme.",
+    "fr": "Seulement les ressources et leurs graphiques.",
+    "es": "Solo los recursos y sus gráficos."
   },
   "Show details": {
     "tr": "Ayrıntıları göster",
@@ -10673,11 +10667,11 @@
     "fr": "Tout copier",
     "es": "Copiar todo"
   },
-  "The files, registry keys and other objects it has open": {
-    "tr": "Açık tuttuğu dosyalar, kayıt defteri anahtarları ve diğer nesneler",
-    "de": "Die Dateien, Registrierungsschlüssel und anderen Objekte, die er geöffnet hat",
-    "fr": "Les fichiers, clés de registre et autres objets qu'il a ouverts",
-    "es": "Los archivos, claves del Registro y otros objetos que tiene abiertos"
+  "The files and other objects it has open": {
+    "tr": "Açık tuttuğu dosyalar ve diğer nesneler",
+    "de": "Die Dateien und anderen Objekte, die er geöffnet hat",
+    "fr": "Les fichiers et autres objets qu'il a ouverts",
+    "es": "Los archivos y otros objetos que tiene abiertos"
   },
   "Reading handles…": {
     "tr": "Tanıtıcılar okunuyor…",
@@ -10739,11 +10733,11 @@
     "fr": "Carte mémoire",
     "es": "Mapa de memoria"
   },
-  "Its address space by allocation: programs and DLLs, mapped files and private memory": {
-    "tr": "Ayırmalara göre adres alanı: programlar ve DLL'ler, eşlenmiş dosyalar ve özel bellek",
-    "de": "Sein Adressraum nach Zuordnungen: Programme und DLLs, zugeordnete Dateien und privater Speicher",
-    "fr": "Son espace d'adressage par allocation : programmes et DLL, fichiers mappés et mémoire privée",
-    "es": "Su espacio de direcciones por asignación: programas y DLL, archivos asignados y memoria privada"
+  "Its address space by allocation: programs and dylibs, mapped files and private memory": {
+    "tr": "Ayırmalara göre adres alanı: programlar ve dylib'ler, eşlenmiş dosyalar ve özel bellek",
+    "de": "Sein Adressraum nach Zuordnungen: Programme und dylibs, zugeordnete Dateien und privater Speicher",
+    "fr": "Son espace d'adressage par allocation : programmes et dylib, fichiers mappés et mémoire privée",
+    "es": "Su espacio de direcciones por asignación: programas y dylib, archivos asignados y memoria privada"
   },
   "Reading the memory map…": {
     "tr": "Bellek haritası okunuyor…",
@@ -10805,29 +10799,29 @@
     "fr": "Protection",
     "es": "Protección"
   },
-  "Find handle or DLL": {
-    "tr": "Tanıtıcı veya DLL bul",
-    "de": "Handle oder DLL suchen",
-    "fr": "Rechercher un handle ou une DLL",
-    "es": "Buscar identificador o DLL"
+  "Find handle or dylib": {
+    "tr": "Tanıtıcı veya dylib bul",
+    "de": "Handle oder dylib suchen",
+    "fr": "Rechercher un handle ou une dylib",
+    "es": "Buscar identificador o dylib"
   },
-  "Search every process for a file, key or other object it has open, or a DLL it has loaded": {
-    "tr": "Tüm işlemlerde açık tuttukları bir dosya, anahtar veya başka bir nesneyi ya da yükledikleri bir DLL'yi ara",
-    "de": "Alle Prozesse nach einer geöffneten Datei, einem Schlüssel oder anderen Objekt oder einer geladenen DLL durchsuchen",
-    "fr": "Rechercher dans tous les processus un fichier, une clé ou un autre objet ouvert, ou une DLL chargée",
-    "es": "Buscar en todos los procesos un archivo, clave u otro objeto abierto, o una DLL cargada"
+  "Search every process for a file, key or other object it has open, or a dylib it has loaded": {
+    "tr": "Tüm işlemlerde açık tuttukları bir dosya, anahtar veya başka bir nesneyi ya da yükledikleri bir dylib'yi ara",
+    "de": "Alle Prozesse nach einer geöffneten Datei, einem Schlüssel oder anderen Objekt oder einer geladenen dylib durchsuchen",
+    "fr": "Rechercher dans tous les processus un fichier, une clé ou un autre objet ouvert, ou une dylib chargée",
+    "es": "Buscar en todos los procesos un archivo, clave u otro objeto abierto, o una dylib cargada"
   },
-  "Processes with a file, key or other object open, or a DLL loaded, whose name contains the text.": {
-    "tr": "Adı metni içeren bir dosyayı, anahtarı veya başka bir nesneyi açık tutan ya da böyle bir DLL yükleyen işlemler.",
-    "de": "Prozesse, die eine Datei, einen Schlüssel oder ein anderes Objekt geöffnet oder eine DLL geladen haben, deren Name den Text enthält.",
-    "fr": "Processus ayant ouvert un fichier, une clé ou un autre objet, ou chargé une DLL, dont le nom contient le texte.",
-    "es": "Procesos con un archivo, clave u otro objeto abierto, o una DLL cargada, cuyo nombre contiene el texto."
+  "Processes with a file, key or other object open, or a dylib loaded, whose name contains the text.": {
+    "tr": "Adı metni içeren bir dosyayı, anahtarı veya başka bir nesneyi açık tutan ya da böyle bir dylib yükleyen işlemler.",
+    "de": "Prozesse, die eine Datei, einen Schlüssel oder ein anderes Objekt geöffnet oder eine dylib geladen haben, deren Name den Text enthält.",
+    "fr": "Processus ayant ouvert un fichier, une clé ou un autre objet, ou chargé une dylib, dont le nom contient le texte.",
+    "es": "Procesos con un archivo, clave u otro objeto abierto, o una dylib cargada, cuyo nombre contiene el texto."
   },
-  "Text in a file, key, object or DLL name": {
-    "tr": "Dosya, anahtar, nesne veya DLL adındaki metin",
-    "de": "Text in einem Datei-, Schlüssel-, Objekt- oder DLL-Namen",
-    "fr": "Texte dans un nom de fichier, de clé, d'objet ou de DLL",
-    "es": "Texto en un nombre de archivo, clave, objeto o DLL"
+  "Text in a file, key, object or dylib name": {
+    "tr": "Dosya, anahtar, nesne veya dylib adındaki metin",
+    "de": "Text in einem Datei-, Schlüssel-, Objekt- oder dylib-Namen",
+    "fr": "Texte dans un nom de fichier, de clé, d'objet ou de dylib",
+    "es": "Texto en un nombre de archivo, clave, objeto o dylib"
   },
   "Search": {
     "tr": "Ara",
@@ -10883,11 +10877,11 @@
     "fr": "Arrêt après une minute.",
     "es": "Se detuvo tras un minuto."
   },
-  "No process has a matching handle or DLL.": {
-    "tr": "Eşleşen tanıtıcısı veya DLL'si olan işlem yok.",
-    "de": "Kein Prozess hat ein passendes Handle oder eine passende DLL.",
-    "fr": "Aucun processus n'a de handle ou de DLL correspondant.",
-    "es": "Ningún proceso tiene un identificador o DLL coincidente."
+  "No process has a matching handle or dylib.": {
+    "tr": "Eşleşen tanıtıcısı veya dylib'si olan işlem yok.",
+    "de": "Kein Prozess hat ein passendes Handle oder eine passende dylib.",
+    "fr": "Aucun processus n'a de handle ou de dylib correspondant.",
+    "es": "Ningún proceso tiene un identificador o dylib coincidente."
   },
   "Show in the inspector": {
     "tr": "Denetçide göster",
@@ -10901,10 +10895,10 @@
     "fr": "Ce processus s'est terminé.",
     "es": "Ese proceso ha terminado."
   },
-  "This PC": {
+  "This Mac": {
     "tr": "Bu bilgisayar",
-    "de": "Dieser PC",
-    "fr": "Ce PC",
+    "de": "Dieser Mac",
+    "fr": "Ce Mac",
     "es": "Este equipo"
   },
   "Storage": {
@@ -11051,11 +11045,11 @@
     "fr": "{0} fenêtres, {1} visibles",
     "es": "{0} ventanas, {1} visibles"
   },
-  "Windows kept the focus on another window.": {
-    "tr": "Windows odağı başka bir pencerede tuttu.",
-    "de": "Windows hat den Fokus bei einem anderen Fenster belassen.",
-    "fr": "Windows a laissé le focus sur une autre fenêtre.",
-    "es": "Windows mantuvo el foco en otra ventana."
+  "macOS kept the focus on another window.": {
+    "tr": "macOS odağı başka bir pencerede tuttu.",
+    "de": "macOS hat den Fokus bei einem anderen Fenster belassen.",
+    "fr": "macOS a laissé le focus sur une autre fenêtre.",
+    "es": "macOS mantuvo el foco en otra ventana."
   },
   "That window has closed.": {
     "tr": "O pencere kapandı.",
@@ -11165,10 +11159,10 @@
     "fr": "automatiquement après {0} s à {1}% de CPU ou plus",
     "es": "automáticamente tras {0} s con {1}% de CPU o más"
   },
-  "automatically after {0} s at {1}% CPU or more while the PC is above {2}%": {
+  "automatically after {0} s at {1}% CPU or more while the Mac is above {2}%": {
     "tr": "bilgisayar %{2} üzerindeyken, %{1} veya üzeri CPU'da {0} sn sonra otomatik",
-    "de": "automatisch nach {0} s bei {1}% CPU oder mehr, solange der PC über {2}% liegt",
-    "fr": "automatiquement après {0} s à {1}% de CPU ou plus tant que le PC dépasse {2}%",
+    "de": "automatisch nach {0} s bei {1}% CPU oder mehr, solange der Mac über {2}% liegt",
+    "fr": "automatiquement après {0} s à {1}% de CPU ou plus tant que le Mac dépasse {2}%",
     "es": "automáticamente tras {0} s con {1}% de CPU o más mientras el equipo supere el {2}%"
   },
   "Dev servers": {
@@ -11225,11 +11219,11 @@
     "fr": "Serveurs web",
     "es": "Servidores web"
   },
-  "Windows & remote access": {
-    "tr": "Windows ve uzak erişim",
-    "de": "Windows und Fernzugriff",
-    "fr": "Windows et accès à distance",
-    "es": "Windows y acceso remoto"
+  "macOS & remote access": {
+    "tr": "macOS ve uzak erişim",
+    "de": "macOS und Fernzugriff",
+    "fr": "macOS et accès à distance",
+    "es": "macOS y acceso remoto"
   },
   "AI": {
     "tr": "YZ",
@@ -11669,11 +11663,11 @@
     "fr": "Toutes les sources",
     "es": "Todos los orígenes"
   },
-  "Logged by the RustWTM service at the time shown, and kept by the service while it runs.": {
-    "tr": "RustWTM servisi tarafından gösterilen zamanda kaydedildi; servis çalıştığı sürece saklanır.",
-    "de": "Vom RustWTM-Dienst zur angezeigten Zeit protokolliert und vom Dienst aufbewahrt, solange er läuft.",
-    "fr": "Consigné par le service RustWTM à l'heure indiquée, et conservé par le service tant qu'il fonctionne.",
-    "es": "Registrado por el servicio RustWTM a la hora indicada y conservado por el servicio mientras se ejecuta."
+  "Logged by the RustMTM service at the time shown, and kept by the service while it runs.": {
+    "tr": "RustMTM servisi tarafından gösterilen zamanda kaydedildi; servis çalıştığı sürece saklanır.",
+    "de": "Vom RustMTM-Dienst zur angezeigten Zeit protokolliert und vom Dienst aufbewahrt, solange er läuft.",
+    "fr": "Consigné par le service RustMTM à l'heure indiquée, et conservé par le service tant qu'il fonctionne.",
+    "es": "Registrado por el servicio RustMTM a la hora indicada y conservado por el servicio mientras se ejecuta."
   },
   "Done from this window without the service; kept only until the window closes.": {
     "tr": "Servis olmadan bu pencereden yapıldı; yalnızca pencere kapanana kadar saklanır.",
@@ -11771,11 +11765,11 @@
     "fr": "La mise à jour vers {0} a été arrêtée : le programme d'installation a changé après sa vérification. Rien n'a été installé.",
     "es": "Se detuvo la actualización a {0}: el instalador cambió después de comprobarse. No se instaló nada."
   },
-  "The update to {0} was stopped: the installer is not signed by this RustWTM's publisher. Nothing was installed; download it from the release page instead.": {
-    "tr": "{0} güncellemesi durduruldu: yükleyici bu RustWTM'nin yayıncısı tarafından imzalanmamış. Hiçbir şey kurulmadı; bunun yerine sürüm sayfasından indirin.",
-    "de": "Das Update auf {0} wurde gestoppt: Das Installationsprogramm ist nicht vom Herausgeber dieses RustWTM signiert. Nichts wurde installiert; laden Sie es stattdessen von der Release-Seite herunter.",
-    "fr": "La mise à jour vers {0} a été arrêtée : le programme d'installation n'est pas signé par l'éditeur de ce RustWTM. Rien n'a été installé ; téléchargez-le plutôt depuis la page de la version.",
-    "es": "Se detuvo la actualización a {0}: el instalador no está firmado por el editor de este RustWTM. No se instaló nada; descárguelo desde la página de la versión."
+  "The update to {0} was stopped: the installer is not signed by this RustMTM's publisher. Nothing was installed; download it from the release page instead.": {
+    "tr": "{0} güncellemesi durduruldu: yükleyici bu RustMTM'nin yayıncısı tarafından imzalanmamış. Hiçbir şey kurulmadı; bunun yerine sürüm sayfasından indirin.",
+    "de": "Das Update auf {0} wurde gestoppt: Das Installationsprogramm ist nicht vom Herausgeber dieses RustMTM signiert. Nichts wurde installiert; laden Sie es stattdessen von der Release-Seite herunter.",
+    "fr": "La mise à jour vers {0} a été arrêtée : le programme d'installation n'est pas signé par l'éditeur de ce RustMTM. Rien n'a été installé ; téléchargez-le plutôt depuis la page de la version.",
+    "es": "Se detuvo la actualización a {0}: el instalador no está firmado por el editor de este RustMTM. No se instaló nada; descárguelo desde la página de la versión."
   },
   "The installer of {0} failed with code {1}.": {
     "tr": "{0} yükleyicisi {1} koduyla başarısız oldu.",
@@ -11789,11 +11783,11 @@
     "fr": "La mise à jour vers {0} n'a pas pu démarrer (erreur Windows {1}).",
     "es": "La actualización a {0} no pudo iniciarse (error de Windows {1})."
   },
-  "Downloads the installer, checks it against its published SHA-256 and, when this RustWTM is signed, that the same publisher signed it, installs it (Windows asks for administrator rights) and restarts RustWTM": {
-    "tr": "Yükleyiciyi indirir, yayımlanan SHA-256 değeriyle ve bu RustWTM imzalıysa aynı yayıncının imzaladığıyla denetler, kurar (Windows yönetici izni ister) ve RustWTM'yi yeniden başlatır",
-    "de": "Lädt das Installationsprogramm herunter, prüft es anhand seiner veröffentlichten SHA-256 und, wenn dieses RustWTM signiert ist, ob derselbe Herausgeber es signiert hat, installiert es (Windows fragt nach Administratorrechten) und startet RustWTM neu",
-    "fr": "Télécharge le programme d'installation, le vérifie avec son SHA-256 publié et, si ce RustWTM est signé, vérifie que le même éditeur l'a signé, l'installe (Windows demande les droits d'administrateur) et redémarre RustWTM",
-    "es": "Descarga el instalador, lo comprueba con su SHA-256 publicado y, si este RustWTM está firmado, que lo firmó el mismo editor, lo instala (Windows pide permisos de administrador) y reinicia RustWTM"
+  "Downloads the installer, checks it against its published SHA-256 and, when this RustMTM is signed, that the same publisher signed it, installs it (Windows asks for administrator rights) and restarts RustMTM": {
+    "tr": "Yükleyiciyi indirir, yayımlanan SHA-256 değeriyle ve bu RustMTM imzalıysa aynı yayıncının imzaladığıyla denetler, kurar (Windows yönetici izni ister) ve RustMTM'yi yeniden başlatır",
+    "de": "Lädt das Installationsprogramm herunter, prüft es anhand seiner veröffentlichten SHA-256 und, wenn dieses RustMTM signiert ist, ob derselbe Herausgeber es signiert hat, installiert es (Windows fragt nach Administratorrechten) und startet RustMTM neu",
+    "fr": "Télécharge le programme d'installation, le vérifie avec son SHA-256 publié et, si ce RustMTM est signé, vérifie que le même éditeur l'a signé, l'installe (Windows demande les droits d'administrateur) et redémarre RustMTM",
+    "es": "Descarga el instalador, lo comprueba con su SHA-256 publicado y, si este RustMTM está firmado, que lo firmó el mismo editor, lo instala (Windows pide permisos de administrador) y reinicia RustMTM"
   },
   "Choose which cores apps run on": {
     "tr": "Uygulamaların hangi çekirdeklerde çalışacağını seçin",
@@ -11813,11 +11807,11 @@
     "fr": "Surveillance seule : le placement sur les cœurs n'apparaît que dans le journal des événements. Choisissez « Actif » dans les paramètres.",
     "es": "Solo supervisión: la ubicación en núcleos solo se muestra en el registro de eventos. Cambie a \"Aplicando\" en Configuración."
   },
-  "Run RustWTM as administrator to change core placement.": {
-    "tr": "Çekirdek yerleşimini değiştirmek için RustWTM'i yönetici olarak çalıştırın.",
-    "de": "RustWTM als Administrator starten, um die Kernzuweisung zu ändern.",
-    "fr": "Exécutez RustWTM en administrateur pour modifier le placement sur les cœurs.",
-    "es": "Ejecute RustWTM como administrador para cambiar la ubicación en núcleos."
+  "Run RustMTM as administrator to change core placement.": {
+    "tr": "Çekirdek yerleşimini değiştirmek için RustMTM'i yönetici olarak çalıştırın.",
+    "de": "RustMTM als Administrator starten, um die Kernzuweisung zu ändern.",
+    "fr": "Exécutez RustMTM en administrateur pour modifier le placement sur les cœurs.",
+    "es": "Ejecute RustMTM como administrador para cambiar la ubicación en núcleos."
   },
   "Processors": {
     "tr": "İşlemciler",
@@ -11837,11 +11831,11 @@
     "fr": "Placés actuellement",
     "es": "Ubicados ahora"
   },
-  "The service does not report core placement. Start the RustWTM service to see it.": {
-    "tr": "Servis çekirdek yerleşimini bildirmiyor. Görmek için RustWTM servisini başlatın.",
-    "de": "Der Dienst meldet keine Kernzuweisung. Starten Sie den RustWTM-Dienst, um sie zu sehen.",
-    "fr": "Le service ne signale aucun placement sur les cœurs. Démarrez le service RustWTM pour le voir.",
-    "es": "El servicio no informa de la ubicación en núcleos. Inicie el servicio RustWTM para verla."
+  "The service does not report core placement. Start the RustMTM service to see it.": {
+    "tr": "Servis çekirdek yerleşimini bildirmiyor. Görmek için RustMTM servisini başlatın.",
+    "de": "Der Dienst meldet keine Kernzuweisung. Starten Sie den RustMTM-Dienst, um sie zu sehen.",
+    "fr": "Le service ne signale aucun placement sur les cœurs. Démarrez le service RustMTM pour le voir.",
+    "es": "El servicio no informa de la ubicación en núcleos. Inicie el servicio RustMTM para verla."
   },
   "Entries": {
     "tr": "Çekirdek kuralları",
@@ -12047,11 +12041,11 @@
     "fr": "Inclure les programmes qu'il lance",
     "es": "Incluir los programas que inicia"
   },
-  "Windows does not pass core choices on to child processes; RustWTM places them as well.": {
-    "tr": "Windows çekirdek seçimlerini alt işlemlere aktarmaz; RustWTM onları da yerleştirir.",
-    "de": "Windows gibt die Kernwahl nicht an Unterprozesse weiter; RustWTM weist ihnen die Kerne ebenfalls zu.",
-    "fr": "Windows ne transmet pas le choix des cœurs aux processus enfants ; RustWTM les place aussi.",
-    "es": "Windows no transmite la elección de núcleos a los procesos hijos; RustWTM también los ubica."
+  "Windows does not pass core choices on to child processes; RustMTM places them as well.": {
+    "tr": "Windows çekirdek seçimlerini alt işlemlere aktarmaz; RustMTM onları da yerleştirir.",
+    "de": "Windows gibt die Kernwahl nicht an Unterprozesse weiter; RustMTM weist ihnen die Kerne ebenfalls zu.",
+    "fr": "Windows ne transmet pas le choix des cœurs aux processus enfants ; RustMTM les place aussi.",
+    "es": "Windows no transmite la elección de núcleos a los procesos hijos; RustMTM también los ubica."
   },
   "The app runs only on its reserved cores": {
     "tr": "Uygulama yalnızca kendisine tahsis edilen çekirdeklerde çalışır",
@@ -12323,11 +12317,11 @@
     "fr": "L'ordinateur et l'écran",
     "es": "El equipo y la pantalla"
   },
-  "While one of an entry's programs runs, RustWTM switches to its power plan and can keep the computer awake. When they exit, the previous plan comes back, unless you chose another one meanwhile. Game mode's plan comes first, then the entries in this order.": {
-    "tr": "Bir kuralın programlarından biri çalışırken RustWTM o kuralın güç planına geçer ve bilgisayarı uyanık tutabilir. Programlar kapanınca önceki plan geri gelir; bu arada başka bir plan seçtiyseniz o kalır. Önce oyun modunun planı, sonra buradaki sırayla kurallar geçerli olur.",
-    "de": "Solange eines der Programme eines Eintrags läuft, wechselt RustWTM zu dessen Energieplan und kann den Computer wach halten. Werden sie beendet, kehrt der vorherige Plan zurück, außer Sie haben inzwischen einen anderen gewählt. Der Plan des Spielmodus hat Vorrang, danach folgen die Einträge in dieser Reihenfolge.",
-    "fr": "Tant qu'un des programmes d'une entrée s'exécute, RustWTM passe à son plan d'alimentation et peut garder l'ordinateur éveillé. Quand ils se ferment, le plan précédent revient, sauf si vous en avez choisi un autre entre-temps. Le plan du mode jeu passe en premier, puis les entrées dans cet ordre.",
-    "es": "Mientras se ejecuta uno de los programas de una entrada, RustWTM cambia a su plan de energía y puede mantener el equipo activo. Cuando se cierran, vuelve el plan anterior, salvo que haya elegido otro mientras tanto. Primero va el plan del modo juego y después las entradas en este orden."
+  "While one of an entry's programs runs, RustMTM switches to its power plan and can keep the computer awake. When they exit, the previous plan comes back, unless you chose another one meanwhile. Game mode's plan comes first, then the entries in this order.": {
+    "tr": "Bir kuralın programlarından biri çalışırken RustMTM o kuralın güç planına geçer ve bilgisayarı uyanık tutabilir. Programlar kapanınca önceki plan geri gelir; bu arada başka bir plan seçtiyseniz o kalır. Önce oyun modunun planı, sonra buradaki sırayla kurallar geçerli olur.",
+    "de": "Solange eines der Programme eines Eintrags läuft, wechselt RustMTM zu dessen Energieplan und kann den Computer wach halten. Werden sie beendet, kehrt der vorherige Plan zurück, außer Sie haben inzwischen einen anderen gewählt. Der Plan des Spielmodus hat Vorrang, danach folgen die Einträge in dieser Reihenfolge.",
+    "fr": "Tant qu'un des programmes d'une entrée s'exécute, RustMTM passe à son plan d'alimentation et peut garder l'ordinateur éveillé. Quand ils se ferment, le plan précédent revient, sauf si vous en avez choisi un autre entre-temps. Le plan du mode jeu passe en premier, puis les entrées dans cet ordre.",
+    "es": "Mientras se ejecuta uno de los programas de una entrada, RustMTM cambia a su plan de energía y puede mantener el equipo activo. Cuando se cierran, vuelve el plan anterior, salvo que haya elegido otro mientras tanto. Primero va el plan del modo juego y después las entradas en este orden."
   },
   "Monitoring only: power plans and keeping awake are only previewed in the event log. Switch to Enforcing in Settings.": {
     "tr": "Yalnızca izleme: güç planları ve uyanık tutma sadece olay günlüğünde gösterilir. Ayarlar'da \"Uygulanıyor\" seçeneğine geçin.",
@@ -12335,11 +12329,11 @@
     "fr": "Surveillance seule : les plans d'alimentation et le maintien en éveil n'apparaissent que dans le journal des événements. Choisissez « Actif » dans les paramètres.",
     "es": "Solo supervisión: los cambios de plan de energía y de suspensión solo se muestran en el registro de eventos. Cambie a \"Aplicando\" en Configuración."
   },
-  "Run RustWTM as administrator to change these entries.": {
-    "tr": "Bu kuralları değiştirmek için RustWTM'i yönetici olarak çalıştırın.",
-    "de": "RustWTM als Administrator starten, um diese Einträge zu ändern.",
-    "fr": "Exécutez RustWTM en administrateur pour modifier ces entrées.",
-    "es": "Ejecute RustWTM como administrador para cambiar estas entradas."
+  "Run RustMTM as administrator to change these entries.": {
+    "tr": "Bu kuralları değiştirmek için RustMTM'i yönetici olarak çalıştırın.",
+    "de": "RustMTM als Administrator starten, um diese Einträge zu ändern.",
+    "fr": "Exécutez RustMTM en administrateur pour modifier ces entrées.",
+    "es": "Ejecute RustMTM como administrador para cambiar estas entradas."
   },
   "Now": {
     "tr": "Şu an",
@@ -12377,11 +12371,11 @@
     "fr": "L'ordinateur et l'écran restent allumés pour {0}",
     "es": "El equipo y la pantalla siguen encendidos por {0}"
   },
-  "The screen stays on while the RustWTM window runs, also in the tray.": {
-    "tr": "RustWTM penceresi çalışırken ekran açık kalır, tepsideyken de.",
-    "de": "Der Bildschirm bleibt an, solange das RustWTM-Fenster läuft, auch im Infobereich.",
-    "fr": "L'écran reste allumé tant que la fenêtre de RustWTM est ouverte, même dans la zone de notification.",
-    "es": "La pantalla sigue encendida mientras la ventana de RustWTM esté abierta, también en el área de notificación."
+  "The screen stays on while the RustMTM window runs, also in the tray.": {
+    "tr": "RustMTM penceresi çalışırken ekran açık kalır, tepsideyken de.",
+    "de": "Der Bildschirm bleibt an, solange das RustMTM-Fenster läuft, auch im Infobereich.",
+    "fr": "L'écran reste allumé tant que la fenêtre de RustMTM est ouverte, même dans la zone de notification.",
+    "es": "La pantalla sigue encendida mientras la ventana de RustMTM esté abierta, también en el área de notificación."
   },
   "{0}: its programs just exited": {
     "tr": "{0}: programları az önce kapandı",
@@ -12437,11 +12431,11 @@
     "fr": "p. ex. Rendu",
     "es": "p. ej. Renderizado"
   },
-  "e.g. blender.exe, HandBrake*.exe": {
-    "tr": "örn. blender.exe, HandBrake*.exe",
-    "de": "z. B. blender.exe, HandBrake*.exe",
-    "fr": "p. ex. blender.exe, HandBrake*.exe",
-    "es": "p. ej. blender.exe, HandBrake*.exe"
+  "e.g. blender, HandBrake*": {
+    "tr": "örn. blender, HandBrake*",
+    "de": "z. B. blender, HandBrake*",
+    "fr": "p. ex. blender, HandBrake*",
+    "es": "p. ej. blender, HandBrake*"
   },
   "App power": {
     "tr": "Güç ve uyku",
@@ -12449,11 +12443,11 @@
     "fr": "Énergie des applis",
     "es": "Energía de apps"
   },
-  "Switch the power plan and stay awake while an app runs": {
-    "tr": "Bir uygulama çalışırken güç planını değiştir, bilgisayarı uyanık tut",
-    "de": "Energieplan wechseln und wach bleiben, solange eine App läuft",
-    "fr": "Changer de plan d'alimentation et rester éveillé pendant qu'une application s'exécute",
-    "es": "Cambiar el plan de energía y mantener el equipo activo mientras se ejecuta una aplicación"
+  "Keep the computer awake while an app runs": {
+    "tr": "Bir uygulama çalışırken bilgisayarı uyanık tutun",
+    "de": "Den Computer wach halten, solange eine App läuft",
+    "fr": "Garder l'ordinateur éveillé pendant qu'une application s'exécute",
+    "es": "Mantener el equipo activo mientras se ejecuta una aplicación"
   },
   "power plan {0} for '{1}'": {
     "tr": "'{1}' için güç planı: {0}",
@@ -13121,17 +13115,17 @@
     "fr": "Relâchez pour fermer",
     "es": "Suelta para cerrar"
   },
-  "CPU overloaded: CPUs {0} kept free for RustWTM and Windows": {
-    "tr": "CPU aşırı yüklendi: CPU {0}, RustWTM ve Windows için boş tutuldu",
-    "de": "CPU überlastet: CPUs {0} für RustWTM und Windows freigehalten",
-    "fr": "CPU surchargé : CPU {0} gardés libres pour RustWTM et Windows",
-    "es": "CPU sobrecargada: CPU {0} reservadas para RustWTM y Windows"
+  "CPU overloaded: CPUs {0} kept free for RustMTM and macOS": {
+    "tr": "CPU aşırı yüklendi: CPU {0}, RustMTM ve macOS için boş tutuldu",
+    "de": "CPU überlastet: CPUs {0} für RustMTM und macOS freigehalten",
+    "fr": "CPU surchargé : CPU {0} gardés libres pour RustMTM et macOS",
+    "es": "CPU sobrecargada: CPU {0} reservadas para RustMTM y macOS"
   },
-  "CPU overloaded (dry run): CPUs {0} would be kept free for RustWTM and Windows": {
-    "tr": "CPU aşırı yüklendi (deneme): CPU {0}, RustWTM ve Windows için boş tutulurdu",
-    "de": "CPU überlastet (Testmodus): CPUs {0} würden für RustWTM und Windows freigehalten",
-    "fr": "CPU surchargé (simulation) : CPU {0} seraient gardés libres pour RustWTM et Windows",
-    "es": "CPU sobrecargada (simulación): CPU {0} se reservarían para RustWTM y Windows"
+  "CPU overloaded (dry run): CPUs {0} would be kept free for RustMTM and macOS": {
+    "tr": "CPU aşırı yüklendi (deneme): CPU {0}, RustMTM ve macOS için boş tutulurdu",
+    "de": "CPU überlastet (Testmodus): CPUs {0} würden für RustMTM und macOS freigehalten",
+    "fr": "CPU surchargé (simulation) : CPU {0} seraient gardés libres pour RustMTM et macOS",
+    "es": "CPU sobrecargada (simulación): CPU {0} se reservarían para RustMTM y macOS"
   },
   "load recovered: CPUs {0} handed back to {1} apps": {
     "tr": "yük normale döndü: CPU {0}, {1} uygulamaya geri verildi",
@@ -13313,11 +13307,11 @@
     "fr": "Telegram a refusé le jeton du bot ; vérifiez-le dans Réglages → Telegram",
     "es": "Telegram rechazó el token del bot; revísalo en Configuración → Telegram"
   },
-  "Another program is reading this Telegram bot's messages; give RustWTM its own bot": {
-    "tr": "Bu Telegram botunun mesajlarını başka bir program okuyor; RustWTM'ye ayrı bir bot verin",
-    "de": "Ein anderes Programm liest die Nachrichten dieses Telegram-Bots; geben Sie RustWTM einen eigenen Bot",
-    "fr": "Un autre programme lit les messages de ce bot Telegram ; donnez à RustWTM son propre bot",
-    "es": "Otro programa está leyendo los mensajes de este bot de Telegram; dale a RustWTM su propio bot"
+  "Another program is reading this Telegram bot's messages; give RustMTM its own bot": {
+    "tr": "Bu Telegram botunun mesajlarını başka bir program okuyor; RustMTM'ye ayrı bir bot verin",
+    "de": "Ein anderes Programm liest die Nachrichten dieses Telegram-Bots; geben Sie RustMTM einen eigenen Bot",
+    "fr": "Un autre programme lit les messages de ce bot Telegram ; donnez à RustMTM son propre bot",
+    "es": "Otro programa está leyendo los mensajes de este bot de Telegram; dale a RustMTM su propio bot"
   },
   "governor settings changed": {
     "tr": "kaynak yöneticisi ayarları değişti",
@@ -13889,11 +13883,11 @@
     "fr": "DNS changé pour {0}.",
     "es": "DNS cambiado a {0}."
   },
-  "System restore point 'RustWTM Restore Point' created.": {
-    "tr": "'RustWTM Restore Point' sistem geri yükleme noktası oluşturuldu.",
-    "de": "Systemwiederherstellungspunkt 'RustWTM Restore Point' erstellt.",
-    "fr": "Point de restauration système « RustWTM Restore Point » créé.",
-    "es": "Punto de restauración del sistema 'RustWTM Restore Point' creado."
+  "System restore point 'RustMTM Restore Point' created.": {
+    "tr": "'RustMTM Restore Point' sistem geri yükleme noktası oluşturuldu.",
+    "de": "Systemwiederherstellungspunkt 'RustMTM Restore Point' erstellt.",
+    "fr": "Point de restauration système « RustMTM Restore Point » créé.",
+    "es": "Punto de restauración del sistema 'RustMTM Restore Point' creado."
   },
   "Automatic (DHCP)": {
     "tr": "Otomatik (DHCP)",
@@ -14441,11 +14435,11 @@
     "fr": "Choisissez une couleur d'accentuation pour les contrôles et sélections",
     "es": "Elige un color de énfasis para controles y selecciones"
   },
-  "Windows accent": {
-    "tr": "Windows vurgusu",
-    "de": "Windows-Akzent",
-    "fr": "Accentuation Windows",
-    "es": "Acento de Windows"
+  "macOS accent": {
+    "tr": "macOS vurgusu",
+    "de": "macOS-Akzent",
+    "fr": "Accentuation macOS",
+    "es": "Acento de macOS"
   },
   "Catppuccin Frappé": {
     "tr": "Catppuccin Frappé",
@@ -14459,17 +14453,17 @@
     "fr": "Afficher l'icône dans la zone de notification",
     "es": "Mostrar el icono en la bandeja"
   },
-  "Without it, start RustWTM again or use the global shortcut to show the window; number icons are hidden too.": {
-    "tr": "Simge olmadan pencereyi göstermek için RustWTM'i yeniden açın veya genel kısayolu kullanın; sayı simgeleri de gizlenir.",
-    "de": "Ohne Symbol RustWTM erneut starten oder die globale Tastenkombination verwenden, um das Fenster anzuzeigen; Zahlensymbole werden ebenfalls ausgeblendet.",
-    "fr": "Sans elle, relancez RustWTM ou utilisez le raccourci global pour afficher la fenêtre ; les icônes numériques sont aussi masquées.",
-    "es": "Sin él, vuelva a iniciar RustWTM o use el atajo global para mostrar la ventana; los iconos numéricos también se ocultan."
+  "Without it, start RustMTM again or use the global shortcut to show the window; number icons are hidden too.": {
+    "tr": "Simge olmadan pencereyi göstermek için RustMTM'i yeniden açın veya genel kısayolu kullanın; sayı simgeleri de gizlenir.",
+    "de": "Ohne Symbol RustMTM erneut starten oder die globale Tastenkombination verwenden, um das Fenster anzuzeigen; Zahlensymbole werden ebenfalls ausgeblendet.",
+    "fr": "Sans elle, relancez RustMTM ou utilisez le raccourci global pour afficher la fenêtre ; les icônes numériques sont aussi masquées.",
+    "es": "Sin él, vuelva a iniciar RustMTM o use el atajo global para mostrar la ventana; los iconos numéricos también se ocultan."
   },
-  "Exit RustWTM": {
-    "tr": "RustWTM'den çık",
-    "de": "RustWTM beenden",
-    "fr": "Quitter RustWTM",
-    "es": "Salir de RustWTM"
+  "Exit RustMTM": {
+    "tr": "RustMTM'den çık",
+    "de": "RustMTM beenden",
+    "fr": "Quitter RustMTM",
+    "es": "Salir de RustMTM"
   },
   "Desktop monitor": {
     "tr": "Masaüstü monitörü",
@@ -14483,11 +14477,11 @@
     "fr": "Afficher le moniteur de bureau",
     "es": "Mostrar el monitor de escritorio"
   },
-  "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": {
-    "tr": "RustWTM tepsideyken açık kalan, canlı değerleri gösteren küçük bir pencere. İstediğiniz yere sürükleyin; RustWTM'i açmak için çift tıklayın.",
-    "de": "Ein kleines Fenster mit Live-Werten, das geöffnet bleibt, während RustWTM im Infobereich ist. Ziehen Sie es an eine beliebige Stelle; ein Doppelklick öffnet RustWTM.",
-    "fr": "Une petite fenêtre de mesures en direct qui reste ouverte quand RustWTM est dans la zone de notification. Faites-la glisser où vous voulez ; double-cliquez dessus pour ouvrir RustWTM.",
-    "es": "Una ventana pequeña con lecturas en vivo que sigue abierta mientras RustWTM está en la bandeja. Arrástrela a cualquier lugar; haga doble clic en ella para abrir RustWTM."
+  "A small window with live readings that stays open while RustMTM is in the tray. Drag it anywhere; double-click it to open RustMTM.": {
+    "tr": "RustMTM tepsideyken açık kalan, canlı değerleri gösteren küçük bir pencere. İstediğiniz yere sürükleyin; RustMTM'i açmak için çift tıklayın.",
+    "de": "Ein kleines Fenster mit Live-Werten, das geöffnet bleibt, während RustMTM im Infobereich ist. Ziehen Sie es an eine beliebige Stelle; ein Doppelklick öffnet RustMTM.",
+    "fr": "Une petite fenêtre de mesures en direct qui reste ouverte quand RustMTM est dans la zone de notification. Faites-la glisser où vous voulez ; double-cliquez dessus pour ouvrir RustMTM.",
+    "es": "Una ventana pequeña con lecturas en vivo que sigue abierta mientras RustMTM está en la bandeja. Arrástrela a cualquier lugar; haga doble clic en ella para abrir RustMTM."
   },
   "Readings in one row": {
     "tr": "Değerler tek satırda",
@@ -14537,11 +14531,11 @@
     "fr": "Signaler les programmes 32 bits et non signés",
     "es": "Marcar los programas de 32 bits y sin firmar"
   },
-  "Signatures are checked on this PC, without going online.": {
+  "Signatures are checked on this Mac, without going online.": {
     "tr": "İmzalar bu bilgisayarda, internete bağlanmadan denetlenir.",
-    "de": "Signaturen werden auf diesem PC geprüft, ohne Onlinezugriff.",
-    "fr": "Les signatures sont vérifiées sur ce PC, sans connexion.",
-    "es": "Las firmas se comprueban en este PC, sin conectarse a Internet."
+    "de": "Signaturen werden auf diesem Mac geprüft, ohne Onlinezugriff.",
+    "fr": "Les signatures sont vérifiées sur ce Mac, sans connexion.",
+    "es": "Las firmas se comprueban en este Mac, sin conectarse a Internet."
   },
   "Untrusted signature": {
     "tr": "Güvenilmeyen imza",
@@ -14549,10 +14543,172 @@
     "fr": "Signature non approuvée",
     "es": "Firma no confiable"
   },
-  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": {
+  "The program file is signed, but this Mac does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this Mac.": {
     "tr": "Program dosyası imzalı, ancak bu bilgisayar imzalayana güvenmiyor. Sertifika kendi oluşturulmuş, iptal edilmiş veya bu bilgisayarca bilinmiyor olabilir.",
-    "de": "Die Programmdatei ist signiert, aber dieser PC vertraut dem Unterzeichner nicht. Das Zertifikat kann selbst erstellt, zurückgezogen oder diesem PC unbekannt sein.",
-    "fr": "Le fichier du programme est signé, mais ce PC ne fait pas confiance au signataire. Le certificat peut être auto-signé, révoqué ou inconnu de ce PC.",
-    "es": "El archivo del programa está firmado, pero este PC no confía en quien lo firmó. El certificado puede ser de creación propia, estar retirado o ser desconocido para este PC."
+    "de": "Die Programmdatei ist signiert, aber dieser Mac vertraut dem Unterzeichner nicht. Das Zertifikat kann selbst erstellt, zurückgezogen oder diesem Mac unbekannt sein.",
+    "fr": "Le fichier du programme est signé, mais ce Mac ne fait pas confiance au signataire. Le certificat peut être auto-signé, révoqué ou inconnu de ce Mac.",
+    "es": "El archivo del programa está firmado, pero este Mac no confía en quien lo firmó. El certificado puede ser de creación propia, estar retirado o ser desconocido para este Mac."
+  },
+  "Dock icon": {
+    "tr": "Dock simgesi",
+    "de": "Dock-Symbol",
+    "fr": "Icône du Dock",
+    "es": "Icono del Dock"
+  },
+  "CPU usage": {
+    "tr": "CPU kullanımı",
+    "de": "CPU-Auslastung",
+    "fr": "Utilisation du CPU",
+    "es": "Uso de CPU"
+  },
+  "CPU history": {
+    "tr": "CPU geçmişi",
+    "de": "CPU-Verlauf",
+    "fr": "Historique du CPU",
+    "es": "Historial de CPU"
+  },
+  "Network usage": {
+    "tr": "Ağ kullanımı",
+    "de": "Netzwerkauslastung",
+    "fr": "Utilisation du réseau",
+    "es": "Uso de red"
+  },
+  "Disk activity": {
+    "tr": "Disk etkinliği",
+    "de": "Festplattenaktivität",
+    "fr": "Activité du disque",
+    "es": "Actividad del disco"
+  },
+  "Application icon": {
+    "tr": "Uygulama simgesi",
+    "de": "Programmsymbol",
+    "fr": "Icône de l'application",
+    "es": "Icono de la aplicación"
+  },
+  "Shows a live reading in the Dock, also while the window is hidden.": {
+    "tr": "Pencere gizliyken de Dock'ta canlı bir ölçüm gösterir.",
+    "de": "Zeigt einen Live-Messwert im Dock, auch bei ausgeblendetem Fenster.",
+    "fr": "Affiche une mesure en direct dans le Dock, même quand la fenêtre est masquée.",
+    "es": "Muestra una lectura en vivo en el Dock, también con la ventana oculta."
+  },
+  "A macOS port of RustWTM by {0} and its contributors. An independent project, not made or endorsed by them.": {
+    "tr": "{0} ve katkıda bulunanların yaptığı RustWTM'in macOS uyarlaması. Bağımsız bir projedir; onlar tarafından yapılmamış veya onaylanmamıştır.",
+    "de": "Eine macOS-Portierung von RustWTM von {0} und Mitwirkenden. Ein unabhängiges Projekt, weder von ihnen erstellt noch unterstützt.",
+    "fr": "Un portage pour macOS de RustWTM, créé par {0} et ses contributeurs. Un projet indépendant, ni réalisé ni approuvé par eux.",
+    "es": "Una adaptación para macOS de RustWTM, creado por {0} y sus colaboradores. Un proyecto independiente, no realizado ni respaldado por ellos."
+  },
+  "Updated {0} ago": {
+    "tr": "{0} önce güncellendi",
+    "de": "Vor {0} aktualisiert",
+    "fr": "Mis à jour il y a {0}",
+    "es": "Actualizado hace {0}"
+  },
+  "Maximum capacity": {
+    "tr": "Maksimum kapasite",
+    "de": "Maximale Kapazität",
+    "fr": "Capacité maximale",
+    "es": "Capacidad máxima"
+  },
+  "Voltage": {
+    "tr": "Gerilim",
+    "de": "Spannung",
+    "fr": "Tension",
+    "es": "Voltaje"
+  },
+  "Battery current": {
+    "tr": "Pil akımı",
+    "de": "Akkustrom",
+    "fr": "Courant de la batterie",
+    "es": "Corriente de la batería"
+  },
+  "Battery condition": {
+    "tr": "Pil durumu",
+    "de": "Batteriezustand",
+    "fr": "État de la batterie",
+    "es": "Estado de la batería"
+  },
+  "Service Recommended": {
+    "tr": "Servis önerilir",
+    "de": "Service empfohlen",
+    "fr": "Réparation recommandée",
+    "es": "Se recomienda reparación"
+  },
+  "Fully charged": {
+    "tr": "Tam şarjlı",
+    "de": "Vollständig geladen",
+    "fr": "Entièrement chargée",
+    "es": "Carga completa"
+  },
+  "Not charging": {
+    "tr": "Şarj olmuyor",
+    "de": "Wird nicht geladen",
+    "fr": "Pas en charge",
+    "es": "No se está cargando"
+  },
+  "Discharging": {
+    "tr": "Boşalıyor",
+    "de": "Wird entladen",
+    "fr": "En décharge",
+    "es": "Descargando"
+  },
+  "Power adapter": {
+    "tr": "Güç adaptörü",
+    "de": "Netzteil",
+    "fr": "Adaptateur secteur",
+    "es": "Adaptador de corriente"
+  },
+  "Time to full charge": {
+    "tr": "Tam şarja kalan süre",
+    "de": "Zeit bis zur vollen Ladung",
+    "fr": "Temps avant charge complète",
+    "es": "Tiempo hasta la carga completa"
+  },
+  "Full charge measured by the battery": {
+    "tr": "Pilin ölçtüğü tam şarj",
+    "de": "Vom Akku gemessene volle Ladung",
+    "fr": "Charge complète mesurée par la batterie",
+    "es": "Carga completa medida por la batería"
+  },
+  "SMART status": {
+    "tr": "SMART durumu",
+    "de": "SMART-Status",
+    "fr": "État SMART",
+    "es": "Estado SMART"
+  },
+  "Verified": {
+    "tr": "Doğrulandı",
+    "de": "Überprüft",
+    "fr": "Vérifié",
+    "es": "Verificado"
+  },
+  "Failing": {
+    "tr": "Arızalanıyor",
+    "de": "Fehlerhaft",
+    "fr": "Défaillant",
+    "es": "Con fallos"
+  },
+  "Total data read": {
+    "tr": "Okunan toplam veri",
+    "de": "Gelesene Daten insgesamt",
+    "fr": "Total des données lues",
+    "es": "Total de datos leídos"
+  },
+  "Total data written": {
+    "tr": "Yazılan toplam veri",
+    "de": "Geschriebene Daten insgesamt",
+    "fr": "Total des données écrites",
+    "es": "Total de datos escritos"
+  },
+  "Internal battery": {
+    "tr": "Dahili pil",
+    "de": "Interner Akku",
+    "fr": "Batterie interne",
+    "es": "Batería interna"
+  },
+  "Design capacity": {
+    "tr": "Tasarım kapasitesi",
+    "de": "Auslegungskapazität",
+    "fr": "Capacité nominale",
+    "es": "Capacidad de diseño"
   }
 }

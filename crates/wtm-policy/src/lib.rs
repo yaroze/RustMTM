@@ -1,4 +1,4 @@
-//! Configuration, rule engine and CPU governor for RustWTM.
+//! Configuration, rule engine and CPU governor for RustMTM.
 //!
 //! Everything here is pure decision logic: it consumes snapshots and emits
 //! [`Decision`]s. Applying them (or only logging them in dry-run mode) is the
@@ -7,9 +7,41 @@
 #![forbid(unsafe_code)]
 
 mod action;
+/// The desktop and the system's own task manager, never throttled.
+pub(crate) const DESKTOP: [&str; 2] = if cfg!(windows) {
+    ["explorer.exe", "Taskmgr.exe"]
+} else {
+    ["Finder", "Activity Monitor"]
+};
+
 mod app_power;
 #[cfg(test)]
 mod bench;
+/// Names the system protects, for tests.
+#[cfg(test)]
+mod system_names {
+    /// The kernel's process, or the first one.
+    pub const KERNEL: (u32, &str) = if cfg!(windows) {
+        (4, "System")
+    } else {
+        (1, "launchd")
+    };
+    pub const PROTECTED: &str = if cfg!(windows) {
+        "csrss.exe"
+    } else {
+        "WindowServer"
+    };
+    pub const OWN: &str = if cfg!(windows) {
+        "RustMTM.exe"
+    } else {
+        "RustMTM"
+    };
+    pub const SERVICE: &str = if cfg!(windows) {
+        "wtm-service.exe"
+    } else {
+        "mtm-service"
+    };
+}
 mod config;
 mod cooling;
 mod game;

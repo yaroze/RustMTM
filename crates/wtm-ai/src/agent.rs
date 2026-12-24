@@ -1,5 +1,5 @@
 //! A bounded conversation in which the model may look things up: it asks
-//! for read-only tools by name, RustWTM runs them and sends the results
+//! for read-only tools by name, RustMTM runs them and sends the results
 //! back, until the model answers. Only tools in the offered list run (any
 //! other name gets an error result), the number of rounds, the size of
 //! what is resent and the total time are capped, and the caller can cancel
@@ -410,7 +410,7 @@ mod tests {
                 Err("no process with PID 0".into())
             } else {
                 Ok(format!(
-                    "<rustwtm-data>report of {}</rustwtm-data>",
+                    "<rustmtm-data>report of {}</rustmtm-data>",
                     args["pid"]
                 ))
             }

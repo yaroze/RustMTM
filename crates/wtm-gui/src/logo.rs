@@ -1,4 +1,4 @@
-//! The RustWTM logo, drawn in code so every size is crisp: a gauge whose arc
+//! The RustMTM logo, drawn in code so every size is crisp: a gauge whose arc
 //! runs from green to orange and a needle held in check, on a dark tile.
 //!
 //! Used for the window and tray icons; the tests also write the committed
@@ -271,6 +271,8 @@ mod tests {
         assert_eq!(last_size, 40 + 256 * 256 * 4 + 32 * 256);
     }
 
+    // macOS keeps the icon in the app bundle.
+    #[cfg(windows)]
     #[test]
     fn executable_embeds_the_product_icon() {
         let path = std::env::current_exe().unwrap();

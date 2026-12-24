@@ -14,6 +14,9 @@ use crate::context_actions::{action, copy, menu};
 use crate::sort::{Sort, header, num, text};
 use crate::theme::{bad, good, right, warn};
 
+/// macOS gives a program no way to disconnect or sign out an account.
+const ENDS_SESSIONS: bool = crate::WINDOWS;
+
 /// Returns a session to disconnect or sign out once confirmed: (id, user, op).
 pub fn users(ui: &mut Ui, data: &Data) -> Option<(u32, String, crate::backend::SessionOp)> {
     use crate::backend::SessionOp;
@@ -69,7 +72,7 @@ pub fn users(ui: &mut Ui, data: &Data) -> Option<(u32, String, crate::backend::S
     // Rows answer right-clicks anywhere, text included.
     ui.style_mut().interaction.selectable_labels = false;
     crate::theme::table_panel(ui, "users", 1100.0, |ui| {
-        crate::theme::table(ui)
+        let mut table = crate::theme::table(ui)
             .id_salt("user_sessions")
             .sense(egui::Sense::click())
             .striped(true)
@@ -83,8 +86,15 @@ pub fn users(ui: &mut Ui, data: &Data) -> Option<(u32, String, crate::backend::S
             .column(Column::initial(108.0).clip(true))
             .column(Column::initial(104.0))
             .column(Column::initial(90.0))
-            .column(Column::initial(120.0))
-            .column(Column::remainder().at_least(264.0))
+            .column(if ENDS_SESSIONS {
+                Column::initial(120.0)
+            } else {
+                Column::remainder().at_least(120.0)
+            });
+        if ENDS_SESSIONS {
+            table = table.column(Column::remainder().at_least(264.0));
+        }
+        table
             .header(row_height, |mut row| {
                 for (col, (label, numeric)) in [
                     (crate::i18n::tr("User"), false),
@@ -104,11 +114,13 @@ pub fn users(ui: &mut Ui, data: &Data) -> Option<(u32, String, crate::backend::S
                         })
                     });
                 }
-                row.col(|ui| {
-                    crate::theme::table_cell(ui, |ui| {
-                        ui.label(crate::i18n::tr("Actions"));
-                    })
-                });
+                if ENDS_SESSIONS {
+                    row.col(|ui| {
+                        crate::theme::table_cell(ui, |ui| {
+                            ui.label(crate::i18n::tr("Actions"));
+                        })
+                    });
+                }
             })
             .body(|body| {
                 body.rows(row_height, rows.len(), |mut row| {
@@ -145,31 +157,41 @@ pub fn users(ui: &mut Ui, data: &Data) -> Option<(u32, String, crate::backend::S
                     row.col(|ui| {
                         crate::theme::table_cell(ui, |ui| right(ui, format_bytes(memory as f64)))
                     });
-                    row.col(|ui| {
-                        crate::theme::table_cell(ui, |ui| {
-                            ui.horizontal(|ui| {
-                                if session.state != wtm_core::SessionState::Disconnected
-                                    && ui
-                                        .small_button(crate::i18n::tr("Disconnect"))
+                    if ENDS_SESSIONS {
+                        row.col(|ui| {
+                            crate::theme::table_cell(ui, |ui| {
+                                ui.horizontal(|ui| {
+                                    if session.state != wtm_core::SessionState::Disconnected
+                                        && ui
+                                            .small_button(crate::i18n::tr("Disconnect"))
+                                            .on_hover_text(crate::i18n::tr(
+                                                "Programs keep running; the user can sign in again",
+                                            ))
+                                            .clicked()
+                                    {
+                                        request = Some((
+                                            session.id,
+                                            account(session),
+                                            SessionOp::Disconnect,
+                                        ));
+                                    }
+                                    if ui
+                                        .small_button(crate::i18n::tr("Sign off"))
                                         .on_hover_text(crate::i18n::tr(
-                                            "Programs keep running; the user can sign in again",
+                                            "Closes the user's programs",
                                         ))
                                         .clicked()
-                                {
-                                    request =
-                                        Some((session.id, account(session), SessionOp::Disconnect));
-                                }
-                                if ui
-                                    .small_button(crate::i18n::tr("Sign off"))
-                                    .on_hover_text(crate::i18n::tr("Closes the user's programs"))
-                                    .clicked()
-                                {
-                                    request =
-                                        Some((session.id, account(session), SessionOp::SignOff));
-                                }
-                            });
-                        })
-                    });
+                                    {
+                                        request = Some((
+                                            session.id,
+                                            account(session),
+                                            SessionOp::SignOff,
+                                        ));
+                                    }
+                                });
+                            })
+                        });
+                    }
                     menu(
                         &row.response(),
                         (
@@ -182,16 +204,18 @@ pub fn users(ui: &mut Ui, data: &Data) -> Option<(u32, String, crate::backend::S
                         |ui| {
                             copy(ui, crate::i18n::tr("User"), || account(session));
                             copy(ui, crate::i18n::tr("Session"), || session.id.to_string());
-                            if session.state != wtm_core::SessionState::Disconnected
+                            if ENDS_SESSIONS
+                                && session.state != wtm_core::SessionState::Disconnected
                                 && action(ui, crate::i18n::tr("Disconnect"))
                             {
                                 request =
                                     Some((session.id, account(session), SessionOp::Disconnect));
                             }
-                            if action(ui, crate::i18n::tr("Sign off")) {
+                            if ENDS_SESSIONS && action(ui, crate::i18n::tr("Sign off")) {
                                 request = Some((session.id, account(session), SessionOp::SignOff));
                             }
                             if session.state == wtm_core::SessionState::Active
+                                && (crate::WINDOWS || wtm_sys::sessions::can_message(session.id))
                                 && action(ui, crate::i18n::tr("Send message…"))
                             {
                                 request = Some((session.id, account(session), SessionOp::Message));
@@ -220,7 +244,7 @@ fn top_talkers(ui: &mut Ui, data: &Data) {
         ui.strong(crate::i18n::tr("Most traffic:"));
         if busy.is_empty() {
             ui.weak(crate::i18n::tr(
-                "none right now (per-program traffic needs the RustWTM service or administrator rights)",
+                "none right now (per-program traffic needs the RustMTM service or administrator rights)",
             ));
         }
         for p in busy.into_iter().take(6) {
@@ -235,8 +259,12 @@ fn top_talkers(ui: &mut Ui, data: &Data) {
     });
 }
 
-/// An IPv4 TCP connection with a remote end, which Windows can reset.
+/// An IPv4 TCP connection with a remote end, which Windows can reset. macOS
+/// has no such request.
 pub(crate) fn closable(c: &wtm_core::Connection) -> Option<(SocketAddr, SocketAddr)> {
+    if !crate::WINDOWS {
+        return None;
+    }
     let remote = c.remote?;
     let open = !matches!(
         c.state,
@@ -260,6 +288,9 @@ pub enum NetworkAction {
 
 /// Programs cut off the network, each with a way back.
 fn blocked_programs(ui: &mut Ui, data: &Data, action: &mut Option<NetworkAction>) {
+    if !crate::WINDOWS {
+        return;
+    }
     let list = match &data.firewall {
         Some(Ok(list)) => list,
         // Said, so an empty line is not taken for "nothing is blocked".
@@ -285,7 +316,7 @@ fn blocked_programs(ui: &mut Ui, data: &Data, action: &mut Option<NetworkAction>
             if ui
                 .small_button(crate::i18n::tr("Unblock"))
                 .on_hover_text(crate::i18n::tr(
-                    "Remove RustWTM's Windows Firewall rules for it",
+                    "Remove RustMTM's Windows Firewall rules for it",
                 ))
                 .clicked()
             {
@@ -654,6 +685,10 @@ pub fn service_operations(ui: &mut Ui, service: &wtm_core::ServiceEntry) -> Opti
             wtm_core::StartType::Manual,
             wtm_core::StartType::Disabled,
         ] {
+            // launchd only allows a service to start or not.
+            if !crate::WINDOWS && kind == wtm_core::StartType::Manual {
+                continue;
+            }
             if action(ui, &crate::i18n::debug(kind)) {
                 result = Some(ServiceOp::StartType(kind));
             }
@@ -693,10 +728,11 @@ pub fn services(
             crate::theme::choice(ui, &mut group, value, crate::i18n::tr(label));
         }
         ui.data_mut(|d| d.insert_temp(group_id, group));
-        if ui
-            .button(crate::i18n::tr("Open Services"))
-            .on_hover_text(crate::i18n::tr("Opens the Windows Services console."))
-            .clicked()
+        if crate::WINDOWS
+            && ui
+                .button(crate::i18n::tr("Open Services"))
+                .on_hover_text(crate::i18n::tr("Opens the Windows Services console."))
+                .clicked()
         {
             *command = Some(UiCommand::Run {
                 line: "services.msc".into(),
@@ -1192,18 +1228,19 @@ pub fn app_history(ui: &mut Ui, data: &Data, view: &mut HistoryView) -> bool {
             let cpus = data.snapshot.as_ref().map_or(1, |s| s.system.logical_cpus);
             let cores = suggested_cores(s.cpu_p95, cpus);
             ui.horizontal(|ui| {
-                if ui
-                    .button(crate::i18n::format(
-                        "Limit {0}…",
-                        std::slice::from_ref(&app),
-                    ))
-                    .on_hover_text({
-                        crate::i18n::format(
-                            "Create an app limit; suggested from its p95 usage: {0} cores.",
-                            &[format!("{}", cores)],
-                        )
-                    })
-                    .clicked()
+                if cfg!(windows)
+                    && ui
+                        .button(crate::i18n::format(
+                            "Limit {0}…",
+                            std::slice::from_ref(&app),
+                        ))
+                        .on_hover_text({
+                            crate::i18n::format(
+                                "Create an app limit; suggested from its p95 usage: {0} cores.",
+                                &[format!("{}", cores)],
+                            )
+                        })
+                        .clicked()
                 {
                     view.limit_request = Some((app.clone(), cores));
                 }
@@ -1248,6 +1285,13 @@ fn finding_label(kind: wtm_policy::FindingKind) -> &'static str {
 /// Where a startup entry comes from, in words.
 fn source_label(source: wtm_core::startup::StartupSource) -> &'static str {
     use wtm_core::startup::StartupSource as S;
+    #[cfg(not(windows))]
+    return match source {
+        S::Run => "Launch agent",
+        S::Run32 => "Launch daemon",
+        S::Folder => crate::i18n::tr("Startup folder"),
+    };
+    #[cfg(windows)]
     match source {
         S::Run => crate::i18n::tr("Registry"),
         S::Run32 => crate::i18n::tr("Registry (32-bit)"),

@@ -39,6 +39,18 @@ pub enum Language {
     Punjabi,
 }
 
+/// A translation file: in the Mac program, without the texts only Windows
+/// shows. Tests check all of them.
+macro_rules! locale {
+    ($file:literal) => {{
+        #[cfg(any(windows, test))]
+        const TEXT: &str = include_str!(concat!("../locales/", $file));
+        #[cfg(not(any(windows, test)))]
+        const TEXT: &str = include_str!(concat!(env!("OUT_DIR"), "/", $file));
+        TEXT
+    }};
+}
+
 /// Languages by catalog index; English (0) is the source text.
 const BY_INDEX: [Language; 27] = [
     Language::English,
@@ -72,28 +84,28 @@ const BY_INDEX: [Language; 27] = [
 /// Languages from index 5 on keep one `locales/<tag>.json` file each,
 /// in `BY_INDEX` order.
 const LOCALE_FILES: [(&str, &str); 22] = [
-    ("zh-Hans", include_str!("../locales/zh-Hans.json")),
-    ("zh-Hant", include_str!("../locales/zh-Hant.json")),
-    ("hi", include_str!("../locales/hi.json")),
-    ("bn", include_str!("../locales/bn.json")),
-    ("pt-BR", include_str!("../locales/pt-BR.json")),
-    ("ru", include_str!("../locales/ru.json")),
-    ("id", include_str!("../locales/id.json")),
-    ("ja", include_str!("../locales/ja.json")),
-    ("mr", include_str!("../locales/mr.json")),
-    ("vi", include_str!("../locales/vi.json")),
-    ("te", include_str!("../locales/te.json")),
-    ("sw", include_str!("../locales/sw.json")),
-    ("fil", include_str!("../locales/fil.json")),
-    ("ta", include_str!("../locales/ta.json")),
-    ("ko", include_str!("../locales/ko.json")),
-    ("it", include_str!("../locales/it.json")),
-    ("gu", include_str!("../locales/gu.json")),
-    ("kn", include_str!("../locales/kn.json")),
-    ("pl", include_str!("../locales/pl.json")),
-    ("uk", include_str!("../locales/uk.json")),
-    ("nl", include_str!("../locales/nl.json")),
-    ("pa", include_str!("../locales/pa.json")),
+    ("zh-Hans", locale!("zh-Hans.json")),
+    ("zh-Hant", locale!("zh-Hant.json")),
+    ("hi", locale!("hi.json")),
+    ("bn", locale!("bn.json")),
+    ("pt-BR", locale!("pt-BR.json")),
+    ("ru", locale!("ru.json")),
+    ("id", locale!("id.json")),
+    ("ja", locale!("ja.json")),
+    ("mr", locale!("mr.json")),
+    ("vi", locale!("vi.json")),
+    ("te", locale!("te.json")),
+    ("sw", locale!("sw.json")),
+    ("fil", locale!("fil.json")),
+    ("ta", locale!("ta.json")),
+    ("ko", locale!("ko.json")),
+    ("it", locale!("it.json")),
+    ("gu", locale!("gu.json")),
+    ("kn", locale!("kn.json")),
+    ("pl", locale!("pl.json")),
+    ("uk", locale!("uk.json")),
+    ("nl", locale!("nl.json")),
+    ("pa", locale!("pa.json")),
 ];
 const FIRST_LOCALE_FILE: usize = 5;
 
@@ -131,7 +143,7 @@ impl Language {
     ];
     pub fn name(self) -> &'static str {
         match self {
-            Self::System => tr("Windows language"),
+            Self::System => tr("macOS language"),
             Self::English => "English",
             Self::Turkish => "Türkçe",
             Self::German => "Deutsch",
@@ -250,7 +262,8 @@ impl Language {
     }
 }
 
-const REGISTRY: &str = r"Software\RustWTM";
+#[cfg(windows)]
+const REGISTRY: &str = r"Software\RustMTM";
 static ACTIVE: AtomicU8 = AtomicU8::new(0);
 thread_local! { static LOCAL: Cell<Option<u8>> = const { Cell::new(None) }; }
 #[derive(serde::Deserialize)]
@@ -271,7 +284,7 @@ type Catalog = BTreeMap<String, Translations>;
 fn catalog() -> &'static Catalog {
     static CATALOG: OnceLock<Catalog> = OnceLock::new();
     CATALOG.get_or_init(|| {
-        serde_json::from_str(include_str!("../locales/messages.json"))
+        serde_json::from_str(locale!("messages.json"))
             .expect("validated embedded translation catalog")
     })
 }
@@ -291,12 +304,47 @@ fn locale_catalog(index: usize) -> Option<&'static LocaleCatalog> {
 fn system_language() -> Language {
     Language::from_tag(&wtm_core::system_ui_language())
 }
+/// Where macOS keeps the chosen language. Tests never touch the user's.
+#[cfg(not(windows))]
+fn preference_file() -> std::io::Result<std::path::PathBuf> {
+    if cfg!(test) {
+        return Ok(std::env::temp_dir().join(format!("rustmtm-language-{}", std::process::id())));
+    }
+    std::env::var_os("HOME")
+        .map(|home| {
+            std::path::Path::new(&home).join("Library/Application Support/RustMTM/language.json")
+        })
+        .ok_or_else(|| std::io::Error::other("HOME is not set"))
+}
+#[cfg(not(windows))]
+pub fn preference() -> Language {
+    preference_file()
+        .and_then(std::fs::read)
+        .ok()
+        .and_then(|text| serde_json::from_slice(&text).ok())
+        .unwrap_or_default()
+}
+#[cfg(not(windows))]
+pub fn save(language: Language) -> std::io::Result<()> {
+    let file = preference_file()?;
+    if let Some(folder) = file.parent() {
+        std::fs::create_dir_all(folder)?;
+    }
+    std::fs::write(
+        file,
+        serde_json::to_vec(&language).expect("language serialization"),
+    )?;
+    activate(language);
+    Ok(())
+}
+#[cfg(windows)]
 pub fn preference() -> Language {
     let key = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER)
         .open_subkey(REGISTRY)
         .ok();
     read_preference(key.as_ref())
 }
+#[cfg(windows)]
 fn read_preference(key: Option<&winreg::RegKey>) -> Language {
     key.and_then(|k| k.get_value::<String, _>("Language").ok())
         .and_then(|s| serde_json::from_str(&s).ok())
@@ -308,6 +356,7 @@ pub fn initialize() {
 pub fn activate(language: Language) {
     ACTIVE.store(language.index(), Ordering::Relaxed);
 }
+#[cfg(windows)]
 pub fn save(language: Language) -> std::io::Result<()> {
     let (key, _) =
         winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER).create_subkey(REGISTRY)?;
@@ -315,6 +364,7 @@ pub fn save(language: Language) -> std::io::Result<()> {
     activate(language);
     Ok(())
 }
+#[cfg(windows)]
 fn write_preference(key: &winreg::RegKey, language: Language) -> std::io::Result<()> {
     key.set_value(
         "Language",
@@ -779,6 +829,32 @@ mod tests {
         out.sort_unstable();
         out
     }
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn the_mac_program_carries_no_texts_about_windows() {
+        for file in std::iter::once("messages").chain(LOCALE_FILES.iter().map(|(tag, _)| *tag)) {
+            let path = std::path::Path::new(env!("OUT_DIR")).join(format!("{file}.json"));
+            let text = std::fs::read_to_string(path).unwrap();
+            let texts: BTreeMap<String, serde_json::Value> = serde_json::from_str(&text).unwrap();
+            assert!(texts.len() > 1500, "{file}: {}", texts.len());
+            for (key, value) in texts {
+                // The button that lists a program's windows.
+                if key == "Windows" {
+                    continue;
+                }
+                let both = format!("{key}{value}");
+                // The credit to the program this one is made from.
+                let credit = key.starts_with("A macOS port of RustWTM by {0}");
+                for word in ["Windows", ".exe", "Defender", "RustWTM", "DLL"] {
+                    if credit && word == "RustWTM" {
+                        continue;
+                    }
+                    assert!(!both.contains(word), "{file}: {word} in {both}");
+                }
+            }
+        }
+    }
+
     #[test]
     fn every_translation_preserves_all_fields() {
         assert!(!catalog().is_empty());
@@ -910,7 +986,7 @@ mod tests {
             ("power plan High performance for 'Render'", Some("Render")),
             ("power plan Balanced again", Some("Balanced")),
             (
-                "RustWTM: 'Render' keeps the computer awake",
+                "RustMTM: 'Render' keeps the computer awake",
                 Some("'Render'"),
             ),
         ] {
@@ -959,8 +1035,8 @@ mod tests {
         {
             let _scope = scope(language);
             for english in [
-                "CPU overloaded: CPUs 14, 15 kept free for RustWTM and Windows",
-                "CPU overloaded (dry run): CPUs 14, 15 would be kept free for RustWTM and Windows",
+                "CPU overloaded: CPUs 14, 15 kept free for RustMTM and macOS",
+                "CPU overloaded (dry run): CPUs 14, 15 would be kept free for RustMTM and macOS",
                 "load recovered: CPUs 14, 15 handed back to 9 apps",
                 "configuration changed: CPUs 14, 15 handed back to 9 apps",
                 "dry run: CPUs 14, 15 handed back to 9 apps",
@@ -1115,11 +1191,27 @@ mod tests {
             assert_eq!(Language::from_tag(tag), language);
         }
     }
+    #[cfg(not(windows))]
+    #[test]
+    fn persisted_language_round_trips_and_invalid_preferences_use_the_system() {
+        let _scope = scope(Language::English);
+        let file = preference_file().unwrap();
+        assert!(file.starts_with(std::env::temp_dir()));
+        for language in [Language::Turkish, Language::Portuguese, Language::System] {
+            std::fs::write(&file, serde_json::to_vec(&language).unwrap()).unwrap();
+            assert_eq!(preference(), language);
+        }
+        std::fs::write(&file, "broken JSON").unwrap();
+        assert_eq!(preference(), Language::System);
+        std::fs::remove_file(&file).unwrap();
+        assert_eq!(preference(), Language::System);
+    }
+    #[cfg(windows)]
     #[test]
     fn persisted_language_round_trips_and_invalid_preferences_use_windows() {
         use winreg::{RegKey, enums::HKEY_CURRENT_USER};
         let root = RegKey::predef(HKEY_CURRENT_USER);
-        let path = format!(r"Software\RustWTM-tests-language-{}", std::process::id());
+        let path = format!(r"Software\RustMTM-tests-language-{}", std::process::id());
         let (key, _) = root.create_subkey(&path).unwrap();
         for language in Language::ALL {
             write_preference(&key, language).unwrap();
@@ -1172,7 +1264,7 @@ mod tests {
     fn a_refusal_detail_stays_under_its_translated_message() {
         let _scope = scope(Language::Turkish);
         let head =
-            "Task Manager replacement requires an administrator-protected RustWTM installation";
+            "Task Manager replacement requires an administrator-protected RustMTM installation";
         assert_ne!(tr(head), head, "the first line has a translation");
         let detail = r"C:\: owned by PC\ana (S-1-5-21-1-2-3-1001)";
         assert_eq!(
@@ -1322,12 +1414,12 @@ mod tests {
         let _scope = scope(Language::French);
         for (english, french) in [
             (
-                "CPU overloaded: CPUs 7 kept free for RustWTM and Windows",
-                "CPU surchargé : CPU 7 gardés libres pour RustWTM et Windows",
+                "CPU overloaded: CPUs 7 kept free for RustMTM and macOS",
+                "CPU surchargé : CPU 7 gardés libres pour RustMTM et macOS",
             ),
             (
-                "CPU overloaded (dry run): CPUs 14, 15 would be kept free for RustWTM and Windows",
-                "CPU surchargé (simulation) : CPU 14, 15 seraient gardés libres pour RustWTM et Windows",
+                "CPU overloaded (dry run): CPUs 14, 15 would be kept free for RustMTM and macOS",
+                "CPU surchargé (simulation) : CPU 14, 15 seraient gardés libres pour RustMTM et macOS",
             ),
             (
                 "load recovered: CPUs 14, 15 handed back to 3 apps",
@@ -1367,6 +1459,8 @@ mod tests {
         }
     }
 
+    // The Toolkit is for Windows.
+    #[cfg(windows)]
     #[test]
     fn toolkit_texts_from_the_core_have_catalog_entries() {
         let mut texts: Vec<&str> = Vec::new();

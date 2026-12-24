@@ -1,8 +1,8 @@
-//! Update checks against the GitHub releases of RustWTM, and installing a
+//! Update checks against the GitHub releases of RustMTM, and installing a
 //! newer version: the MSI is downloaded, verified against its published
 //! SHA-256 and, when this build is signed, against its publisher, and
 //! handed to Windows Installer. What became of it is written down for the
-//! RustWTM started afterwards to tell.
+//! RustMTM started afterwards to tell.
 
 use std::path::{Path, PathBuf};
 
@@ -105,7 +105,7 @@ pub fn parse_release(json: &[u8]) -> Result<Release, String> {
     })
 }
 
-const USER_AGENT: &str = concat!("RustWTM/", env!("CARGO_PKG_VERSION"));
+const USER_AGENT: &str = concat!("RustMTM/", env!("CARGO_PKG_VERSION"));
 
 fn fetch(url: &str) -> Result<Vec<u8>, String> {
     match wtm_sys::http::get(url, USER_AGENT) {
@@ -116,7 +116,12 @@ fn fetch(url: &str) -> Result<Vec<u8>, String> {
 }
 
 /// The latest published release.
+///
+/// Releases hold only Windows installers, so elsewhere there is none.
 pub fn latest() -> Result<Release, String> {
+    if !cfg!(windows) {
+        return Err("RustMTM for macOS is updated by building it again".into());
+    }
     latest_with(fetch_metadata)
 }
 
@@ -177,7 +182,7 @@ pub fn download(release: &Release, dir: &Path) -> Result<Download, String> {
         .rsplit('/')
         .next()
         .filter(|n| !n.is_empty())
-        .unwrap_or("RustWTM.msi");
+        .unwrap_or("RustMTM.msi");
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     let path = dir.join(name);
     std::fs::write(&path, msi).map_err(|e| format!("cannot save {}: {e}", path.display()))?;
@@ -187,13 +192,13 @@ pub fn download(release: &Release, dir: &Path) -> Result<Download, String> {
     })
 }
 
-/// Whether `exe` runs from the folder the MSI installed RustWTM into (only
+/// Whether `exe` runs from the folder the MSI installed RustMTM into (only
 /// then can an installer update it).
 pub fn installed_by_msi(exe: &Path) -> bool {
     use winreg::RegKey;
     use winreg::enums::HKEY_LOCAL_MACHINE;
     let dir: Option<String> = RegKey::predef(HKEY_LOCAL_MACHINE)
-        .open_subkey(r"Software\RustWTM")
+        .open_subkey(r"Software\RustMTM")
         .and_then(|k| k.get_value("InstallDir"))
         .ok();
     dir.is_some_and(|d| same_dir(Path::new(&d), exe))
@@ -250,7 +255,7 @@ pub fn publisher_policy(current: &Publisher, update: &Publisher) -> Result<bool,
             "the installer's signature does not hold ({e}); nothing was installed"
         )),
         (Publisher::Unusable(e), _) => Err(format!(
-            "this RustWTM's own signature cannot be checked ({e}), so the installer's \
+            "this RustMTM's own signature cannot be checked ({e}), so the installer's \
              publisher cannot be either; nothing was installed. Download the release from \
              its page instead"
         )),
@@ -265,17 +270,17 @@ pub fn publisher_policy(current: &Publisher, update: &Publisher) -> Result<bool,
             if ours != theirs =>
         {
             Err(format!(
-                "the installer is signed by {theirs}, not by {ours} like this RustWTM; nothing \
+                "the installer is signed by {theirs}, not by {ours} like this RustMTM; nothing \
              was installed. Download the release from its page instead"
             ))
         }
         (Publisher::Signed { name, .. }, Publisher::Signed { subject, .. }) => Err(format!(
             "the installer is signed by a certificate of {name} with other details ({subject}) \
-             than this RustWTM's; nothing was installed. Download the release from its page \
+             than this RustMTM's; nothing was installed. Download the release from its page \
              instead"
         )),
         (Publisher::Signed { name: ours, .. }, Publisher::Unsigned) => Err(format!(
-            "the installer is not signed, while this RustWTM is signed by {ours}; nothing was \
+            "the installer is not signed, while this RustMTM is signed by {ours}; nothing was \
              installed. Download the release from its page instead"
         )),
     }
@@ -290,7 +295,7 @@ const OUTCOME_FILE: &str = "outcome.txt";
 /// An outcome older than this is from another time; it is not told.
 const OUTCOME_FRESH: std::time::Duration = std::time::Duration::from_secs(3600);
 
-/// What became of an update, told by the RustWTM started after it.
+/// What became of an update, told by the RustMTM started after it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Outcome {
     Installed,
@@ -365,7 +370,7 @@ pub fn take_outcome(dir: &Path) -> Option<(Version, Outcome)> {
 /// anything running as the user could swap it after it was checked. So the
 /// elevated step copies it to a folder only administrators can reach,
 /// checks the copy against the hash, and the publisher, again and installs
-/// that. What became of it is written beside the download for the RustWTM
+/// that. What became of it is written beside the download for the RustMTM
 /// started afterwards ([`take_outcome`]).
 pub fn install(msi: &Download, relaunch: &Path, version: Version) -> Result<(), String> {
     let pin = publisher_policy(&publisher(relaunch), &publisher(&msi.path))?;
@@ -423,13 +428,13 @@ fn launcher(elevate: &str, outcome: &Path, version: Version, relaunch: &str) -> 
 
 /// Exits with [`WRONG_PUBLISHER`] unless the file `$msi` has a valid
 /// embedded signature whose certificate has the same whole subject as the
-/// valid signature of `own`, the running RustWTM. Both are read the same
+/// valid signature of `own`, the running RustMTM. Both are read the same
 /// way, so their text can be compared as it is.
 fn publisher_check(own: &Path) -> String {
     // Neither certificate is read unless both signatures hold: under
     // 'Stop' a missing one would throw and exit 1 for the wrong reason.
     // Windows PowerShell's own modules only: a module path inherited from
-    // PowerShell 7 (RustWTM started from its terminal) makes the
+    // PowerShell 7 (RustMTM started from its terminal) makes the
     // Microsoft.PowerShell.Security module, and this cmdlet, fail to load.
     format!(
         "$env:PSModulePath = Join-Path $PSHOME 'Modules'\n\
@@ -444,20 +449,20 @@ fn publisher_check(own: &Path) -> String {
 /// Copies the installer to a fresh folder under the system's temp folder
 /// that only SYSTEM and administrators can reach, checks it (and, with
 /// `own`, that the copy is signed by the publisher of that file, the
-/// running RustWTM) and installs it.
+/// running RustMTM) and installs it.
 fn elevated_install(msi: &Download, own: Option<&Path>) -> String {
     let hash: String = msi.sha256.iter().map(|b| format!("{b:02X}")).collect();
     let signed = own.map_or_else(String::new, publisher_check);
     format!(
         "$ErrorActionPreference = 'Stop'\n\
          $env:PSModulePath = Join-Path $PSHOME 'Modules'\n\
-         $dir = Join-Path $env:SystemRoot ('Temp\\rustwtm-update-' + [Guid]::NewGuid().ToString('N'))\n\
+         $dir = Join-Path $env:SystemRoot ('Temp\\rustmtm-update-' + [Guid]::NewGuid().ToString('N'))\n\
          New-Item -ItemType Directory -Path $dir | Out-Null\n\
          try {{\n\
          $acl = New-Object Security.AccessControl.DirectorySecurity\n\
          $acl.SetSecurityDescriptorSddlForm('O:BAD:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)')\n\
          Set-Acl -LiteralPath $dir -AclObject $acl\n\
-         $msi = Join-Path $dir 'RustWTM.msi'\n\
+         $msi = Join-Path $dir 'RustMTM.msi'\n\
          Copy-Item -LiteralPath {} -Destination $msi\n\
          if ((Get-FileHash -Algorithm SHA256 -LiteralPath $msi).Hash -ne '{hash}') {{ exit {CHECKSUM_CHANGED} }}\n\
          {signed}\
@@ -514,12 +519,12 @@ mod tests {
     fn repository_transfer_keeps_discovery_and_asset_pairs_on_the_same_identity() {
         for repository in ["ersinkoc/RustWTM", "rustwtm/rustwtm"] {
             let base = format!("https://github.com/{repository}/releases");
-            let installer = format!("{base}/download/v0.28.0/RustWTM-0.28.0-x64.msi");
+            let installer = format!("{base}/download/v0.28.0/RustMTM-0.28.0-x64.msi");
             let json = serde_json::json!({
                 "tag_name": "v0.28.0", "html_url": format!("{base}/tag/v0.28.0"),
                 "assets": [
-                    {"name":"RustWTM-0.28.0-x64.msi","browser_download_url":installer},
-                    {"name":"RustWTM-0.28.0-x64.msi.sha256","browser_download_url":format!("{installer}.sha256")}
+                    {"name":"RustMTM-0.28.0-x64.msi","browser_download_url":installer},
+                    {"name":"RustMTM-0.28.0-x64.msi.sha256","browser_download_url":format!("{installer}.sha256")}
                 ]
             });
             let release = latest_with(|url| {
@@ -564,9 +569,9 @@ mod tests {
         "tag_name": "v0.8.1", "html_url": "https://github.com/x/releases/tag/v0.8.1",
         "draft": false, "prerelease": false,
         "assets": [
-            {"name": "RustWTM-0.8.1-x64.msi", "browser_download_url": "https://dl/RustWTM-0.8.1-x64.msi"},
-            {"name": "RustWTM-0.8.1-x64.msi.sha256", "browser_download_url": "https://dl/RustWTM-0.8.1-x64.msi.sha256"},
-            {"name": "rustwtm.zip", "browser_download_url": "https://dl/rustwtm.zip"}
+            {"name": "RustMTM-0.8.1-x64.msi", "browser_download_url": "https://dl/RustMTM-0.8.1-x64.msi"},
+            {"name": "RustMTM-0.8.1-x64.msi.sha256", "browser_download_url": "https://dl/RustMTM-0.8.1-x64.msi.sha256"},
+            {"name": "rustmtm.zip", "browser_download_url": "https://dl/rustmtm.zip"}
         ]
     }"#;
 
@@ -590,13 +595,13 @@ mod tests {
         assert_eq!(
             r.msi,
             Some((
-                "https://dl/RustWTM-0.8.1-x64.msi".into(),
-                "https://dl/RustWTM-0.8.1-x64.msi.sha256".into()
+                "https://dl/RustMTM-0.8.1-x64.msi".into(),
+                "https://dl/RustMTM-0.8.1-x64.msi.sha256".into()
             ))
         );
         assert!(r.is_newer_than((0, 7, 0)) && !r.is_newer_than((0, 8, 1)));
         // An installer without a checksum is not offered.
-        let unsigned = JSON.replace("RustWTM-0.8.1-x64.msi.sha256", "other.sha256");
+        let unsigned = JSON.replace("RustMTM-0.8.1-x64.msi.sha256", "other.sha256");
         assert_eq!(parse_release(unsigned.as_bytes()).unwrap().msi, None);
         let pre = JSON.replace(r#""prerelease": false"#, r#""prerelease": true"#);
         assert!(
@@ -653,10 +658,12 @@ mod tests {
         }
     }
 
+    // The Windows installer.
+    #[cfg(windows)]
     #[test]
     fn the_installer_is_checked_again_where_only_administrators_reach() {
         let msi = Download {
-            path: PathBuf::from(r"C:\Users\o'neil\AppData\Local\Temp\RustWTM-update\a.msi"),
+            path: PathBuf::from(r"C:\Users\o'neil\AppData\Local\Temp\RustMTM-update\a.msi"),
             sha256: [0xab; 32],
         };
         let unpinned = elevated_install(&msi, None);
@@ -674,7 +681,7 @@ mod tests {
         assert!(unpinned.contains("'/i', ('\"' + $msi + '\"')"));
         let pinned = elevated_install(
             &msi,
-            Some(Path::new(r"C:\Program Files\RustWTM\rustwtm.exe")),
+            Some(Path::new(r"C:\Program Files\RustMTM\rustwtm.exe")),
         );
         let check = pinned
             .find("Get-AuthenticodeSignature -LiteralPath $msi")
@@ -689,7 +696,7 @@ mod tests {
         );
         assert!(pinned.contains("$s.Status -ne 'Valid' -or $s.SignatureType -ne 'Authenticode'"));
         assert!(pinned.contains(
-            r"$own = Get-AuthenticodeSignature -LiteralPath 'C:\Program Files\RustWTM\rustwtm.exe'"
+            r"$own = Get-AuthenticodeSignature -LiteralPath 'C:\Program Files\RustMTM\rustwtm.exe'"
         ));
         assert!(pinned.contains(
             "$s.SignerCertificate.Subject -cne $own.SignerCertificate.Subject) { exit 9002 }"
@@ -697,9 +704,9 @@ mod tests {
 
         let launcher = launcher(
             "Start-Elevated",
-            Path::new(r"C:\Users\o'neil\AppData\Local\Temp\RustWTM-update\outcome.txt"),
+            Path::new(r"C:\Users\o'neil\AppData\Local\Temp\RustMTM-update\outcome.txt"),
             (0, 36, 0),
-            r"Start-Process -FilePath 'C:\Program Files\RustWTM\rustwtm.exe'",
+            r"Start-Process -FilePath 'C:\Program Files\RustMTM\rustwtm.exe'",
         );
         let args = format!(
             "-EncodedCommand {}",
@@ -766,6 +773,8 @@ mod tests {
         }
     }
 
+    // The Windows installer.
+    #[cfg(windows)]
     #[test]
     fn this_test_binary_and_a_plain_file_have_no_publisher() {
         // Unsigned, as developer and every release build so far.
@@ -802,6 +811,8 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    // The Windows installer.
+    #[cfg(windows)]
     #[test]
     fn the_elevated_publisher_check_runs_and_refuses_cleanly() {
         // The check alone, run in PowerShell on files that exist: nothing
@@ -908,8 +919,10 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    // The Windows installer.
+    #[cfg(windows)]
     #[test]
-    fn the_launcher_tells_what_happened_and_always_starts_rustwtm_again() {
+    fn the_launcher_tells_what_happened_and_always_starts_rustmtm_again() {
         // The steps are stand-ins: nothing is elevated, installed or shown.
         let dir = std::env::temp_dir().join(format!("wtm-launcher-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -960,7 +973,7 @@ mod tests {
             // unwrapped the same way.
             (
                 "& { $i = New-Object Diagnostics.ProcessStartInfo \
-                 'C:\\no-such-folder-rustwtm\\none.exe'; $i.UseShellExecute = $true; \
+                 'C:\\no-such-folder-rustmtm\\none.exe'; $i.UseShellExecute = $true; \
                  $q = [Diagnostics.Process]::Start($i); $q.WaitForExit(); $q }"
                     .to_owned(),
                 Outcome::NotStarted(2),
@@ -973,7 +986,7 @@ mod tests {
                 "{elevate}: {text}"
             );
         }
-        // An outcome that cannot be written still starts RustWTM again.
+        // An outcome that cannot be written still starts RustMTM again.
         assert_eq!(
             run(&exits(0), &dir.join("missing").join(OUTCOME_FILE)),
             None
@@ -983,7 +996,7 @@ mod tests {
 
     #[test]
     fn checksum_lines() {
-        let line = format!("{}  RustWTM.msi\n", "ab".repeat(32));
+        let line = format!("{}  RustMTM.msi\n", "ab".repeat(32));
         assert_eq!(parse_sha256(&line), Some([0xab; 32]));
         assert_eq!(parse_sha256("abc  x"), None);
         assert_eq!(parse_sha256(&"zz".repeat(32)), None);
@@ -1111,12 +1124,14 @@ mod tests {
         );
     }
 
+    // The Windows installer.
+    #[cfg(windows)]
     #[test]
     fn knows_whether_it_runs_from_the_installed_folder() {
-        let dir = Path::new(r"C:\Program Files\RustWTM\");
+        let dir = Path::new(r"C:\Program Files\RustMTM\");
         assert!(same_dir(
             dir,
-            Path::new(r"c:\program files\rustwtm\rustwtm.exe")
+            Path::new(r"c:\program files\rustmtm\rustwtm.exe")
         ));
         assert!(!same_dir(
             dir,

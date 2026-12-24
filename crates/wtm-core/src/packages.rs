@@ -53,7 +53,10 @@ pub fn remove_store_app(id_or_family: &str) -> Result<String, String> {
          if (-not $pkgs) {{ throw 'Package not found for current user.' }}; \
          $pkgs | Remove-AppxPackage -ErrorAction Stop"
     );
+    #[cfg(windows)]
     use std::os::windows::process::CommandExt;
+    #[cfg(not(windows))]
+    use wtm_sys::windowless::CommandExt;
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     let out = std::process::Command::new("powershell")
         .args(["-NoProfile", "-Command", &script])

@@ -2,6 +2,13 @@
 pub const HOMEPAGE: &str = "https://rustwtm.com";
 pub const REPOSITORY: &str = "https://github.com/rustwtm/rustwtm";
 pub const ORGANIZATION_URL: &str = "https://oxog.net";
+/// Who made RustWTM, which this program is a port of.
+pub const ORIGINAL_AUTHORS: &str = "Ersin KOÇ, OXOGNET OÜ";
+/// As in LICENSE: RustWTM's own notice, and the one for the macOS changes.
+pub const COPYRIGHT: [&str; 2] = [
+    "Copyright (c) 2026 Ersin KOÇ",
+    "Copyright (c) 2026 yaroze (macOS port)",
+];
 pub const MAINTAINER: &str = "OXOGNET OÜ";
 pub const LOCATION: &str = "Estonia";
 pub const PUBLIC_REPOSITORY: &str = REPOSITORY;

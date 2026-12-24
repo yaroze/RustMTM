@@ -2,13 +2,16 @@
 //!
 //! Security-critical protections (Defender, Windows Update, UAC, CPU
 //! mitigations) are intentionally excluded. Every change records its previous
-//! value in `%LOCALAPPDATA%\RustWTM\tweak-backup.json` so it can be undone.
+//! value in `%LOCALAPPDATA%\RustMTM\tweak-backup.json` so it can be undone.
 
 use std::collections::BTreeMap;
 use std::fs;
+#[cfg(windows)]
 use std::os::windows::process::CommandExt;
 use std::path::PathBuf;
 use std::process::Command;
+#[cfg(not(windows))]
+use wtm_sys::windowless::CommandExt;
 
 use serde::{Deserialize, Serialize};
 use winreg::RegKey;
@@ -114,7 +117,7 @@ fn backup_path() -> Option<PathBuf> {
     let local = std::env::var("LOCALAPPDATA").ok()?;
     Some(
         PathBuf::from(local)
-            .join("RustWTM")
+            .join("RustMTM")
             .join("tweak-backup.json"),
     )
 }

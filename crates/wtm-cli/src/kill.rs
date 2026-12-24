@@ -1,4 +1,4 @@
-//! `wtm kill-list` and `wtm panic`: the service's kill list from the command
+//! `mtm kill-list` and `mtm panic`: the service's kill list from the command
 //! line, and ending everything on it at once.
 
 use std::io::{self, Write};
@@ -14,9 +14,9 @@ use wtm_policy::{Config, KillEntry, panic_targets, remove_kill_entry, set_kill_e
 pub enum KillAction {
     /// Show the kill list
     List,
-    /// Add a program, e.g. `node.exe --cmdline vitest --cpu 50 --secs 60`
+    /// Add a program, e.g. `node --cmdline vitest --cpu 50 --secs 60`
     Add {
-        /// Image-name wildcard, e.g. `node.exe`
+        /// Image-name wildcard, e.g. `node`
         name: String,
         /// Only processes whose command line contains this text (or matches
         /// it, with `*` / `?`)
@@ -24,20 +24,20 @@ pub enum KillAction {
         cmdline: Option<String>,
         /// End it automatically at this share of the whole machine's CPU (one
         /// busy core on 8 logical processors is 12.5%); without it only
-        /// `wtm panic` ends it
+        /// `mtm panic` ends it
         #[arg(long, value_parser = crate::parse::percent, value_name = "PERCENT")]
         cpu: Option<f32>,
         /// How long it must keep that up
         #[arg(long, default_value_t = 60, value_name = "SECONDS")]
         secs: u64,
-        /// Only while the whole PC is at least this busy
+        /// Only while the whole Mac is at least this busy
         #[arg(long, value_parser = crate::parse::percent, value_name = "PERCENT")]
         when_pc_above: Option<f32>,
         /// Leave the processes it started alone
         #[arg(long)]
         no_tree: bool,
     },
-    /// Remove entry number N (see `wtm kill-list list`)
+    /// Remove entry number N (see `mtm kill-list list`)
     Remove { number: usize },
 }
 
@@ -74,7 +74,7 @@ pub fn kill_list(
             if config.kill.is_empty() {
                 writeln!(
                     out,
-                    "The kill list is empty. Add one with `wtm kill-list add <name> [--cmdline TEXT] [--cpu N]`."
+                    "The kill list is empty. Add one with `mtm kill-list add <name> [--cmdline TEXT] [--cpu N]`."
                 )?;
             }
             for (i, e) in config.kill.iter().enumerate() {
@@ -90,7 +90,7 @@ pub fn kill_list(
             if config.dry_run && config.kill.iter().any(|e| e.cpu_above.is_some()) {
                 writeln!(
                     out,
-                    "\nDry-run mode: automatic ends are only logged; `wtm panic` always works."
+                    "\nDry-run mode: automatic ends are only logged; `mtm panic` always works."
                 )?;
             }
         }
@@ -178,7 +178,7 @@ pub fn panic(
     if !yes {
         writeln!(
             out,
-            "\n{} processes. Run `wtm panic --yes` to end them now.",
+            "\n{} processes. Run `mtm panic --yes` to end them now.",
             targets.len()
         )?;
     }
@@ -291,7 +291,7 @@ mod tests {
             &mut out,
         )
         .unwrap_err();
-        assert_eq!(e.to_string(), "RustWTM service not reachable (no pipe)");
+        assert_eq!(e.to_string(), "RustMTM service not reachable (no pipe)");
     }
 
     fn proc(pid: u32, parent: u32, name: &str) -> ProcessInfo {
@@ -362,7 +362,7 @@ mod tests {
             "{text}"
         );
         assert!(
-            text.contains("2 processes. Run `wtm panic --yes`"),
+            text.contains("2 processes. Run `mtm panic --yes`"),
             "{text}"
         );
 

@@ -110,6 +110,11 @@ fn range(kind: SensorKind, min: f32, max: f32) -> String {
     crate::i18n::decimal(format!("{min:.digits$} – {max:.digits$} {}", kind.unit()))
 }
 
+/// Whether the connected service takes this window's cooling requests.
+fn may_cool(data: &Data) -> bool {
+    matches!(data.mode, Mode::Service { admin, .. } if admin || data.may_cool)
+}
+
 pub fn sensors(ui: &mut Ui, data: &Data, view: &mut SensorsView) -> Vec<UiCommand> {
     let report = &data.hardware;
     view.observe(report);
@@ -192,6 +197,9 @@ pub fn sensors(ui: &mut Ui, data: &Data, view: &mut SensorsView) -> Vec<UiComman
         {
             devices.entry(&sensor.device).or_default().push(sensor);
         }
+    }
+    if COOLING_FIRST && !report.channels.is_empty() {
+        cooling(ui, data, view, fresh, &mut commands);
     }
     if report.sensors.is_empty() {
         crate::theme::card(ui, crate::i18n::tr("Hardware discovery"), |ui| {
@@ -308,6 +316,24 @@ pub fn sensors(ui: &mut Ui, data: &Data, view: &mut SensorsView) -> Vec<UiComman
         });
         ui.add_space(0.0);
     }
+    if !COOLING_FIRST || report.channels.is_empty() {
+        cooling(ui, data, view, fresh, &mut commands);
+    }
+    commands
+}
+
+/// A Mac reports some sixty sensors, which would push the fans off the page.
+const COOLING_FIRST: bool = cfg!(target_os = "macos");
+
+/// The fans that can be set, and how.
+fn cooling(
+    ui: &mut Ui,
+    data: &Data,
+    view: &mut SensorsView,
+    fresh: bool,
+    commands: &mut Vec<UiCommand>,
+) {
+    let report = &data.hardware;
     ui.add_space(0.0);
     crate::theme::section(ui, crate::i18n::tr("Cooling"));
     ui.weak(crate::i18n::tr("Profiles run in the service. Applying one needs a current temperature, an elevated window and enforcing mode. Startup keeps hardware automatic control."));
@@ -316,7 +342,7 @@ pub fn sensors(ui: &mut Ui, data: &Data, view: &mut SensorsView) -> Vec<UiComman
             "No controllable fan channels were reported.",
         ));
     }
-    let admin = matches!(data.mode, Mode::Service { admin: true, .. });
+    let admin = may_cool(data);
     let enforcing = data.status.as_ref().is_some_and(|s| !s.dry_run);
     for channel in &report.channels {
         crate::theme::card(
@@ -327,7 +353,7 @@ pub fn sensors(ui: &mut Ui, data: &Data, view: &mut SensorsView) -> Vec<UiComman
                     ui.label(state);
                 } else {
                     ui.weak(crate::i18n::tr(
-                        "Hardware automatic / no RustWTM profile applied",
+                        "Hardware automatic / no RustMTM profile applied",
                     ));
                 }
                 if !channel.writable {
@@ -517,7 +543,7 @@ pub fn sensors(ui: &mut Ui, data: &Data, view: &mut SensorsView) -> Vec<UiComman
                     }
                 }
                 if !admin {
-                    ui.weak(crate::i18n::tr("Connect to the matching service from an elevated RustWTM window to apply controls."));
+                    ui.weak(crate::i18n::tr("Connect to the matching service from an elevated RustMTM window to apply controls."));
                 } else if !enforcing {
                     ui.weak(crate::i18n::tr(
                         "The service is monitoring only. Fan writes are disabled.",
@@ -529,15 +555,18 @@ pub fn sensors(ui: &mut Ui, data: &Data, view: &mut SensorsView) -> Vec<UiComman
         );
         ui.add_space(0.0);
     }
-    commands.extend(crate::power_controls::power_controls(
-        ui,
-        data,
-        &mut view.power,
-    ));
+    // macOS has no power plans.
+    if cfg!(windows) {
+        commands.extend(crate::power_controls::power_controls(
+            ui,
+            data,
+            &mut view.power,
+        ));
+    }
     if let Some((channel, profile)) = view.confirm.clone() {
         // Checked again while the dialog is open: the service may have gone
         // to monitoring only, or the temperature may have gone stale.
-        let admin = matches!(data.mode, Mode::Service { admin: true, .. });
+        let admin = may_cool(data);
         let enforcing = data.status.as_ref().is_some_and(|s| !s.dry_run);
         let still_possible = report
             .channels
@@ -567,7 +596,6 @@ pub fn sensors(ui: &mut Ui, data: &Data, view: &mut SensorsView) -> Vec<UiComman
             view.confirm = None;
         }
     }
-    commands
 }
 
 #[cfg(test)]

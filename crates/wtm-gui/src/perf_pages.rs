@@ -104,9 +104,7 @@ pub fn details(ui: &mut Ui, id: &str, title: &str, readings: &Rows, facts: &Rows
     ui.add_space(2.0);
     if ui
         .small_button(crate::i18n::tr("Copy details"))
-        .on_hover_text(crate::i18n::tr(
-            "Copy these readings and facts as text, as Task Manager's Copy does.",
-        ))
+        .on_hover_text(crate::i18n::tr("Copy these readings and facts as text."))
         .clicked()
     {
         let mut text = vec![title.to_owned()];
@@ -344,7 +342,7 @@ fn core_speeds(ui: &mut Ui, cores: &[f64]) {
 }
 
 /// The battery: its charge over time and what Windows reports now. A
-/// RustWTM addition; capacity and wear are on the Devices page.
+/// RustMTM addition; capacity and wear are on the Devices page.
 pub fn battery(ui: &mut Ui, data: &Data, view: &mut crate::charts::State) {
     let Some(b) = data.perf_facts.battery else {
         return;
@@ -416,7 +414,7 @@ pub fn top_processes(ui: &mut Ui, data: &Data, network: bool) {
     }));
     if network && !snap.net_traced {
         ui.weak(crate::i18n::tr(
-            "Per-process network needs the RustWTM service or administrator rights",
+            "Per-process network needs the RustMTM service or administrator rights",
         ));
         return;
     }

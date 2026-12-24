@@ -1,4 +1,4 @@
-//! A small window with live readings that stays on the desktop while RustWTM
+//! A small window with live readings that stays on the desktop while RustMTM
 //! itself is closed to the tray.
 //!
 //! It is a deferred viewport: it repaints on its own once a second, also
@@ -101,8 +101,8 @@ impl View {
                 .then_some(Pos2::new(x, y))
         });
         let mut builder = egui::ViewportBuilder::default()
-            // Not "RustWTM": a second start looks the main window up by title.
-            .with_title("RustWTM desktop monitor")
+            // Not "RustMTM": a second start looks the main window up by title.
+            .with_title("RustMTM desktop monitor")
             .with_inner_size(size)
             .with_decorations(false)
             .with_resizable(false)
@@ -162,7 +162,7 @@ impl View {
             icon::MONITOR,
             crate::i18n::tr("Show the desktop monitor"),
             crate::i18n::tr(
-                "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.",
+                "A small window with live readings that stays open while RustMTM is in the tray. Drag it anywhere; double-click it to open RustMTM.",
             ),
             &mut prefs.enabled,
         );
@@ -435,6 +435,8 @@ mod tests {
         assert_eq!(prefs.size(), Vec2::new(202.0, 46.0));
     }
 
+    // macOS allows windows on the main thread only, which tests do not have.
+    #[cfg(windows)]
     /// The part a headless test cannot show: the native window stays and
     /// keeps repainting while the main one is hidden. Opens two windows for
     /// a few seconds; saves nothing.
@@ -485,7 +487,7 @@ mod tests {
             })),
             ..Default::default()
         };
-        options.persistence_path = Some(std::env::temp_dir().join("rustwtm-monitor-test.ron"));
+        options.persistence_path = Some(std::env::temp_dir().join("rustmtm-monitor-test.ron"));
         let counted = passes.clone();
         let found = Arc::new(Mutex::new(Vec::new()));
         let seen = found.clone();
@@ -502,12 +504,12 @@ mod tests {
                 lock(&seen).push(
                     windows
                         .iter()
-                        .any(|w| w.visible && w.title == "RustWTM desktop monitor"),
+                        .any(|w| w.visible && w.title == "RustMTM desktop monitor"),
                 );
             }
         });
         eframe::run_native(
-            "RustWTM monitor test",
+            "RustMTM monitor test",
             options,
             Box::new(move |cc| {
                 crate::theme::install_fonts(&cc.egui_ctx);

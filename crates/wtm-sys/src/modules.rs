@@ -157,7 +157,7 @@ pub enum FileTrust {
     Unsigned,
     /// Its contents are not the ones that were signed.
     Altered,
-    /// Signed, but this PC does not trust who signed it: a self-made or
+    /// Signed, but this Mac does not trust who signed it: a self-made or
     /// distrusted certificate, or an authority it does not know.
     Untrusted,
     /// Cannot be told: the file cannot be read, or its certificates cannot
@@ -596,7 +596,7 @@ mod tests {
     #[test]
     fn only_certain_verdicts_are_called_unsigned_or_altered() {
         let bad = Verdict::Failed(TRUST_E_BAD_DIGEST);
-        // CERT_E_CHAINING: an intermediate certificate is not on this PC.
+        // CERT_E_CHAINING: an intermediate certificate is not on this Mac.
         let chain = Verdict::Failed(HRESULT(0x800B_010A_u32 as i32));
         let none = Verdict::NoSignature;
         let good = Verdict::Trusted(None);

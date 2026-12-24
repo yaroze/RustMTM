@@ -4,12 +4,19 @@ use eframe::egui::{self, RichText, Ui};
 
 pub const REPO: &str = wtm_core::project::PUBLIC_REPOSITORY;
 
-const HIGHLIGHTS: [(&str, &str); 6] = [
+const HIGHLIGHTS: [(&str, &str); if crate::WINDOWS { 6 } else { 4 }] = [
+    #[cfg(not(any(windows, test)))]
+    (
+        "Sensors & cooling",
+        "Temperatures, fan speeds and thermal control",
+    ),
+    #[cfg(any(windows, test))]
     (
         "Never stuck at 100% CPU",
         "A background governor eases off the heaviest apps step by step — priority, \
          efficiency mode, then hard caps — and gives everything back once the machine recovers.",
     ),
+    #[cfg(any(windows, test))]
     (
         "Budgets per app",
         "Two cores for node.exe, 8 GB for every browser window: limits follow an app and \
@@ -24,14 +31,14 @@ const HIGHLIGHTS: [(&str, &str); 6] = [
         "Per-minute usage is kept for weeks; chronic hogs and memory leaks are found and \
          handled automatically.",
     ),
+    #[cfg(any(windows, test))]
     (
         "Stops what must not run",
         "Blocked programs never start; rules end, suspend or cap anything you describe.",
     ),
     (
         "Safe by design",
-        "Dry-run first, core Windows processes are untouchable, and every change is rolled \
-         back when the service stops.",
+        "Dry-run first, core macOS processes are untouchable, and every change is rolled back when the service stops.",
     ),
 ];
 
@@ -76,7 +83,7 @@ pub fn about(
                     .data(|d| d.get_temp::<egui::TextureHandle>(id))
                     .unwrap_or_else(|| {
                         let texture = ui.ctx().load_texture(
-                            "rustwtm-logo",
+                            "rustmtm-logo",
                             egui::ColorImage::from_rgba_unmultiplied(
                                 [128, 128],
                                 &crate::logo::rgba(128),
@@ -93,14 +100,14 @@ pub fn about(
                 };
                 ui.add(egui::Image::new(&logo).fit_to_exact_size(egui::vec2(size, size)));
                 ui.label(
-                    RichText::new("RustWTM")
+                    RichText::new("RustMTM")
                         .size(34.0)
                         .strong()
                         .color(crate::theme::accent_text(ui)),
                 );
                 ui.label(
                     RichText::new(crate::i18n::tr(
-                        "The Windows task manager that keeps your PC responsive",
+                        "The macOS task manager that keeps your Mac responsive",
                     ))
                     .size(18.0),
                 );
@@ -118,7 +125,8 @@ pub fn about(
                         crate::context_actions::copy(ui, crate::i18n::tr("Version"), || {
                             env!("CARGO_PKG_VERSION").into()
                         });
-                        if !matches!(update, UpdateState::Checking | UpdateState::Installing(_))
+                        if crate::WINDOWS
+ && !matches!(update, UpdateState::Checking | UpdateState::Installing(_))
                             && crate::context_actions::action(
                                 ui,
                                 crate::i18n::tr("Check for updates"),
@@ -128,6 +136,14 @@ pub fn about(
                         }
                     },
                 );
+                ui.label(crate::i18n::format(
+                    "A macOS port of RustWTM by {0} and its contributors. An independent project, not made or endorsed by them.",
+                    &[wtm_core::project::ORIGINAL_AUTHORS.to_owned()],
+                ));
+                ui.hyperlink_to("github.com/RustWTM/RustWTM", REPO);
+                if !crate::WINDOWS {
+                    return;
+                }
                 ui.vertical_centered(|ui| {
                     let status = match update {
                         UpdateState::Unknown => String::new(),
@@ -241,6 +257,7 @@ pub fn about(
         crate::theme::divider(ui);
 
         ui.horizontal_wrapped(|ui| {
+            if crate::WINDOWS {
             ui.hyperlink_to(crate::i18n::tr("Releases"), format!("{REPO}/releases"));
             ui.label("·");
             ui.hyperlink_to(
@@ -248,10 +265,11 @@ pub fn about(
                 format!("{REPO}/issues"),
             );
             ui.label("·");
+            }
             if ui
                 .link(crate::i18n::tr("Copy diagnostic information"))
                 .on_hover_text(crate::i18n::tr(
-                    "Version, Windows build, rights and display settings for a problem report. No process names, command lines, account names, paths or addresses.",
+                    "Version, macOS build, rights and display settings for a problem report. No process names, command lines, account names, paths or addresses.",
                 ))
                 .clicked()
             {
@@ -267,6 +285,7 @@ pub fn about(
             {
                 bundle = true;
             }
+            if crate::WINDOWS {
             ui.label("·");
             ui.hyperlink_to(
                 crate::i18n::tr("Configuration reference"),
@@ -277,9 +296,13 @@ pub fn about(
                 crate::i18n::tr("License (MIT)"),
                 format!("{REPO}/blob/main/LICENSE"),
             );
+            }
         });
         ui.add_space(0.0);
         ui.weak(crate::i18n::tr("MIT-licensed open source software."));
+        for notice in wtm_core::project::COPYRIGHT {
+            ui.weak(notice);
+        }
         if let Some(f) = frames {
             ui.add_space(0.0);
             ui.weak(frame_timing(f));
@@ -335,7 +358,12 @@ mod tests {
         assert!(h.query_by_label("rustwtm.com").is_some());
         assert!(h.query_by_label("github.com/rustwtm/rustwtm").is_some());
         assert!(h.query_by_label("oxog.net").is_some());
-        assert!(h.query_by_label_contains("Ersin").is_none());
+        assert!(h.query_by_label_contains("RustWTM by Ersin KOÇ").is_some());
+        assert!(h.query_by_label("github.com/RustWTM/RustWTM").is_some());
+        for notice in wtm_core::project::COPYRIGHT {
+            assert!(h.query_by_label(notice).is_some());
+            assert!(include_str!("../../../LICENSE").contains(&format!("{notice}\n")));
+        }
         assert!(
             h.query_all_by_label_contains(env!("CARGO_PKG_VERSION"))
                 .next()

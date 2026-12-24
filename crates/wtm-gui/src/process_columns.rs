@@ -11,13 +11,19 @@ pub fn default_order() -> Vec<Col> {
 /// Keep known IDs once, anchor Name, then append any newly introduced columns.
 pub fn normalize_order(order: &mut Vec<Col>) {
     let mut seen = HashSet::from([Col::Name]);
-    order.retain(|c| *c != Col::Unknown && seen.insert(*c));
+    order.retain(|c| COLUMNS.iter().any(|known| known.0 == *c) && seen.insert(*c));
     order.insert(0, Col::Name);
     for (col, ..) in COLUMNS {
         if seen.insert(col) {
             order.push(col);
         }
     }
+}
+
+/// Drops the columns that are not in `known`, such as ones another version
+/// or the Windows program saved.
+pub fn keep_known(visible: &mut HashSet<Col>, known: &[Col]) {
+    visible.retain(|c| known.contains(c));
 }
 
 #[derive(Clone)]
@@ -116,10 +122,9 @@ impl Profile {
         };
         let mut order = cols.to_vec();
         normalize_order(&mut order);
-        Selection {
-            visible: cols.iter().copied().collect(),
-            order,
-        }
+        let mut visible = cols.iter().copied().collect();
+        keep_known(&mut visible, &order);
+        Selection { visible, order }
     }
 
     pub fn sort(self) -> Col {
@@ -144,7 +149,7 @@ impl Editor {
             visible: visible.clone(),
             order: order.to_vec(),
         };
-        draft.visible.remove(&Col::Unknown);
+        keep_known(&mut draft.visible, &default_order());
         draft.visible.insert(Col::Name);
         normalize_order(&mut draft.order);
         Self {
@@ -332,4 +337,17 @@ pub fn show_editor(ctx: &egui::Context, editor: &mut Option<Editor>) -> Option<S
         *editor = None;
     }
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn columns_this_program_lacks_are_dropped() {
+        let known = [Col::Name, Col::Cpu];
+        let mut visible = HashSet::from([Col::Name, Col::Cpu, Col::PagedPool, Col::Unknown]);
+        keep_known(&mut visible, &known);
+        assert_eq!(visible, HashSet::from(known));
+    }
 }

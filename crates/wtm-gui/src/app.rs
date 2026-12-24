@@ -45,7 +45,9 @@ enum Tab {
 }
 
 /// Navigation follows the task: observe, protect, inspect the system, configure.
-const NAV: [(Tab, crate::navigation::Icon, &str); 23] = {
+/// Left out on macOS: it has no CPU or memory caps, lets no program choose
+/// its cores, and the Toolkit cleans and repairs Windows.
+const NAV: [(Tab, crate::navigation::Icon, &str); if cfg!(windows) { 23 } else { 20 }] = {
     use crate::navigation::Icon as I;
     [
         (Tab::Overview, I::Overview, "Overview"),
@@ -57,7 +59,9 @@ const NAV: [(Tab, crate::navigation::Icon, &str); 23] = {
         (Tab::History, I::History, "App history"),
         (Tab::Containers, I::Containers, "Containers"),
         (Tab::Governor, I::Shield, "Governor"),
+        #[cfg(windows)]
         (Tab::Limits, I::Limits, "Limits"),
+        #[cfg(windows)]
         (Tab::Cores, I::Cpu, "Cores"),
         (Tab::AppPower, I::Power, "App power"),
         (Tab::KillList, I::Stop, "Kill list"),
@@ -68,10 +72,17 @@ const NAV: [(Tab, crate::navigation::Icon, &str); 23] = {
         (Tab::Users, I::Users, "Users"),
         (Tab::Network, I::Network, "Network"),
         (Tab::Ports, I::Ports, "Ports"),
+        #[cfg(windows)]
         (Tab::Toolkit, I::Toolkit, "Toolkit"),
         (Tab::Settings, I::Settings, "Settings"),
         (Tab::About, I::About, "About"),
     ]
+};
+/// Where the system adds and removes accounts.
+const ACCOUNT_SETTINGS: &str = if cfg!(windows) {
+    "ms-settings:otherusers"
+} else {
+    "x-apple.systempreferences:com.apple.Users-Groups-Settings.extension"
 };
 const NAV_AUTO_COLLAPSE: f32 = 1000.0;
 /// Width of a status bar message's start that is kept beside the facts;
@@ -114,7 +125,7 @@ fn quick_navigation(ctx: &egui::Context, state: &mut UiState) {
             ui.horizontal(|ui| {
                 ui.heading(crate::i18n::tr("Quick navigation"));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.weak("Ctrl+K");
+                    ui.weak(crate::theme::QUICK_KEY);
                 });
             });
             let down = ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::ArrowDown));
@@ -142,7 +153,8 @@ fn quick_navigation(ctx: &egui::Context, state: &mut UiState) {
                 .filter(|(tab, _, key)| {
                     let text = format!("{} {} {}", tab.label(), tab.subtitle(), key).to_lowercase();
                     terms.iter().all(|term| text.contains(term))
-                        || *tab == Tab::Toolkit
+                        || crate::WINDOWS
+                            && *tab == Tab::Toolkit
                             && crate::toolkit_view::View::subtab_matching(&terms).is_some()
                 })
                 .collect();
@@ -226,7 +238,8 @@ fn quick_navigation(ctx: &egui::Context, state: &mut UiState) {
         // "ram" opens the RAM Cleaner, not the Toolkit's last subtab.
         let query = state.quick_navigation.query.to_lowercase();
         let terms: Vec<_> = query.split_whitespace().collect();
-        if tab == Tab::Toolkit
+        if crate::WINDOWS
+            && tab == Tab::Toolkit
             && !terms.is_empty()
             && let Some(subtab) = crate::toolkit_view::View::subtab_matching(&terms)
         {
@@ -306,7 +319,7 @@ fn nav_width(ctx: &egui::Context) -> f32 {
 
 impl Tab {
     fn label(self) -> &'static str {
-        crate::i18n::tr(NAV.iter().find(|n| n.0 == self).map_or("RustWTM", |n| n.2))
+        crate::i18n::tr(NAV.iter().find(|n| n.0 == self).map_or("RustMTM", |n| n.2))
     }
 
     fn subtitle(self) -> &'static str {
@@ -324,24 +337,23 @@ impl Tab {
             Self::Disks => crate::i18n::tr("Free space, disk activity and what takes up the space"),
             Self::Sensors => crate::i18n::tr("Temperatures, fan speeds and thermal control"),
             Self::History => crate::i18n::tr("Understand resource usage over time"),
-            Self::Governor => crate::i18n::tr("How automatic protection keeps your PC responsive"),
+            Self::Governor => crate::i18n::tr("How automatic protection keeps your Mac responsive"),
             Self::Limits => crate::i18n::tr("Give each app a predictable resource budget"),
             Self::Cores => crate::i18n::tr("Choose which cores apps run on"),
-            Self::AppPower => {
-                crate::i18n::tr("Switch the power plan and stay awake while an app runs")
-            }
+            Self::AppPower => crate::i18n::tr("Keep the computer awake while an app runs"),
             Self::KillList => crate::i18n::tr("Choose which background tasks may be ended"),
             Self::Events => crate::i18n::tr("A record of decisions and actions"),
             Self::Startup => crate::i18n::tr("Choose what starts when you sign in"),
-            Self::Services => crate::i18n::tr("Inspect and manage Windows services"),
+            Self::Services => crate::i18n::tr("Inspect and manage macOS services"),
             Self::Users => crate::i18n::tr("Sessions and the people using this machine"),
             Self::Network => crate::i18n::tr("Connections and the processes behind them"),
             Self::Ports => crate::i18n::tr("Find listeners, developer tools and available ports"),
+            Self::Toolkit if !crate::WINDOWS => "",
             Self::Toolkit => crate::i18n::tr(
                 "Scan risks, clean caches, apply reversible tweaks and repair Windows",
             ),
-            Self::Settings => crate::i18n::tr("Make RustWTM work the way you do"),
-            Self::About => crate::i18n::tr("Built for a responsive Windows PC"),
+            Self::Settings => crate::i18n::tr("Make RustMTM work the way you do"),
+            Self::About => crate::i18n::tr("Built for a responsive Mac"),
         }
     }
 }
@@ -386,7 +398,7 @@ fn nav(ui: &mut Ui, state: &mut UiState, collapsed: bool) {
                 ui.add(egui::Image::new(&logo).fit_to_exact_size(egui::vec2(28.0, 28.0)));
                 if !collapsed {
                     ui.vertical(|ui| {
-                        ui.label(RichText::new("RustWTM").size(18.0).strong());
+                        ui.label(RichText::new("RustMTM").size(18.0).strong());
                         ui.label(
                             RichText::new(crate::i18n::tr("SYSTEM MONITOR"))
                                 .size(9.0)
@@ -407,7 +419,7 @@ fn nav(ui: &mut Ui, state: &mut UiState, collapsed: bool) {
         false,
         collapsed,
     )
-    .on_hover_text("Ctrl+K")
+    .on_hover_text(crate::theme::QUICK_KEY)
     .clicked()
     {
         state.quick_navigation.show();
@@ -421,7 +433,7 @@ fn nav(ui: &mut Ui, state: &mut UiState, collapsed: bool) {
             Tab::Overview => Some(crate::i18n::tr("MONITOR")),
             Tab::Governor => Some(crate::i18n::tr("PROTECT")),
             Tab::InstalledApps => Some(crate::i18n::tr("SYSTEM")),
-            Tab::About => Some("RUSTWTM"),
+            Tab::About => Some("RUSTMTM"),
             _ => None,
         };
         if let Some(group) = group {
@@ -477,6 +489,7 @@ struct UiState {
     onboarding: crate::onboarding::View,
     desktop_monitor: crate::desktop_monitor::View,
     numeric_tray: crate::numeric_tray::Preferences,
+    dock_icon: crate::dock_icon::Choice,
     experience: crate::experience::View,
     rules: crate::rules::View,
     governor_rules: bool,
@@ -632,7 +645,11 @@ impl App {
         backend
             .notifications
             .store(state.notifications, std::sync::atomic::Ordering::Relaxed);
-        let tray = if state.tray_icon {
+        state.dock_icon.store(&backend.dock_icon);
+        #[cfg(all(target_os = "macos", not(test)))]
+        crate::dock_icon::add_menu(&cc.egui_ctx, &backend.dock_icon);
+        // macOS wants its menus made on the main thread; tests have others.
+        let tray = if state.tray_icon && !cfg!(all(test, not(windows))) {
             Tray::new(
                 &cc.egui_ctx,
                 backend.notifications.clone(),
@@ -649,11 +666,11 @@ impl App {
             ));
         }
         state.onboarding.schedule(env!("CARGO_PKG_VERSION"));
-        // What became of an update the last RustWTM handed to the installer.
+        // What became of an update the last RustMTM handed to the installer.
         // Tests never read (or remove) the user's.
         if !cfg!(test)
             && let Some((version, outcome)) =
-                wtm_core::update::take_outcome(&std::env::temp_dir().join("RustWTM-update"))
+                wtm_core::update::take_outcome(&std::env::temp_dir().join("RustMTM-update"))
         {
             crate::backend::tell_update(&mut backend.data(), version, outcome);
         }
@@ -687,6 +704,7 @@ const PREFS_KEY: &str = "prefs";
 struct Prefs {
     onboarding_version: Option<String>,
     numeric_tray: crate::numeric_tray::Preferences,
+    dock_icon: crate::dock_icon::Choice,
     desktop_monitor: crate::desktop_monitor::Preferences,
     experience: crate::experience::Preferences,
     resource_strip: bool,
@@ -799,6 +817,7 @@ impl UiState {
         Prefs {
             onboarding_version: self.onboarding.seen_version.clone(),
             numeric_tray: self.numeric_tray.clone(),
+            dock_icon: self.dock_icon,
             desktop_monitor: self.desktop_monitor.prefs(),
             experience: self.experience.prefs,
             resource_strip: self.resource_strip,
@@ -861,6 +880,7 @@ impl UiState {
         self.notifications = prefs.notifications;
         self.onboarding.seen_version = prefs.onboarding_version;
         self.numeric_tray = prefs.numeric_tray;
+        self.dock_icon = prefs.dock_icon;
         self.desktop_monitor.set_prefs(prefs.desktop_monitor);
         self.experience.prefs = prefs.experience;
         self.resource_strip = prefs.resource_strip;
@@ -915,6 +935,7 @@ impl Default for UiState {
         Self {
             onboarding: crate::onboarding::View::default(),
             numeric_tray: crate::numeric_tray::Preferences::default(),
+            dock_icon: Default::default(),
             desktop_monitor: Default::default(),
             experience: crate::experience::View::default(),
             file_locks: crate::file_locks::View::default(),
@@ -1041,9 +1062,9 @@ impl eframe::App for App {
             self.state.background_start = false;
             ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
         }
-        // The close button keeps RustWTM watching from the tray. A minimized
+        // The close button keeps RustMTM watching from the tray. A minimized
         // window gets its close request in a pass that draws nothing, so the
-        // request is handled here: in App::ui RustWTM quit instead.
+        // request is handled here: in App::ui RustMTM quit instead.
         if ctx.input(|i| i.viewport().close_requested())
             && close_hides(
                 self.state.tray_on_close,
@@ -1106,12 +1127,12 @@ impl eframe::App for App {
         );
         if let (Some(cpu), Some(memory)) = (readings[0].value, readings[1].value) {
             tray.set_tooltip(crate::i18n::format(
-                "RustWTM - CPU {0}%, memory {1}%",
+                "RustMTM - CPU {0}%, memory {1}%",
                 &[cpu.to_string(), memory.to_string()],
             ));
             tray.set_load(f32::from(cpu));
         } else {
-            tray.set_tooltip(format!("RustWTM · {}", crate::i18n::tr("Unavailable")));
+            tray.set_tooltip(format!("RustMTM · {}", crate::i18n::tr("Unavailable")));
             tray.clear_load();
         }
         tray.set_numbers(ctx, &self.state.numeric_tray, readings);
@@ -1128,12 +1149,21 @@ impl eframe::App for App {
             self.backend.send(UiCommand::Load(Panel::Sensors));
         }
     }
+    fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+        #[cfg(all(target_os = "macos", not(test)))]
+        {
+            wtm_sys::dock::show(None);
+            wtm_core::window::end_within(crate::END_WAIT);
+        }
+    }
+
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
         // Toggled from the tray menu, which writes the backend's flag.
         self.state.notifications = self
             .backend
             .notifications
             .load(std::sync::atomic::Ordering::Relaxed);
+        self.state.dock_icon = crate::dock_icon::Choice::load(&self.backend.dock_icon);
         eframe::set_value(storage, PREFS_KEY, &self.state.prefs());
         self.state.onboarding.save_pending = false;
     }
@@ -1198,7 +1228,9 @@ impl eframe::App for App {
         data.mark_programs = state.processes.marks;
         // Freeing memory may start from the status bar on any page, or from
         // the tray while the window is hidden.
-        if let Some(result) = state.toolkit.poll_memory() {
+        if crate::WINDOWS
+            && let Some(result) = state.toolkit.poll_memory()
+        {
             let message = match result {
                 Ok((freed, apps)) => (
                     EventLevel::Info,
@@ -1221,7 +1253,8 @@ impl eframe::App for App {
             }
             data.message = Some(message);
         }
-        if crate::tray::take_free_memory_request(&ctx)
+        if crate::WINDOWS
+            && crate::tray::take_free_memory_request(&ctx)
             && !state.toolkit.freeing_memory()
             && let Some(snap) = &data.snapshot
         {
@@ -1254,7 +1287,8 @@ impl eframe::App for App {
             state.file_locks.dropped(&path, &ctx);
         }
 
-        if state.check_updates
+        if crate::WINDOWS
+            && state.check_updates
             && state
                 .last_update_check
                 .is_none_or(|t| t.elapsed() >= UPDATE_CHECK_EVERY)
@@ -1264,7 +1298,9 @@ impl eframe::App for App {
         }
         // Before the pages: a text field that Esc just left keeps it.
         shortcuts(&ctx, state);
-        update_bar(ui, &data, state, &mut service_cmds);
+        if crate::WINDOWS {
+            update_bar(ui, &data, state, &mut service_cmds);
+        }
 
         let window_width = ui.ctx().content_rect().width();
         let inspector = state.tab == Tab::Processes
@@ -1370,6 +1406,8 @@ impl eframe::App for App {
                         // what it freed.
                         let freeing = state.toolkit.freeing_memory();
                         let label = crate::i18n::tr("Free memory now");
+                        // macOS lets no program trim another's memory.
+                        if cfg!(windows) {
                         let free = if narrow {
                             crate::theme::icon_button(
                                 ui,
@@ -1398,6 +1436,7 @@ impl eframe::App for App {
                                 ui.close();
                             }
                         });
+                        }
                         if freeing {
                             ui.spinner();
                         }
@@ -1417,7 +1456,7 @@ impl eframe::App for App {
                                         .color(crate::theme::text_color(ui, bad())),
                                 )
                                 .on_hover_text(crate::i18n::tr(
-                                    "End everything on the kill list (Ctrl+Shift+K)",
+                                    "End everything on the kill list (Cmd+Shift+K)",
                                 ))
                                 .clicked()
                         {
@@ -1743,6 +1782,10 @@ impl eframe::App for App {
                                 0,
                                 crate::i18n::tr("Desktop apps"),
                             );
+                            if !crate::WINDOWS {
+                                state.applications_page = 0;
+                                return;
+                            }
                             crate::theme::choice(
                                 ui,
                                 &mut state.applications_page,
@@ -1756,12 +1799,12 @@ impl eframe::App for App {
                                 crate::i18n::tr("Package updates"),
                             );
                         });
-                        let settings = if state.applications_page == 0 {
+                        let settings = if !crate::WINDOWS || state.applications_page == 0 {
                             state.installed_apps.show(ui)
                         } else {
                             state.packages.show(ui, state.applications_page == 1)
                         };
-                        if settings {
+                        if crate::WINDOWS && settings {
                             service_cmds.push(UiCommand::Run {
                                 line: "ms-settings:appsfeatures".into(),
                                 elevated: false,
@@ -1910,7 +1953,9 @@ impl eframe::App for App {
                             if views::app_history(ui, &data, &mut state.history) {
                                 state.history_dirty = true;
                             }
-                            if let Some((app, cores)) = state.history.limit_request.take() {
+                            if crate::WINDOWS
+                                && let Some((app, cores)) = state.history.limit_request.take()
+                            {
                                 state.limits.prefill_cores(&app, cores);
                                 state.tab = Tab::Limits;
                             }
@@ -1929,7 +1974,9 @@ impl eframe::App for App {
                     Tab::Users => {
                         if let Some((id, user, op)) = views::users(ui, &data) {
                             if op == crate::backend::SessionOp::Message {
-                                let me = std::env::var("USERNAME").unwrap_or_default();
+                                let me =
+                                    std::env::var(if cfg!(windows) { "USERNAME" } else { "USER" })
+                                        .unwrap_or_default();
                                 let title = crate::i18n::format("Message from {0}", &[me]);
                                 state.compose_message = Some((id, user, title, String::new()));
                             } else {
@@ -1943,7 +1990,7 @@ impl eframe::App for App {
                         service_cmds.extend(cmds);
                         intents.extend(more);
                     }
-                    Tab::Toolkit => {
+                    Tab::Toolkit if crate::WINDOWS => {
                         let procs = data
                             .snapshot
                             .as_ref()
@@ -1981,13 +2028,17 @@ impl eframe::App for App {
                             crate::about::Asked::Nothing => {}
                         }
                     }
-                    Tab::Limits => {
+                    Tab::Limits if crate::WINDOWS => {
                         service_cmds.extend(crate::limits_tab::limits_tab(
                             ui,
                             &data,
                             &mut state.limits,
                         ));
                     }
+                    Tab::Toolkit | Tab::Limits | Tab::Cores if !crate::WINDOWS => {
+                        state.tab = Tab::Overview;
+                    }
+                    Tab::Toolkit | Tab::Limits => {}
                     Tab::Cores => {
                         service_cmds.extend(crate::cores_view::cores_tab(
                             ui,
@@ -2057,6 +2108,13 @@ impl eframe::App for App {
                             }
                             notifications
                                 .store(state.notifications, std::sync::atomic::Ordering::Relaxed);
+                            if cfg!(any(target_os = "macos", test)) {
+                                // The Dock's menu also changes it.
+                                let shared = &backend.dock_icon;
+                                state.dock_icon = crate::dock_icon::Choice::load(shared);
+                                crate::dock_icon::settings(ui, &mut state.dock_icon);
+                                state.dock_icon.store(shared);
+                            }
                             state.desktop_monitor.settings(ui);
                             // Number icons live beside the tray icon.
                             if ui
@@ -2226,7 +2284,7 @@ impl eframe::App for App {
                     )
                 } else if command == Command::Priority(wtm_core::control::PriorityClass::Realtime) {
                     crate::i18n::format(
-                        "{0} \"{1}\" (PID {2})? A realtime process runs before Windows itself, so a busy one can make the mouse, keyboard and disk stop responding. Windows gives High instead unless RustWTM runs as administrator or through its service.",
+                        "{0} \"{1}\" (PID {2})? A realtime process runs before macOS itself, so a busy one can make the mouse, keyboard and disk stop responding. macOS gives High instead unless RustMTM runs as administrator or through its service.",
                         &values,
                     )
                 } else {
@@ -2358,7 +2416,7 @@ impl eframe::App for App {
             }
         }
 
-        if state.confirm_explorer {
+        if crate::WINDOWS && state.confirm_explorer {
             let modal = egui::Modal::new(egui::Id::unique("confirm_explorer"))
         .frame(crate::theme::dialog_frame(&ctx))
         .show(&ctx, |ui| {
@@ -2425,7 +2483,11 @@ impl eframe::App for App {
                     ui.add_space(0.0);
                     let edit = ui.add(
                         egui::TextEdit::singleline(line)
-                            .hint_text(r"notepad, cmd, C:\Tools\app.exe --flag, https://…")
+                            .hint_text(if cfg!(windows) {
+                                r"notepad, cmd, C:\Tools\app.exe --flag, https://…"
+                            } else {
+                                "TextEdit, ~/Documents, https://…"
+                            })
                             .desired_width(380.0),
                     );
                     // Ready to type as soon as the dialog opens.
@@ -2615,7 +2677,8 @@ impl eframe::App for App {
             Tab::Network | Tab::Ports => Some((Panel::Network, Duration::from_secs(2))),
             // Only the drives overview shows it; asking for it during an
             // analysis or on File owners kept the window's disk trace running.
-            Tab::Disks => (!state.disks_locks && !state.disks.analysis_open())
+            // macOS has no such trace.
+            Tab::Disks => (crate::WINDOWS && !state.disks_locks && !state.disks.analysis_open())
                 .then_some((Panel::DiskActivity, Duration::from_secs(2))),
             Tab::Services => Some((Panel::Services, Duration::from_secs(5))),
             Tab::History => None,
@@ -2688,9 +2751,14 @@ impl eframe::App for App {
                     state.confirm_many = Some((targets, command));
                 }
                 Intent::ManageAccounts => backend.send(UiCommand::Run {
-                    line: "ms-settings:otherusers".into(),
+                    line: ACCOUNT_SETTINGS.into(),
                     elevated: false,
                 }),
+                Intent::RestartExplorer
+                | Intent::DefenderScan(_)
+                | Intent::ShowToolkit(_)
+                | Intent::LimitApp(_)
+                    if !crate::WINDOWS => {}
                 Intent::RestartExplorer => state.confirm_explorer = true,
                 Intent::SignOut(session, user) => {
                     state.confirm_session =
@@ -2840,7 +2908,7 @@ impl App {
     }
 }
 
-/// How often RustWTM asks GitHub for a newer release.
+/// How often RustMTM asks GitHub for a newer release.
 const UPDATE_CHECK_EVERY: Duration = Duration::from_secs(12 * 3600);
 
 /// A bar above everything when a newer release is out (or being installed).
@@ -2885,11 +2953,11 @@ fn update_bar(ui: &mut Ui, data: &Data, state: &mut UiState, commands: &mut Vec<
         ui.horizontal(|ui| {
             if matches!(data.update, UpdateState::Installing(_)) {
                 ui.spinner();
-                ui.label({ let __wtm_i18n_0 = &(release.version_text()); crate::i18n::format("Downloading and verifying RustWTM {0}; the installer starts next and RustWTM restarts by itself.", std::slice::from_ref(__wtm_i18n_0)) });
+                ui.label({ let __wtm_i18n_0 = &(release.version_text()); crate::i18n::format("Downloading and verifying RustMTM {0}; the installer starts next and RustMTM restarts by itself.", std::slice::from_ref(__wtm_i18n_0)) });
                 return;
             }
             ui.label(
-                RichText::new({ let __wtm_i18n_0 = &(release.version_text()); let __wtm_i18n_1 = &(env!("CARGO_PKG_VERSION")); crate::i18n::format("⬆ RustWTM {0} is available (you have {1}).", &[__wtm_i18n_0.to_string(), __wtm_i18n_1.to_string()]) })
+                RichText::new({ let __wtm_i18n_0 = &(release.version_text()); let __wtm_i18n_1 = &(env!("CARGO_PKG_VERSION")); crate::i18n::format("⬆ RustMTM {0} is available (you have {1}).", &[__wtm_i18n_0.to_string(), __wtm_i18n_1.to_string()]) })
                 .strong()
                 .color(crate::theme::text_color(ui, good())),
             );
@@ -2898,8 +2966,8 @@ fn update_bar(ui: &mut Ui, data: &Data, state: &mut UiState, commands: &mut Vec<
                     .button(RichText::new(crate::i18n::tr("Update now")).strong())
                     .on_hover_text(
                         crate::i18n::tr("Downloads the installer, checks it against its published SHA-256 \
-                         and, when this RustWTM is signed, that the same publisher signed it, \
-                         installs it (Windows asks for administrator rights) and restarts RustWTM"),
+                         and, when this RustMTM is signed, that the same publisher signed it, \
+                         installs it (Windows asks for administrator rights) and restarts RustMTM"),
                     )
                     .clicked()
                 {
@@ -3031,7 +3099,7 @@ fn window_settings(ui: &mut Ui, state: &mut UiState, data: &Data) -> Option<UiCo
             crate::theme::icon::WARNING,
             crate::i18n::tr("Pop up when the CPU stays above"),
             crate::i18n::tr(
-                "Shows the busiest apps with one-click fixes before the PC becomes unusable",
+                "Shows the busiest apps with one-click fixes before the Mac becomes unusable",
             ),
             |ui| {
                 ui.add_enabled(
@@ -3064,7 +3132,7 @@ fn window_settings(ui: &mut Ui, state: &mut UiState, data: &Data) -> Option<UiCo
             crate::theme::icon::MONITOR,
             crate::i18n::tr("Show the tray icon"),
             crate::i18n::tr(
-                "Without it, start RustWTM again or use the global shortcut to show the window; number icons are hidden too.",
+                "Without it, start RustMTM again or use the global shortcut to show the window; number icons are hidden too.",
             ),
             &mut state.tray_icon,
         );
@@ -3085,7 +3153,7 @@ fn window_settings(ui: &mut Ui, state: &mut UiState, data: &Data) -> Option<UiCo
         crate::theme::option_named_by_control(
             ui,
             crate::theme::icon::POWER,
-            crate::i18n::tr("Exit RustWTM"),
+            crate::i18n::tr("Exit RustMTM"),
             "",
             |ui| {
                 if ui.button(crate::i18n::tr("Exit")).clicked() {
@@ -3123,13 +3191,15 @@ fn window_settings(ui: &mut Ui, state: &mut UiState, data: &Data) -> Option<UiCo
                     .labelled_by(id);
             },
         );
-        crate::theme::option_switch(
-            ui,
-            crate::theme::icon::SYNC,
-            crate::i18n::tr("Check for updates automatically"),
-            crate::i18n::tr("Asks GitHub for a newer release at start and twice a day"),
-            &mut state.check_updates,
-        );
+        if crate::WINDOWS {
+            crate::theme::option_switch(
+                ui,
+                crate::theme::icon::SYNC,
+                crate::i18n::tr("Check for updates automatically"),
+                crate::i18n::tr("Asks GitHub for a newer release at start and twice a day"),
+                &mut state.check_updates,
+            );
+        }
         let mut on = *state
             .autostart
             .get_or_insert_with(crate::backend::autostart_enabled);
@@ -3146,7 +3216,7 @@ fn window_settings(ui: &mut Ui, state: &mut UiState, data: &Data) -> Option<UiCo
             let admin_switch = crate::theme::option_switch(
                 ui,
                 crate::theme::icon::ADMIN,
-                crate::i18n::tr("Always open RustWTM as administrator"),
+                crate::i18n::tr("Always open RustMTM as administrator"),
                 "",
                 &mut administrator,
             );
@@ -3156,7 +3226,7 @@ fn window_settings(ui: &mut Ui, state: &mut UiState, data: &Data) -> Option<UiCo
                 changed |= crate::theme::option_switch(
                     ui,
                     crate::theme::icon::PLAY,
-                    crate::i18n::tr("Start RustWTM in the tray when I sign in"),
+                    crate::i18n::tr("Start RustMTM in the tray when I sign in"),
                     "",
                     &mut on,
                 )
@@ -3164,7 +3234,7 @@ fn window_settings(ui: &mut Ui, state: &mut UiState, data: &Data) -> Option<UiCo
             });
             if needs_elevation {
                 ui.weak(crate::i18n::tr(
-                    "Restart RustWTM as administrator to change administrator startup",
+                    "Restart RustMTM as administrator to change administrator startup",
                 ));
             }
         });
@@ -3198,32 +3268,35 @@ fn window_settings(ui: &mut Ui, state: &mut UiState, data: &Data) -> Option<UiCo
             );
         }
     }
-    use wtm_core::task_manager::State as TaskManager;
-    crate::theme::option_group(ui, crate::i18n::tr("Windows Task Manager"));
-    let title = crate::i18n::tr("Use RustWTM for Ctrl+Shift+Esc");
-    crate::theme::option_named_by_control(
-        ui,
-        crate::theme::icon::KEYBOARD,
-        title,
-        crate::i18n::tr("Open RustWTM whenever Windows starts Task Manager. Applies to all users."),
-        |ui| {
-            let status = data.task_manager.as_ref().and_then(|s| s.as_ref().ok());
-            let mut enabled = status == Some(&TaskManager::RustWTM);
-            let allowed = data.elevated
-                && !data.task_manager_busy
-                && status.is_some_and(|s| *s != TaskManager::Other);
-            ui.label(crate::i18n::tr(if enabled { "On" } else { "Off" }));
-            if ui
-                .add_enabled_ui(allowed, |ui| crate::theme::switch(ui, &mut enabled, title))
-                .inner
-                .changed()
-            {
-                command = Some(UiCommand::TaskManager(Some(enabled)));
-            }
-        },
-    );
-    // Notes and actions sit under the row, without a box of their own.
-    egui::Frame::new()
+    if crate::WINDOWS {
+        use wtm_core::task_manager::State as TaskManager;
+        crate::theme::option_group(ui, crate::i18n::tr("Windows Task Manager"));
+        let title = crate::i18n::tr("Use RustMTM for Ctrl+Shift+Esc");
+        crate::theme::option_named_by_control(
+            ui,
+            crate::theme::icon::KEYBOARD,
+            title,
+            crate::i18n::tr(
+                "Open RustMTM whenever Windows starts Task Manager. Applies to all users.",
+            ),
+            |ui| {
+                let status = data.task_manager.as_ref().and_then(|s| s.as_ref().ok());
+                let mut enabled = status == Some(&TaskManager::RustMTM);
+                let allowed = data.elevated
+                    && !data.task_manager_busy
+                    && status.is_some_and(|s| *s != TaskManager::Other);
+                ui.label(crate::i18n::tr(if enabled { "On" } else { "Off" }));
+                if ui
+                    .add_enabled_ui(allowed, |ui| crate::theme::switch(ui, &mut enabled, title))
+                    .inner
+                    .changed()
+                {
+                    command = Some(UiCommand::TaskManager(Some(enabled)));
+                }
+            },
+        );
+        // Notes and actions sit under the row, without a box of their own.
+        egui::Frame::new()
         .inner_margin(egui::Margin { left: 14, right: 14, top: 2, bottom: 6 })
         .show(ui, |ui| {
             match &data.task_manager {
@@ -3260,11 +3333,11 @@ fn window_settings(ui: &mut Ui, state: &mut UiState, data: &Data) -> Option<UiCo
                 {
                     command = Some(UiCommand::RestartElevated);
                 }
-                if matches!(data.task_manager, Some(Ok(TaskManager::RustWTM)))
+                if matches!(data.task_manager, Some(Ok(TaskManager::RustMTM)))
                     && ui
                         .button(crate::i18n::tr("Open Windows Task Manager once"))
                         .on_hover_text(crate::i18n::tr(
-                            "Starts the real Task Manager this time; Ctrl+Shift+Esc still opens RustWTM.",
+                            "Starts the real Task Manager this time; Ctrl+Shift+Esc still opens RustMTM.",
                         ))
                         .clicked()
                 {
@@ -3281,6 +3354,7 @@ fn window_settings(ui: &mut Ui, state: &mut UiState, data: &Data) -> Option<UiCo
                 }
             });
         });
+    }
     state.experience.settings(ui);
     command
 }
@@ -3372,11 +3446,11 @@ fn shortcuts(ctx: &egui::Context, state: &mut UiState) {
     }
     let step = ctx.input_mut(|i| {
         if i.consume_key(
-            egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+            crate::theme::NEXT_PAGE | egui::Modifiers::SHIFT,
             egui::Key::Tab,
         ) {
             Some(NAV.len() - 1)
-        } else if i.consume_key(egui::Modifiers::COMMAND, egui::Key::Tab) {
+        } else if i.consume_key(crate::theme::NEXT_PAGE, egui::Key::Tab) {
             Some(1)
         } else {
             None
@@ -3417,19 +3491,19 @@ fn mode_badge(
             crate::i18n::tr("● Console instance"),
             warn(),
             crate::i18n::tr(
-                "Connected to a RustWTM engine that is not the installed service (e.g. `wtm-service console`).",
+                "Connected to a RustMTM engine that is not the installed service (e.g. `mtm-service console`).",
             ),
         ),
         Mode::Service { admin: true, .. } => (
             crate::i18n::tr("● Service"),
             good(),
-            crate::i18n::tr("Connected to the RustWTM service with full control."),
+            crate::i18n::tr("Connected to the RustMTM service with full control."),
         ),
         Mode::Service { admin: false, .. } => (
             crate::i18n::tr("● Service (read-only)"),
             warn(),
             crate::i18n::tr(
-                "Connected to the service. Run RustWTM as administrator to send commands through it; until then actions use your own rights.",
+                "Connected to the service. Run RustMTM as administrator to send commands through it; until then actions use your own rights.",
             ),
         ),
         Mode::Local => (
@@ -3437,16 +3511,16 @@ fn mode_badge(
             warn(),
             match problem {
                 ServiceProblem::NotRunning => crate::i18n::tr(
-                    "The RustWTM service is not running. Monitoring and actions use this window's own rights.",
+                    "The RustMTM service is not running. Monitoring and actions use this window's own rights.",
                 ),
                 ServiceProblem::Older => crate::i18n::tr(
-                    "The RustWTM service is an older version this window cannot talk to; update it. Monitoring and actions use this window's own rights.",
+                    "The RustMTM service is an older version this window cannot talk to; update it. Monitoring and actions use this window's own rights.",
                 ),
                 ServiceProblem::Newer => crate::i18n::tr(
-                    "The RustWTM service is newer than this window; restart RustWTM to use it. Until then monitoring and actions use this window's own rights.",
+                    "The RustMTM service is newer than this window; restart RustMTM to use it. Until then monitoring and actions use this window's own rights.",
                 ),
                 ServiceProblem::Impostor => crate::i18n::tr(
-                    "Another program answers in place of the RustWTM service, so it is not used. Monitoring and actions use this window's own rights.",
+                    "Another program answers in place of the RustMTM service, so it is not used. Monitoring and actions use this window's own rights.",
                 ),
             },
         ),
@@ -3503,7 +3577,9 @@ fn diagnostics(ui: &mut Ui, data: &Data, sel: &ProcessRef, intents: &mut Vec<Int
     let ending = data.end_report.as_ref().filter(|(r, _)| r == sel);
     let checking = ending.is_some_and(|(_, r)| r.is_none());
     ui.horizontal_wrapped(|ui| {
-        if ui
+        // macOS does not tell what a thread waits for.
+        if crate::WINDOWS
+            && ui
             .add_enabled(
                 !running,
                 egui::Button::new(crate::i18n::tr("Analyze wait chain")),
@@ -3534,7 +3610,7 @@ fn diagnostics(ui: &mut Ui, data: &Data, sel: &ProcessRef, intents: &mut Vec<Int
                 egui::Button::new(crate::i18n::tr("Modules")),
             )
             .on_hover_text(crate::i18n::tr(
-                "The DLLs it has loaded and who signed each one",
+                "The dylibs it has loaded and who signed each one",
             ))
             .clicked()
         {
@@ -3573,7 +3649,7 @@ fn diagnostics(ui: &mut Ui, data: &Data, sel: &ProcessRef, intents: &mut Vec<Int
                 egui::Button::new(crate::i18n::tr("Handles")),
             )
             .on_hover_text(crate::i18n::tr(
-                "The files, registry keys and other objects it has open",
+                "The files and other objects it has open",
             ))
             .clicked()
         {
@@ -3599,7 +3675,7 @@ fn diagnostics(ui: &mut Ui, data: &Data, sel: &ProcessRef, intents: &mut Vec<Int
                 egui::Button::new(crate::i18n::tr("Memory map")),
             )
             .on_hover_text(crate::i18n::tr(
-                "Its address space by allocation: programs and DLLs, mapped files and private memory",
+                "Its address space by allocation: programs and dylibs, mapped files and private memory",
             ))
             .clicked()
         {
@@ -3751,12 +3827,12 @@ pub(crate) fn end_reasons(r: &wtm_core::EndReport, elevated: bool) -> Vec<(bool,
             true,
             if holders.is_empty() {
                 crate::i18n::format(
-                    "Windows is already ending it ({0} threads left) and cannot remove it yet.",
+                    "macOS is already ending it ({0} threads left) and cannot remove it yet.",
                     &[r.threads.to_string()],
                 )
             } else {
                 crate::i18n::format(
-                    "Windows is already ending it, but these keep it open: {0}. Closing them lets it go.",
+                    "macOS is already ending it, but these keep it open: {0}. Closing them lets it go.",
                     &[holders.join(", ")],
                 )
             },
@@ -3765,15 +3841,14 @@ pub(crate) fn end_reasons(r: &wtm_core::EndReport, elevated: bool) -> Vec<(bool,
     if r.critical {
         out.push((
             true,
-            crate::i18n::tr("It is a critical system process: ending it would stop Windows.")
-                .into(),
+            crate::i18n::tr("It is a critical system process: ending it would stop macOS.").into(),
         ));
     }
     if let Some(p) = &r.protection {
         out.push((
             true,
             crate::i18n::format(
-                "Windows protects it ({0}); no program may end it.",
+                "macOS protects it ({0}); no program may end it.",
                 std::slice::from_ref(p),
             ),
         ));
@@ -3806,7 +3881,7 @@ pub(crate) fn end_reasons(r: &wtm_core::EndReport, elevated: bool) -> Vec<(bool,
                 crate::i18n::format("It cannot be opened to end it: {0}", std::slice::from_ref(e))
             } else {
                 crate::i18n::format(
-                    "It cannot be opened to end it: {0}. Restart RustWTM as administrator and try again.",
+                    "It cannot be opened to end it: {0}. Restart RustMTM as administrator and try again.",
                     std::slice::from_ref(e),
                 )
             },
@@ -4597,7 +4672,7 @@ fn core_grid(
                     let __wtm_i18n_1 = &(c.core);
                     let __wtm_i18n_2 = &(c.efficiency_class);
                     crate::i18n::format(
-                        " · Group {0}, physical core {1}, Windows class {2}",
+                        " · Group {0}, physical core {1}, macOS class {2}",
                         &[
                             format!("{}", __wtm_i18n_0),
                             format!("{}", __wtm_i18n_1),
@@ -4850,7 +4925,7 @@ fn perf_cpu(
                         .collect::<Vec<_>>()
                         .join(" · ");
                     ui.label(summary).on_hover_text(crate::i18n::tr(
-                        "Relative Windows CPU performance tiers; not vendor model identifiers.",
+                        "Relative macOS CPU performance tiers; not vendor model identifiers.",
                     ));
                     if t.groups().len() > 1 {
                         ui.weak(crate::i18n::tr("Per-core tier labels are unavailable across multiple processor groups."));
@@ -4871,7 +4946,7 @@ fn perf_cpu(
                         crate::i18n::tr("Show kernel time"),
                     )
                     .on_hover_text(crate::i18n::tr(
-                        "The darker area of each graph is time the processor spent in Windows kernel code, drivers and interrupts.",
+                        "The darker area of each graph is time the processor spent in macOS kernel code, drivers and interrupts.",
                     ));
                 });
                 core_grid(
@@ -5188,11 +5263,11 @@ fn governor(ui: &mut Ui, data: &Data, intents: &mut Vec<Intent>) {
                 ui,
                 crate::i18n::tr("Service not running"),
                 crate::i18n::tr(
-                    "The governor runs inside the RustWTM service. Install and start it from an elevated prompt:",
+                    "The governor runs inside the RustMTM service. Install and start it from an elevated prompt:",
                 ),
             );
             ui.add_space(0.0);
-            ui.code("wtm-service install\nwtm-service start");
+            ui.code(crate::overview::INSTALL_SERVICE);
         });
         return;
     };
@@ -5721,7 +5796,7 @@ impl Change {
                     ),
                     ServiceOp::StartType(_) => (
                         "Disable",
-                        "Disable the service \"{0}\"? It will no longer start, not even when Windows or a program needs it.",
+                        "Disable the service \"{0}\"? It will no longer start, not even when macOS or a program needs it.",
                     ),
                     _ => (
                         "Stop",
@@ -6515,7 +6590,7 @@ mod tests {
     }
 
     /// Closes the window in a pass that draws nothing, as eframe does for a
-    /// minimized window, and returns the viewport commands RustWTM sent.
+    /// minimized window, and returns the viewport commands RustMTM sent.
     fn close_without_drawing(tray_available: bool) -> Vec<egui::ViewportCommand> {
         close_without_drawing_with(true, tray_available)
     }
@@ -6550,7 +6625,7 @@ mod tests {
     }
 
     #[test]
-    fn closing_a_minimized_window_keeps_rustwtm_in_the_tray() {
+    fn closing_a_minimized_window_keeps_rustmtm_in_the_tray() {
         let commands = close_without_drawing(true);
         assert!(commands.contains(&egui::ViewportCommand::CancelClose));
         assert!(commands.contains(&egui::ViewportCommand::Visible(false)));
@@ -6564,7 +6639,7 @@ mod tests {
     }
 
     #[test]
-    fn closing_with_the_icon_turned_off_keeps_rustwtm_running() {
+    fn closing_with_the_icon_turned_off_keeps_rustmtm_running() {
         let commands = close_without_drawing_with(false, false);
         assert!(commands.contains(&egui::ViewportCommand::CancelClose));
         assert!(commands.contains(&egui::ViewportCommand::Visible(false)));
@@ -6712,7 +6787,7 @@ mod tests {
         use egui_kittest::Harness;
         use egui_kittest::kittest::Queryable;
         use wtm_core::task_manager::State;
-        for current in [State::Windows, State::RustWTM, State::Other] {
+        for current in [State::Windows, State::RustMTM, State::Other] {
             let mut d = data();
             d.elevated = true;
             d.task_manager = Some(Ok(current));
@@ -6735,23 +6810,23 @@ mod tests {
                     ),
                 );
             h.run();
-            h.get_by_label("Use RustWTM for Ctrl+Shift+Esc").click();
+            h.get_by_label("Use RustMTM for Ctrl+Shift+Esc").click();
             h.run();
             match current {
                 State::Windows => assert!(matches!(
                     h.state().2,
                     Some(UiCommand::TaskManager(Some(true)))
                 )),
-                State::RustWTM => assert!(matches!(
+                State::RustMTM => assert!(matches!(
                     h.state().2,
                     Some(UiCommand::TaskManager(Some(false)))
                 )),
                 State::Other => assert!(h.state().2.is_none()),
             }
             h.state_mut().2 = None;
-            // While RustWTM replaces it, the real one can still be opened once.
+            // While RustMTM replaces it, the real one can still be opened once.
             let once = h.query_by_label("Open Windows Task Manager once");
-            assert_eq!(once.is_some(), current == State::RustWTM, "{current:?}");
+            assert_eq!(once.is_some(), current == State::RustMTM, "{current:?}");
             if let Some(once) = once {
                 once.click();
                 h.run();
@@ -6763,7 +6838,7 @@ mod tests {
             }
             h.state_mut().1.task_manager_busy = true;
             h.run();
-            h.get_by_label("Use RustWTM for Ctrl+Shift+Esc").click();
+            h.get_by_label("Use RustMTM for Ctrl+Shift+Esc").click();
             h.run();
             assert!(h.state().2.is_none());
             h.state_mut().1.task_manager_busy = false;
@@ -6802,7 +6877,7 @@ mod tests {
                 ),
             );
         h.run();
-        h.get_by_label("Use RustWTM for Ctrl+Shift+Esc").click();
+        h.get_by_label("Use RustMTM for Ctrl+Shift+Esc").click();
         h.run();
         assert!(h.state().2.is_none());
         h.get_by_label("Restart as administrator").click();
@@ -6843,7 +6918,7 @@ mod tests {
                     ),
                 );
             h.run();
-            h.get_by_label("Always open RustWTM as administrator")
+            h.get_by_label("Always open RustMTM as administrator")
                 .click();
             h.run();
             if elevated {
@@ -6876,7 +6951,7 @@ mod tests {
             h.state_mut().1.gui_startup.as_mut().unwrap().busy = true;
             h.state_mut().2 = None;
             h.run();
-            h.get_by_label("Always open RustWTM as administrator")
+            h.get_by_label("Always open RustMTM as administrator")
                 .click();
             h.run();
             assert!(
@@ -6912,14 +6987,14 @@ mod tests {
         h.run();
         {
             use egui_kittest::kittest::NodeT;
-            let switch = h.get_by_label("Start RustWTM in the tray when I sign in");
+            let switch = h.get_by_label("Start RustMTM in the tray when I sign in");
             assert!(switch.accesskit_node().is_disabled(), "said, not attempted");
             switch.click();
         }
         h.run();
         assert!(h.state().2.is_none(), "nothing sent, no restart");
         assert!(
-            h.query_by_label("Restart RustWTM as administrator to change administrator startup")
+            h.query_by_label("Restart RustMTM as administrator to change administrator startup")
                 .is_some()
         );
     }
@@ -7229,6 +7304,9 @@ mod tests {
         }
     }
 
+    // Measured with Windows' icon font; without one the actions keep their
+    // words, and Turkish loses a few pixels in the smallest window.
+    #[cfg(windows)]
     #[test]
     fn the_compact_status_bar_shows_the_memory_numbers_in_every_language() {
         // As the release review renders it (the rescue core on, a page
@@ -7665,6 +7743,8 @@ mod tests {
         assert!(h.query_by_label_contains("more columns").is_none());
     }
 
+    // The status bar trims memory on Windows only.
+    #[cfg(windows)]
     #[test]
     fn memory_can_be_freed_from_the_status_bar_on_any_page() {
         use egui_kittest::kittest::NodeT;
@@ -7719,6 +7799,8 @@ mod tests {
         );
     }
 
+    // The status bar trims memory on Windows only.
+    #[cfg(windows)]
     #[test]
     fn the_tray_frees_memory_and_says_so_while_the_window_is_hidden() {
         let (mut h, rx) = overview_app(data());
@@ -7752,6 +7834,8 @@ mod tests {
         assert!(!rx.try_iter().any(|c| matches!(c, UiCommand::Notify(..))));
     }
 
+    // The status bar trims memory on Windows only.
+    #[cfg(windows)]
     #[test]
     fn quick_navigation_finds_the_ram_cleaner() {
         let (mut h, _rx) = overview_app(data());
@@ -8259,7 +8343,7 @@ mod tests {
         );
         assert!(
             h.query_by_label(
-                "Per-process network needs the RustWTM service or administrator rights"
+                "Per-process network needs the RustMTM service or administrator rights"
             )
             .is_some()
         );
@@ -8918,12 +9002,12 @@ mod tests {
                 .into_owned();
             d.image_paths.insert((me, created), path.clone());
             d.descriptions
-                .insert(path, Some("RustWTM task manager".into()));
+                .insert(path, Some("RustMTM task manager".into()));
             d.revision = d.revision.wrapping_add(1);
         }
         h.state_mut().state.processes.search = me.to_string();
         h.run_steps(2);
-        let descriptive_name = format!("RustWTM task manager  {name}");
+        let descriptive_name = format!("RustMTM task manager  {name}");
         h.query_by_label(&name)
             .unwrap_or_else(|| h.get_by_label(&descriptive_name))
             .click();
@@ -9344,6 +9428,7 @@ mod tests {
             nav_collapsed: Some(true),
             // Turned off from the tray menu.
             notifications: false,
+            dock_icon: crate::dock_icon::Choice::Disk,
             ..UiState::default()
         };
         state.processes.mode = ViewMode::Apps;
@@ -9374,6 +9459,7 @@ mod tests {
         let restored = UiState::restored(Some(&storage));
         assert_eq!(restored.prefs(), state.prefs());
         assert!(!restored.notifications);
+        assert_eq!(restored.dock_icon, crate::dock_icon::Choice::Disk);
         assert!(
             restored.processes.search.is_empty(),
             "only preferences return"
@@ -9389,6 +9475,7 @@ mod tests {
         assert_eq!(partial.process_sort, Prefs::default().process_sort);
         assert!(partial.process_descriptions);
         assert!(partial.notifications, "on unless turned off");
+        assert_eq!(partial.dock_icon, crate::dock_icon::Choice::CpuHistory);
     }
 
     #[test]
@@ -9553,7 +9640,7 @@ mod tests {
 
     #[test]
     fn container_alert_settings_reach_the_docker_reader_from_any_page() {
-        // Offline: no sampler and no Docker reader run on this PC.
+        // Offline: no sampler and no Docker reader run on this Mac.
         let (backend, _rx) = Backend::offline(data());
         let mut h = Harness::builder()
             .allow_missing_glyphs()
@@ -9952,7 +10039,7 @@ o-such-folder",
             h.query_by_label("Matches 1 running now: beta.exe (200)")
                 .is_some()
         );
-        h.get_by_label("only while the PC is above").click();
+        h.get_by_label("only while the Mac is above").click();
         h.get_by_label("Also end the processes it started").click();
         h.run_steps(1);
         h.get_by_label("Add entry").click();
@@ -10026,7 +10113,7 @@ o-such-folder",
         };
         h.run_steps(2);
         assert!(
-            h.query_by_label("Run RustWTM as administrator to change the kill list.")
+            h.query_by_label("Run RustMTM as administrator to change the kill list.")
                 .is_some()
         );
         h.state().backend.data().config = Some(Err("no service".into()));
@@ -10112,7 +10199,7 @@ o-such-folder",
         };
         sent(&mut h);
         assert!(
-            h.query_by_label("⚠ Your PC is overloaded: CPU 97%")
+            h.query_by_label("⚠ Your Mac is overloaded: CPU 97%")
                 .is_some()
         );
         // alpha.exe is in the foreground (see `data`), so only its child is
@@ -10216,7 +10303,7 @@ o-such-folder",
             "checked at start: {s:?}"
         );
         assert!(
-            h.query_by_label_contains("RustWTM 99.1.0 is available (you have")
+            h.query_by_label_contains("RustMTM 99.1.0 is available (you have")
                 .is_some()
         );
         h.get_by_label("Update now").click();
@@ -10227,7 +10314,7 @@ o-such-folder",
         h.state().backend.data().update = UpdateState::Installing(release("v99.1.0", true));
         h.run_steps(2);
         assert!(
-            h.query_by_label_contains("Downloading and verifying RustWTM 99.1.0")
+            h.query_by_label_contains("Downloading and verifying RustMTM 99.1.0")
                 .is_some()
         );
         h.state().backend.data().update = UpdateState::Failed("checksum mismatch".into());
@@ -10315,8 +10402,8 @@ o-such-folder",
             .unwrap()
             .text()
             .to_owned();
-        assert!(text.starts_with("RustWTM support bundle"), "{text}");
-        assert!(text.contains("RustWTM diagnostic information"), "{text}");
+        assert!(text.starts_with("RustMTM support bundle"), "{text}");
+        assert!(text.contains("RustMTM diagnostic information"), "{text}");
         assert!(text.contains("Engine: "), "{text}");
         // Shown as it will be saved.
         assert!(
@@ -10573,7 +10660,9 @@ o-such-folder",
         // A waiting thread says what for on hover.
         h.get_all_by_label("Waiting").next().unwrap().hover();
         h.run();
-        assert!(h.query_by_label_contains("Wait reason: Wr").is_some());
+        if cfg!(windows) {
+            assert!(h.query_by_label_contains("Wait reason: Wr").is_some());
+        }
         // The busiest thread is listed first.
         let y = |l: &str| h.get_by_label(l).rect().min.y;
         assert!(y("12") < y("11"));
@@ -11236,7 +11325,7 @@ o-such-folder",
         h.state().backend.data().environment = Some((
             alpha,
             Some(Err(
-                "PID 100 is protected: holds this PC's sign-in secrets".into()
+                "PID 100 is protected: holds this Mac's sign-in secrets".into(),
             )),
         ));
         h.run_steps(2);
@@ -11371,7 +11460,7 @@ o-such-folder",
     }
 
     /// Presses on the window picker, drags past egui's threshold and
-    /// releases outside RustWTM's window, as the captured mouse reports it.
+    /// releases outside RustMTM's window, as the captured mouse reports it.
     fn drop_window_picker(h: &mut Harness<'_, App>) {
         let start = h.get_by_label("Find window's process").rect().center();
         h.event(egui::Event::PointerMoved(start));
@@ -11406,7 +11495,7 @@ o-such-folder",
         fn desktop() -> Option<u32> {
             None
         }
-        fn rustwtm() -> Option<u32> {
+        fn rustmtm() -> Option<u32> {
             Some(std::process::id())
         }
         let (backend, _rx) = Backend::offline(data());
@@ -11442,8 +11531,8 @@ o-such-folder",
         assert!(h.state().state.processes.selected.is_none());
         assert!(h.query_by_label("No window there.").is_some());
 
-        // Released over RustWTM itself: a change of mind, nothing happens.
-        h.state_mut().state.processes.pointer_process = rustwtm;
+        // Released over RustMTM itself: a change of mind, nothing happens.
+        h.state_mut().state.processes.pointer_process = rustmtm;
         h.run_steps(2);
         drop_window_picker(&mut h);
         assert!(h.state().state.processes.selected.is_none());
@@ -11730,7 +11819,7 @@ o-such-folder",
                 frames: Default::default(),
             });
         h.run_steps(2);
-        h.get_by_label("Find handle or DLL").click();
+        h.get_by_label("Find handle or dylib").click();
         h.run_steps(2);
         for text in [
             "Results for \"contoso\"",
@@ -11747,7 +11836,7 @@ o-such-folder",
         }
 
         // Too short a text cannot be searched; three characters can.
-        let field = "Text in a file, key, object or DLL name";
+        let field = "Text in a file, key, object or dylib name";
         h.get_by_label(field).click();
         h.run_steps(2);
         h.get_by_label(field).type_text("ab");
@@ -11785,7 +11874,7 @@ o-such-folder",
         );
 
         // A search stopped part way never says that nothing matched.
-        let none = "No process has a matching handle or DLL.";
+        let none = "No process has a matching handle or dylib.";
         h.state().backend.data().find = Some(crate::find_view::FindState {
             generation: 2,
             query: "zzz".into(),
@@ -11892,6 +11981,8 @@ o-such-folder",
         );
     }
 
+    // macOS has no firewall per program.
+    #[cfg(windows)]
     #[test]
     fn programs_are_blocked_from_and_given_back_the_network() {
         let mut d = data();
@@ -11990,7 +12081,7 @@ o-such-folder",
         assert_eq!(
             texts(&zombie, true),
             [
-                "Windows is already ending it, but these keep it open: backup.exe (PID 42, 2 handles). Closing them lets it go."
+                "macOS is already ending it, but these keep it open: backup.exe (PID 42, 2 handles). Closing them lets it go."
             ]
         );
 
@@ -12004,7 +12095,7 @@ o-such-folder",
         let t = texts(&guarded, false);
         assert_eq!(
             t[0],
-            "Windows protects it (light protection, Antimalware); no program may end it."
+            "macOS protects it (light protection, Antimalware); no program may end it."
         );
         assert_eq!(
             t[1],
@@ -12023,7 +12114,7 @@ o-such-folder",
         };
         let t = texts(&denied, false);
         assert!(t[0].contains("critical system process"));
-        assert!(t[1].ends_with("Restart RustWTM as administrator and try again."));
+        assert!(t[1].ends_with("Restart RustMTM as administrator and try again."));
     }
 
     #[test]
@@ -12380,7 +12471,7 @@ o-such-folder",
             verified: true,
         };
         d.config = Some(Ok((
-            r"C:\ProgramData\RustWTM\config.toml".into(),
+            r"C:\ProgramData\RustMTM\config.toml".into(),
             wtm_policy::DEFAULT_CONFIG_TOML.into(),
         )));
         let (backend, rx) = Backend::offline(d);
@@ -12411,7 +12502,7 @@ o-such-folder",
         h.get_by_label("Slow down the busiest apps when the CPU is overloaded")
             .click();
         h.run_steps(2);
-        h.get_by_label("Keep one core free for RustWTM when the CPU is overloaded")
+        h.get_by_label("Keep one core free for RustMTM when the CPU is overloaded")
             .click();
         h.run_steps(2);
         h.get_by_label("Save").click();
@@ -12752,17 +12843,19 @@ o-such-folder",
                 ..
             }
         )));
-        h.get_all_by_label("⋯").next().unwrap().click();
-        h.run_steps(2);
-        h.get_by_label("Free memory").click();
-        h.run_steps(2);
-        assert!(rx.try_iter().any(|c| matches!(
-            c,
-            UiCommand::Control {
-                command: Command::TrimMemory,
-                ..
-            }
-        )));
+        if cfg!(windows) {
+            h.get_all_by_label("⋯").next().unwrap().click();
+            h.run_steps(2);
+            h.get_by_label("Free memory").click();
+            h.run_steps(2);
+            assert!(rx.try_iter().any(|c| matches!(
+                c,
+                UiCommand::Control {
+                    command: Command::TrimMemory,
+                    ..
+                }
+            )));
+        }
         assert!(
             h.query_by_label_contains("1 process limited right now")
                 .is_some()
@@ -12820,11 +12913,13 @@ o-such-folder",
             rx.try_iter()
                 .any(|c| matches!(c, UiCommand::RestartElevated))
         );
-        h.get_all_by_label("⋯").next().unwrap().click();
-        h.run_steps(2);
-        h.get_by_label("Limit…").click();
-        h.run_steps(2);
-        assert_eq!(h.state().state.tab, Tab::Limits);
+        if cfg!(windows) {
+            h.get_all_by_label("⋯").next().unwrap().click();
+            h.run_steps(2);
+            h.get_by_label("Limit…").click();
+            h.run_steps(2);
+            assert_eq!(h.state().state.tab, Tab::Limits);
+        }
         drop(h);
 
         let mut d = data();
@@ -12896,11 +12991,11 @@ o-such-folder",
         h.key_press(egui::Key::Escape);
         h.run_steps(2);
         assert!(h.state().state.processes.selected.is_none());
-        h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Tab);
+        h.key_press_modifiers(crate::theme::NEXT_PAGE, egui::Key::Tab);
         h.run_steps(2);
         assert_eq!(h.state().state.tab, Tab::Performance);
         h.key_press_modifiers(
-            egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+            crate::theme::NEXT_PAGE | egui::Modifiers::SHIFT,
             egui::Key::Tab,
         );
         h.run_steps(2);
@@ -12908,7 +13003,7 @@ o-such-folder",
         // From the first page back to the last.
         h.state_mut().state.tab = Tab::Overview;
         h.key_press_modifiers(
-            egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+            crate::theme::NEXT_PAGE | egui::Modifiers::SHIFT,
             egui::Key::Tab,
         );
         h.run_steps(2);
@@ -13081,7 +13176,7 @@ o-such-folder",
                 .is_some()
         );
         assert!(
-            h.query_by_label_contains("Logged by the RustWTM service")
+            h.query_by_label_contains("Logged by the RustMTM service")
                 .is_some()
         );
         h.get_by_label("Show sensors").click();
@@ -13356,7 +13451,7 @@ o-such-folder",
     fn navigation_collapses_to_icons_by_choice_or_on_narrow_windows() {
         let (mut h, _rx) = overview_app(data());
         assert!(
-            h.query_by_label("RustWTM").is_some(),
+            h.query_by_label("RustMTM").is_some(),
             "labels shown on wide windows"
         );
         h.get_by_label("«").click();
@@ -13848,7 +13943,7 @@ o-such-folder",
         // Headless coverage remains complete. Keep native driver allocations
         // bounded on the developer desktop; full GPU matrices belong in a VM.
         #[cfg(feature = "visual-tests")]
-        let capture_limit = if std::env::var("RUSTWTM_VISUAL_VM").as_deref() == Ok("1") {
+        let capture_limit = if std::env::var("RUSTMTM_VISUAL_VM").as_deref() == Ok("1") {
             usize::MAX
         } else {
             4
@@ -13906,7 +14001,7 @@ o-such-folder",
                         {
                             if captures >= capture_limit {
                                 println!(
-                                    "Local GPU review bounded at {capture_limit} captures. Run the complete matrix only in a disposable VM with RUSTWTM_VISUAL_VM=1; regular headless tests retain full coverage."
+                                    "Local GPU review bounded at {capture_limit} captures. Run the complete matrix only in a disposable VM with RUSTMTM_VISUAL_VM=1; regular headless tests retain full coverage."
                                 );
                                 return;
                             }
@@ -13993,7 +14088,7 @@ o-such-folder",
         // accessible control to scroll into view instead of scrolling to the end.
         // The switch and its row carry the name; after a scroll to the end
         // both can be in the tree, and either one locates the card.
-        let label = crate::i18n::tr("Use RustWTM for Ctrl+Shift+Esc");
+        let label = crate::i18n::tr("Use RustMTM for Ctrl+Shift+Esc");
         h.get_all_by_label(label).next().unwrap().scroll_to_me();
         h.run_steps(20);
         h.get_all_by_label(label).next().unwrap().rect()

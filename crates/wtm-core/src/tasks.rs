@@ -1,7 +1,10 @@
 //! Scheduled tasks inspection and enable/disable management via `schtasks`.
 
+#[cfg(windows)]
 use std::os::windows::process::CommandExt;
 use std::process::Command;
+#[cfg(not(windows))]
+use wtm_sys::windowless::CommandExt;
 
 use serde::{Deserialize, Serialize};
 

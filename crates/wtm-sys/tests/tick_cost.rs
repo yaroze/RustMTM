@@ -3,6 +3,7 @@
 //! `cargo test -p wtm-sys --release --test tick_cost -- --ignored --nocapture`.
 
 #![cfg(windows)]
+#![cfg(windows)]
 
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;

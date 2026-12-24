@@ -1,4 +1,4 @@
-//! `wtm config`: show, check and replace the service's configuration.
+//! `mtm config`: show, check and replace the service's configuration.
 
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -6,9 +6,9 @@ use std::process::ExitCode;
 
 use clap::Subcommand;
 use wtm_ipc::{Client, Request, Response};
-use wtm_policy::{
-    AppLimit, Config, DEFAULT_CONFIG_TOML, LimitScope, remove_app_limit, set_app_limit,
-};
+#[cfg(any(windows, test))]
+use wtm_policy::{AppLimit, LimitScope, remove_app_limit, set_app_limit};
+use wtm_policy::{Config, DEFAULT_CONFIG_TOML};
 
 #[derive(Subcommand)]
 pub enum Action {
@@ -18,10 +18,12 @@ pub enum Action {
     Default,
     /// Validate a configuration file without applying it
     Check { file: PathBuf },
-    /// Validate a file and make it the service's configuration (elevated)
+    /// Validate a file and make it the service's configuration (needs
+    /// administrator rights)
     Apply { file: PathBuf },
 }
 
+#[cfg(any(windows, test))]
 #[derive(Subcommand)]
 pub enum LimitAction {
     /// Show the configured limits and their current usage
@@ -49,6 +51,7 @@ pub enum LimitAction {
     },
 }
 
+#[cfg(any(windows, test))]
 fn scope(each: bool) -> LimitScope {
     if each {
         LimitScope::Each
@@ -57,6 +60,7 @@ fn scope(each: bool) -> LimitScope {
     }
 }
 
+#[cfg(any(windows, test))]
 /// Reads the service's configuration text.
 fn fetch(client: &mut Client) -> anyhow::Result<String> {
     match client.call(&Request::GetConfig)? {
@@ -66,6 +70,7 @@ fn fetch(client: &mut Client) -> anyhow::Result<String> {
     }
 }
 
+#[cfg(any(windows, test))]
 fn store(client: &mut Client, toml: String) -> anyhow::Result<()> {
     match client.call(&Request::SetConfig { toml })? {
         Response::Done => Ok(()),
@@ -74,6 +79,7 @@ fn store(client: &mut Client, toml: String) -> anyhow::Result<()> {
     }
 }
 
+#[cfg(any(windows, test))]
 pub fn app_limit(
     action: LimitAction,
     client: impl FnOnce() -> io::Result<Client>,
@@ -91,7 +97,7 @@ pub fn app_limit(
             if config.limits.is_empty() {
                 writeln!(
                     out,
-                    "No app limits. Add one with `wtm app-limit set <name> --cores N --memory SIZE`."
+                    "No app limits. Add one with `mtm app-limit set <name> --cores N --memory SIZE`."
                 )?;
             } else {
                 writeln!(
@@ -311,7 +317,7 @@ mod tests {
     fn unreachable_service_is_reported() {
         let refused = || Err(io::Error::new(io::ErrorKind::NotFound, "no pipe"));
         let e = run(Action::Show, refused, &mut Vec::new()).unwrap_err();
-        assert_eq!(e.to_string(), "RustWTM service not reachable (no pipe)");
+        assert_eq!(e.to_string(), "RustMTM service not reachable (no pipe)");
     }
 
     fn limit_text(

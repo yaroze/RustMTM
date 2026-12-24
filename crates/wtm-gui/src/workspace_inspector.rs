@@ -129,7 +129,7 @@ fn rate(value: f64) -> String {
 }
 
 /// The system overview; `true` when the user asked the AI assistant about
-/// this PC.
+/// this Mac.
 pub fn show(ui: &mut Ui, data: &Data) -> bool {
     let mut ask_ai = false;
     overview(ui, data, &mut ask_ai);
@@ -167,9 +167,9 @@ fn overview(ui: &mut Ui, data: &Data, ask_ai: &mut bool) {
         ui.ctx().copy_text(text.clone());
     }
     if ui
-        .add(egui::Button::new(crate::i18n::tr("Ask AI about this PC")).small())
+        .add(egui::Button::new(crate::i18n::tr("Ask AI about this Mac")).small())
         .on_hover_text(crate::i18n::tr(
-            "What slows this PC down and what to change, from your AI provider",
+            "What slows this Mac down and what to change, from your AI provider",
         ))
         .clicked()
     {

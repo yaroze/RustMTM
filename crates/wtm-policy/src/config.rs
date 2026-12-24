@@ -13,7 +13,10 @@ use crate::rules::Rule;
 use crate::swarm::SwarmConfig;
 
 /// Written to disk on first start; parses to `Config::default()`.
+#[cfg(windows)]
 pub const DEFAULT_CONFIG_TOML: &str = include_str!("default_config.toml");
+#[cfg(not(windows))]
+pub const DEFAULT_CONFIG_TOML: &str = include_str!("macos/default_config.toml");
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -28,7 +31,7 @@ pub struct Config {
     pub memory_guard: MemoryGuardConfig,
     /// Warns about hundreds of copies of one program.
     pub swarm: SwarmConfig,
-    /// CPU and memory kept for RustWTM itself.
+    /// CPU and memory kept for RustMTM itself.
     pub reserve: ReserveConfig,
     /// Calms background apps while a full-screen app is in front.
     pub game_mode: GameModeConfig,
@@ -120,7 +123,7 @@ impl Default for GovernorConfig {
                 Action::CpuCapRelative(0.5),
                 Action::CpuCapRelative(0.25),
             ],
-            exempt: vec!["explorer.exe".into(), "Taskmgr.exe".into()],
+            exempt: crate::DESKTOP.map(String::from).to_vec(),
             protect_foreground: true,
         }
     }
@@ -262,6 +265,9 @@ pub fn set_config_value(
 }
 
 fn validate_block(name: &str) -> Result<(), String> {
+    if !cfg!(any(windows, debug_assertions)) {
+        return Err("programs cannot be blocked on this system".into());
+    }
     if name.contains(['\\', '/', '*', '?', '"']) || name.trim() != name {
         return Err("must be a plain file name like pp.exe (no path or wildcards)".into());
     }
@@ -272,8 +278,8 @@ fn validate_block(name: &str) -> Result<(), String> {
         return Err("must be at most 255 characters".into());
     }
     // Blocking these breaks signing in, elevation (and with it the way back:
-    // an elevated RustWTM or editor), services, consoles or installers,
-    // RustWTM's own updates included.
+    // an elevated RustMTM or editor), services, consoles or installers,
+    // RustMTM's own updates included.
     const NEVER: [&str; 15] = [
         "explorer.exe",
         "rustwtm.exe",
@@ -304,6 +310,16 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_fresh_mac_install_only_acts_when_asked() {
+        let c = Config::from_toml(include_str!("../../../scripts/macos-config.toml")).unwrap();
+        assert!(!c.dry_run);
+        assert!(!c.governor.enabled && !c.insights.enabled && !c.memory_guard.enabled);
+        assert!(!c.swarm.enabled && !c.reserve.rescue_core && !c.game_mode.enabled);
+        assert!(c.block.is_empty() && c.rules.is_empty() && c.limits.is_empty());
+        assert!(c.kill.is_empty() && c.pins.is_empty());
+    }
+
+    #[test]
     fn single_values_are_set_keeping_comments() {
         let text =
             "# top\ndry_run = true  # safe\n\n[governor]\n# how high\nhigh_cpu_percent = 90.0\n";
@@ -327,6 +343,8 @@ mod tests {
         assert!(set_config_value("not toml [", "", "x", 1i64).is_err());
     }
 
+    // Only Windows can block programs.
+    #[cfg(windows)]
     #[test]
     fn block_names_must_be_plain_unprotected_executables() {
         let config = |name: &str| Config {

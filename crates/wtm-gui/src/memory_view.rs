@@ -30,7 +30,7 @@ fn parts(c: &Composition, ui: &Ui) -> Option<[Part; 4]> {
             label: crate::i18n::tr("In use"),
             bytes: in_use,
             color: crate::theme::memory(),
-            hint: crate::i18n::tr("Used by programs, drivers and Windows."),
+            hint: crate::i18n::tr("Used by programs, drivers and macOS."),
         },
         Part {
             label: crate::i18n::tr("Modified"),
@@ -73,14 +73,14 @@ pub fn show(ui: &mut Ui, composition: Option<&Composition>) {
     }
     ui.horizontal_wrapped(|ui| {
         let mut facts = vec![
-            (crate::i18n::tr("Paged pool"), c.paged_pool, crate::i18n::tr("Kernel memory that Windows may move to disk.")),
+            (crate::i18n::tr("Paged pool"), c.paged_pool, crate::i18n::tr("Kernel memory that macOS may move to disk.")),
             (crate::i18n::tr("Non-paged pool"), c.nonpaged_pool, crate::i18n::tr("Kernel memory that must stay in RAM. Steady growth points to a driver leak.")),
         ];
         if let Some(cached) = c.cached() {
             facts.push((crate::i18n::tr("Cached"), cached, crate::i18n::tr("Standby and modified pages together.")));
         }
         if let Some(reserved) = c.hardware_reserved() {
-            facts.push((crate::i18n::tr("Hardware reserved"), reserved, crate::i18n::tr("Installed memory kept by firmware, integrated graphics or devices; Windows cannot use it.")));
+            facts.push((crate::i18n::tr("Hardware reserved"), reserved, crate::i18n::tr("Installed memory kept by firmware, integrated graphics or devices; macOS cannot use it.")));
         }
         for (i, (label, bytes, hint)) in facts.into_iter().enumerate() {
             if i > 0 {

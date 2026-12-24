@@ -12,12 +12,33 @@ const MAX_STATS: usize = 16;
 const REQUEST_TIME: Duration = Duration::from_millis(750);
 pub const STALE: Duration = Duration::from_secs(30);
 
+const DEFAULT_HOST: &str = if cfg!(windows) {
+    "npipe:////./pipe/docker_engine"
+} else {
+    "unix:///var/run/docker.sock"
+};
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Endpoint {
     pub context: String,
     pub pipe: String,
 }
 impl Endpoint {
+    #[cfg(not(windows))]
+    pub fn from_host(context: String, host: &str) -> Result<Self, String> {
+        let socket = host
+            .strip_prefix("unix://")
+            .ok_or("Only local Docker sockets are supported")?;
+        // The longest path a socket can have.
+        if !socket.starts_with('/') || socket.len() > 103 || socket.contains(char::is_control) {
+            return Err("Invalid local Docker socket".into());
+        }
+        Ok(Self {
+            context,
+            pipe: socket.to_owned(),
+        })
+    }
+    #[cfg(windows)]
     pub fn from_host(context: String, host: &str) -> Result<Self, String> {
         let suffix = host
             .strip_prefix("npipe:////./pipe/")
@@ -39,7 +60,10 @@ impl Endpoint {
     pub fn discover() -> Result<Self, String> {
         let home = std::env::var_os("DOCKER_CONFIG")
             .map(std::path::PathBuf::from)
-            .or_else(|| std::env::var_os("USERPROFILE").map(|p| Path::new(&p).join(".docker")))
+            .or_else(|| {
+                std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
+                    .map(|p| Path::new(&p).join(".docker"))
+            })
             .ok_or("Docker user configuration directory is unavailable")?;
         Self::resolve(
             &home,
@@ -73,7 +97,7 @@ impl Endpoint {
             .filter(|s| !s.is_empty())
             .unwrap_or("default".into());
         if context == "default" {
-            return Self::from_host(context, "npipe:////./pipe/docker_engine");
+            return Self::from_host(context, DEFAULT_HOST);
         }
         let entries = std::fs::read_dir(home.join("contexts/meta"))
             .map_err(|_| "Docker context metadata is unavailable")?;
@@ -782,17 +806,23 @@ mod tests {
     use serde_json::json;
     use std::sync::atomic::AtomicBool;
     fn endpoint() -> Endpoint {
-        Endpoint::from_host("test".into(), "npipe:////./pipe/docker_engine").unwrap()
+        Endpoint::from_host("test".into(), DEFAULT_HOST).unwrap()
     }
     fn stats(cpu: u64, system: u64, bytes: u64, sample: &str) -> Value {
         json!({"read":sample,"cpu_stats":{"cpu_usage":{"total_usage":cpu},"system_cpu_usage":system,"online_cpus":4},"memory_stats":{"usage":1000,"limit":4000,"stats":{"inactive_file":100}},"networks":{"eth0":{"rx_bytes":bytes,"tx_bytes":bytes*2}},"blkio_stats":{"io_service_bytes_recursive":[{"op":"Read","value":bytes*3},{"op":"Write","value":bytes*4}]}})
     }
     #[test]
     fn docker_endpoint_is_local_and_request_safe() {
-        assert_eq!(endpoint().pipe, r"\\.\pipe\docker_engine");
+        let pipe = if cfg!(windows) {
+            r"\\.\pipe\docker_engine"
+        } else {
+            "/var/run/docker.sock"
+        };
+        assert_eq!(endpoint().pipe, pipe);
         for host in [
             "tcp://localhost:2375",
             "ssh://host",
+            "unix://relative.sock",
             "npipe:////remote/pipe/docker",
             "npipe:////./pipe/bad/name",
             "npipe:////./pipe/",
@@ -807,7 +837,12 @@ mod tests {
         let result = std::panic::catch_unwind(|| {
             std::fs::create_dir_all(root.join("contexts/meta/fixture")).unwrap();
             std::fs::write(root.join("config.json"),br#"{"currentContext":"desktop-linux","auths":{"private-registry":{"auth":"never logged"}}}"#).unwrap();
-            std::fs::write(root.join("contexts/meta/fixture/meta.json"),br#"{"Name":"desktop-linux","Endpoints":{"docker":{"Host":"npipe:////./pipe/dockerDesktopLinuxEngine"}}}"#).unwrap();
+            std::fs::write(
+                root.join("contexts/meta/fixture/meta.json"),
+                json!({"Name":"desktop-linux","Endpoints":{"docker":{"Host":DEFAULT_HOST}}})
+                    .to_string(),
+            )
+            .unwrap();
             assert_eq!(
                 Endpoint::resolve(&root, None, None).unwrap().context,
                 "desktop-linux"

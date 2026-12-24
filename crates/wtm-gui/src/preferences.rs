@@ -205,7 +205,7 @@ pub fn processes(
         ui,
         icon::LIST,
         crate::i18n::tr("Mark 32-bit and unsigned programs"),
-        crate::i18n::tr("Signatures are checked on this PC, without going online."),
+        crate::i18n::tr("Signatures are checked on this Mac, without going online."),
         &mut view.marks,
     );
     option_switch(
@@ -281,7 +281,7 @@ pub fn processes(
             &mut view.system.also_hide,
         );
         ui.weak(crate::i18n::tr(
-            "One program file name per line, for example notepad.exe.",
+            "One program file name per line, for example TextEdit.",
         ));
     });
     option_group(ui, crate::i18n::tr("Column layouts"));

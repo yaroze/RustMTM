@@ -23,13 +23,44 @@ mod history;
 mod ipc_server;
 mod logging;
 mod rescue;
+#[cfg_attr(target_os = "macos", path = "macos/service.rs")]
 mod service;
 #[cfg(feature = "telegram")]
 mod telegram;
 
 #[cfg(test)]
 mod test_util {
+    use std::process::Command;
     use std::time::{Duration, Instant};
+
+    /// A program that does nothing for a minute.
+    #[cfg(windows)]
+    pub fn idler() -> Command {
+        use std::os::windows::process::CommandExt;
+        let mut command = Command::new("cmd.exe");
+        command.raw_arg("/d /c ping -n 60 127.0.0.1");
+        command
+    }
+
+    /// A program that does nothing for a minute.
+    #[cfg(not(windows))]
+    pub fn idler() -> Command {
+        let mut command = Command::new("/bin/sleep");
+        command.arg("60");
+        command
+    }
+
+    /// What a copy of this test binary is given to only wait: macOS ends
+    /// copies of its own programs, such as `sleep`, as they start.
+    #[cfg(not(windows))]
+    pub const IDLE: [&str; 3] = ["--ignored", "--exact", "test_util::idles"];
+
+    #[cfg(not(windows))]
+    #[test]
+    #[ignore = "a program other tests start, not a test"]
+    fn idles() {
+        std::thread::sleep(Duration::from_secs(60));
+    }
 
     /// Polls `f` until it yields a value, failing the test after 30 s.
     pub fn wait_for<T>(what: &str, mut f: impl FnMut() -> Option<T>) -> T {
@@ -52,7 +83,7 @@ use clap::{Parser, Subcommand};
 use crate::ipc_server::EngineMsg;
 
 #[derive(Parser)]
-#[command(name = "wtm-service", version, about = "RustWTM governor service")]
+#[command(name = if cfg!(windows) { "wtm-service" } else { "mtm-service" }, version, about = "RustMTM governor service")]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -60,12 +91,19 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Register as an auto-start Windows service running as LocalSystem (elevated)
+    #[cfg_attr(
+        windows,
+        doc = "Register as an auto-start Windows service running as LocalSystem (elevated)"
+    )]
+    #[cfg_attr(
+        not(windows),
+        doc = "Register as a launch daemon that runs as root (needs sudo)"
+    )]
     Install,
-    /// Stop and remove the service, then clean up as `cleanup` does (elevated)
+    /// Stop and remove the service (needs administrator rights)
     Uninstall,
-    /// Remove RustWTM's blocked-program entries and firewall rules (elevated;
-    /// run by the MSI on uninstall)
+    /// Remove what the service left in the system
+    #[command(hide = cfg!(not(windows)))]
     Cleanup,
     /// Start the installed service
     Start,
@@ -73,15 +111,14 @@ enum Command {
     Stop,
     /// Run the engine in the foreground; Ctrl+C stops and rolls back
     Console {
-        /// Directory holding config.toml and logs (default: %ProgramData%\RustWTM)
+        /// Directory holding config.toml and logs (default: the installed service's)
         #[arg(long)]
         data_dir: Option<PathBuf>,
     },
-    /// Entry point used by the Service Control Manager
+    /// Entry point used by the system's service manager
     #[command(hide = true)]
     Service,
-    /// Make DIR a folder only SYSTEM and Administrators can change (used by
-    /// install.ps1; elevated)
+    /// Make DIR a folder only administrators can change (for the installer)
     #[command(hide = true)]
     PrepareInstallDir { dir: PathBuf },
 }
@@ -135,7 +172,7 @@ mod tests {
             (&["service"], "Service"),
             (&["console"], "Console"),
             (
-                &["prepare-install-dir", r"C:\Program Files\RustWTM"],
+                &["prepare-install-dir", r"C:\Program Files\RustMTM"],
                 "PrepareInstallDir",
             ),
         ] {
@@ -147,7 +184,7 @@ mod tests {
                 Command::Stop => "Stop",
                 Command::Service => "Service",
                 Command::PrepareInstallDir { dir } => {
-                    assert_eq!(dir, PathBuf::from(r"C:\Program Files\RustWTM"));
+                    assert_eq!(dir, PathBuf::from(r"C:\Program Files\RustMTM"));
                     "PrepareInstallDir"
                 }
                 Command::Console { data_dir } => {

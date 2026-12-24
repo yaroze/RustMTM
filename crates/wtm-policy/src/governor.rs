@@ -318,7 +318,11 @@ mod tests {
                 proc(11, "medium.exe", 20.0),
                 proc(12, "small.exe", 10.0),
                 proc(13, "exempt-me.exe", 50.0),
-                proc(4, "System", 60.0),
+                proc(
+                    crate::system_names::KERNEL.0,
+                    crate::system_names::KERNEL.1,
+                    60.0,
+                ),
                 proc(14, "idle.exe", 0.5),
             ]
         };

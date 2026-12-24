@@ -66,9 +66,9 @@ pub fn hosted_services(services: &[ServiceEntry]) -> HostedServices {
 /// Per-app summaries plus the service's current long-term findings.
 pub type AppHistory = (Vec<AppStats>, Vec<Finding>);
 
-const NO_SERVICE: &str = "Usage history is recorded by the RustWTM service";
-const NO_CONFIG: &str = "The configuration belongs to the RustWTM service";
-pub(crate) const NO_TELEGRAM: &str = "The Telegram bot runs in the RustWTM service";
+const NO_SERVICE: &str = "Usage history is recorded by the RustMTM service";
+const NO_CONFIG: &str = "The configuration belongs to the RustMTM service";
+pub(crate) const NO_TELEGRAM: &str = "The Telegram bot runs in the RustMTM service";
 
 /// Why `what` (one of the constants above) is unavailable: the service is not
 /// running, or it is another version that this window cannot talk to.
@@ -107,11 +107,11 @@ impl ServiceProblem {
                 )
             }
             Self::Newer => crate::i18n::format(
-                "{0}, but the installed service is newer than this window ({1}). Restart RustWTM, or update it with the latest installer.",
+                "{0}, but the installed service is newer than this window ({1}). Restart RustMTM, or update it with the latest installer.",
                 &[what.to_string(), error.to_string()],
             ),
             Self::Impostor => crate::i18n::format(
-                "{0}, but another program answers in its place, so RustWTM does not use it.",
+                "{0}, but another program answers in its place, so RustMTM does not use it.",
                 &[what.to_string()],
             ),
             Self::NotRunning => {
@@ -127,7 +127,7 @@ pub fn service_problem(error: Option<&str>) -> ServiceProblem {
     let Some(error) = error else {
         return ServiceProblem::NotRunning;
     };
-    if error.contains("not served by the RustWTM service") {
+    if error.contains("not served by the RustMTM service") {
         return ServiceProblem::Impostor;
     }
     if let Some(rest) = error.strip_prefix("service speaks protocol ")
@@ -191,7 +191,7 @@ pub struct History {
     /// window (the service does not send it); same length as `cores`.
     pub core_kernel: Vec<VecDeque<f32>>,
     /// The per-processor times of the previous sample.
-    core_times: Vec<wtm_sys::system::CpuTimes>,
+    pub(crate) core_times: Vec<wtm_sys::system::CpuTimes>,
     /// Each disk's, network adapter's and GPU's readings, aligned with
     /// `times`.
     pub devices: crate::device_facts::DeviceSeries,
@@ -392,7 +392,7 @@ pub struct Data {
         ProcessRef,
         Option<Result<crate::memory_map_view::MemoryList, String>>,
     )>,
-    /// The last "Find handle or DLL" search, filled in process by process.
+    /// The last "Find handle or dylib" search, filled in process by process.
     pub find: Option<crate::find_view::FindState>,
     /// The threads of a process, read each tick while the panel is drawn
     /// (`threads_wanted_ms`, Unix ms).
@@ -451,6 +451,8 @@ pub struct Data {
     /// The service's Telegram bot settings (admins only).
     pub telegram: Option<Result<wtm_policy::TelegramConfig, String>>,
     pub message: Option<(EventLevel, String)>,
+    /// The connected service takes this account's cooling requests.
+    pub may_cool: bool,
     /// The GUI runs with administrator rights.
     pub elevated: bool,
     /// Pops the window up when the CPU stays overloaded.
@@ -636,7 +638,7 @@ pub enum UiCommand {
     WatchExit(ProcessRef),
     /// Close and start again the Explorer that shows the desktop.
     RestartExplorer,
-    /// Open the real Windows Task Manager once, past RustWTM's replacement.
+    /// Open the real Windows Task Manager once, past RustMTM's replacement.
     OpenWindowsTaskManager,
     /// Disconnect or sign out a logon session.
     Session {
@@ -656,7 +658,7 @@ pub enum UiCommand {
         line: String,
         elevated: bool,
     },
-    /// Start RustWTM again with administrator rights and close this window.
+    /// Start RustMTM again with administrator rights and close this window.
     RestartElevated,
     /// Show a desktop notification with this already translated text.
     Notify(EventLevel, String),
@@ -762,6 +764,9 @@ pub struct Backend {
     tx: Sender<UiCommand>,
     /// Show desktop notifications for notable service events.
     pub notifications: Arc<AtomicBool>,
+    /// What the Dock icon shows, a `dock_icon::Choice`; the Dock's menu and
+    /// Settings change it.
+    pub dock_icon: Arc<std::sync::atomic::AtomicU8>,
     /// Native handle of the main window (0 until known), so it can be shown
     /// while the UI is hidden in the tray.
     pub window: Arc<AtomicIsize>,
@@ -797,6 +802,7 @@ impl Backend {
         }));
         let (tx, rx) = mpsc::channel();
         let notifications = Arc::new(AtomicBool::new(true));
+        let dock_icon = crate::dock_icon::Choice::shared();
         let window = Arc::new(AtomicIsize::new(0));
         let docker = crate::docker_worker::DockerWorker::new(
             &data,
@@ -811,6 +817,8 @@ impl Backend {
             data: data.clone(),
             ctx,
             notifications: notifications.clone(),
+            dock_icon: dock_icon.clone(),
+            dock_painter: Default::default(),
             window: window.clone(),
             raise: raise_window,
             calm: calm_window,
@@ -828,7 +836,8 @@ impl Backend {
             restart_explorer: wtm_sys::explorer::restart,
             native_task_manager: wtm_core::task_manager::open_windows_task_manager,
             foreground: wtm_core::foreground_fullscreen,
-            sampler: local_sampler(),
+            sampler: Sampler::new(),
+            local_trace: LocalTrace::default(),
             disk_trace: None,
             limiter: Limiter::new(),
             controls: None,
@@ -844,6 +853,7 @@ impl Backend {
             data,
             tx,
             notifications,
+            dock_icon,
             window,
             docker,
             worker: Some(worker),
@@ -881,6 +891,7 @@ impl Backend {
             data: Arc::new(Mutex::new(data)),
             tx,
             notifications: Arc::new(AtomicBool::new(true)),
+            dock_icon: crate::dock_icon::Choice::shared(),
             window: Arc::new(AtomicIsize::new(0)),
             docker: crate::docker_worker::DockerWorker::offline(),
             worker: None,
@@ -901,13 +912,15 @@ struct Worker {
     local_hardware: Option<wtm_core::hardware::LocalHardware>,
     /// When startup impact was last read.
     startup_impact_at: Option<Instant>,
-    /// When the firewall rules RustWTM made were last read.
+    /// When the firewall rules RustMTM made were last read.
     firewall_at: Option<Instant>,
     /// Reads the threads panel's process while it is shown.
     threads: crate::threads_view::ThreadReader,
     data: Arc<Mutex<Data>>,
     ctx: egui::Context,
     notifications: Arc<AtomicBool>,
+    dock_icon: Arc<std::sync::atomic::AtomicU8>,
+    dock_painter: crate::dock_icon::Painter,
     window: Arc<AtomicIsize>,
     /// Puts the window in front of everything for an alert.
     raise: fn(isize),
@@ -928,7 +941,7 @@ struct Worker {
     open: fn(&str) -> io::Result<()>,
     /// Runs a command line, optionally elevated.
     launch: fn(&str, bool) -> Result<(), String>,
-    /// Starts RustWTM elevated.
+    /// Starts RustMTM elevated.
     restart: fn() -> Result<(), String>,
     /// Restarts the desktop's Explorer.
     restart_explorer: fn() -> Result<wtm_sys::explorer::Restarted, String>,
@@ -949,6 +962,7 @@ struct Worker {
     /// The service measured since `sampler` last did: its next sample must
     /// not average over that time.
     sampler_paused: bool,
+    local_trace: LocalTrace,
     /// Reads the device facts of the Performance pages.
     facts: crate::device_facts::Collector,
 }
@@ -962,7 +976,7 @@ fn unexpected(r: Response) -> io::Error {
 
 /// Shown when the service hangs up, which it does every time it restarts
 /// (an update, "Restart" in Services).
-const RECONNECTING: &str = "The RustWTM service went away (it may be restarting); reconnecting…";
+const RECONNECTING: &str = "The RustMTM service went away (it may be restarting); reconnecting…";
 
 /// The warning for a connection that failed during a tick.
 fn lost_connection(e: &io::Error) -> String {
@@ -1002,11 +1016,11 @@ fn gui_error(error: &str, elevated: bool) -> String {
         .and_then(|rest| rest.strip_suffix(" (try an elevated prompt)"));
     match denied {
         Some(pid) if elevated => crate::i18n::format(
-            "access denied to process {0} (Windows protects it even from administrators)",
+            "access denied to process {0} (macOS protects it even from administrators)",
             &[pid.to_owned()],
         ),
         Some(pid) => crate::i18n::format(
-            "access denied to process {0} (restart RustWTM as administrator)",
+            "access denied to process {0} (restart RustMTM as administrator)",
             &[pid.to_owned()],
         ),
         None => error.to_owned(),
@@ -1035,6 +1049,7 @@ impl Worker {
             next_tick = Instant::now() + TICK;
             self.stop_idle_disk_trace();
             self.tick();
+            self.paint_dock();
             self.watch_cpu();
             self.check_exits();
             let seconds =
@@ -1046,6 +1061,12 @@ impl Worker {
                 last_periodic_repaint = Instant::now();
             }
         }
+    }
+
+    fn paint_dock(&mut self) {
+        let choice = crate::dock_icon::Choice::load(&self.dock_icon);
+        let data = self.data.lock().unwrap_or_else(PoisonError::into_inner);
+        self.dock_painter.paint(choice, &data.history);
     }
 
     fn tick(&mut self) {
@@ -1119,6 +1140,7 @@ impl Worker {
                         fill_history(&mut data.history, &points);
                     }
                     data.mode = Mode::Service { admin, verified };
+                    data.may_cool = may_cool(admin);
                     data.status = Some(status);
                     merge_events(&mut data.events, events, fresh);
                     if let Some(s) = snapshot {
@@ -1135,6 +1157,7 @@ impl Worker {
                     refresh_gui_objects(&self.data);
                     self.threads.refresh(&self.data);
                     self.sampler_paused = true;
+                    self.local_trace.stop(&mut self.sampler);
                     return;
                 }
                 Err(e) => {
@@ -1152,6 +1175,7 @@ impl Worker {
         if std::mem::take(&mut self.sampler_paused) {
             self.sampler.restart();
         }
+        self.local_trace.start(&mut self.sampler);
         let sample = self.sampler.sample();
         let lookups = sample
             .as_ref()
@@ -1398,7 +1422,7 @@ impl Worker {
             }
             UiCommand::SetCooling { channel, profile } => {
                 let result = match self.client.as_mut() {
-                    Some(client) if client.is_admin() => {
+                    Some(client) if may_cool(client.is_admin()) => {
                         match client.call(&Request::SetCooling { channel, profile }) {
                             Ok(Response::Done) => Ok(()),
                             Ok(other) => Err(unexpected(other).to_string()),
@@ -1406,7 +1430,7 @@ impl Worker {
                         }
                     }
                     _ => Err(crate::i18n::tr(
-                        "Cooling needs the matching RustWTM service and an elevated window",
+                        "Cooling needs the matching RustMTM service and an elevated window",
                     )
                     .into()),
                 };
@@ -1548,7 +1572,7 @@ impl Worker {
                         Err(e) if e.is_access_denied() => (
                             EventLevel::Warn,
                             crate::i18n::format(
-                                "Session {0}: access denied (run RustWTM as administrator)",
+                                "Session {0}: access denied (run RustMTM as administrator)",
                                 &[id.to_string()],
                             ),
                         ),
@@ -1582,7 +1606,7 @@ impl Worker {
                     }),
                     Err(e) if e.is_access_denied() => (EventLevel::Warn, {
                         crate::i18n::format(
-                            "Session {0}: access denied (run RustWTM as administrator)",
+                            "Session {0}: access denied (run RustMTM as administrator)",
                             &[format!("{}", id)],
                         )
                     }),
@@ -1623,6 +1647,11 @@ impl Worker {
                     })),
                 });
             }
+            UiCommand::RestartExplorer
+            | UiCommand::OpenWindowsTaskManager
+            | UiCommand::TaskManager(_)
+            | UiCommand::Firewall { .. }
+                if !crate::WINDOWS => {}
             UiCommand::RestartExplorer => {
                 let restart = self.restart_explorer;
                 self.in_background(move || {
@@ -1801,7 +1830,7 @@ impl Worker {
                 }
                 set_update(&data, UpdateState::Installing(release.clone()));
                 std::thread::spawn(move || {
-                    let dir = std::env::temp_dir().join("RustWTM-update");
+                    let dir = std::env::temp_dir().join("RustMTM-update");
                     let result = (updater.download)(&release, &dir).and_then(|msi| {
                         let exe = std::env::current_exe().map_err(|e| e.to_string())?;
                         (updater.install)(&msi, &exe, release.version)
@@ -2278,7 +2307,7 @@ impl Worker {
                     )
                 }),
             None => Err(crate::i18n::tr(
-                "Startup impact needs the RustWTM service or administrator rights.",
+                "Startup impact needs the RustMTM service or administrator rights.",
             )
             .to_owned()),
         }
@@ -2393,7 +2422,7 @@ impl Worker {
                     },
                     None if wtm_core::launch::is_elevated() => self.local_disk_activity(),
                     None => Err(crate::i18n::tr(
-                        "Which files are read and written needs the RustWTM service or administrator rights.",
+                        "Which files are read and written needs the RustMTM service or administrator rights.",
                     )
                     .to_owned()),
                 };
@@ -2577,7 +2606,7 @@ fn service_message(
         Ok(()) => (EventLevel::Info, format!("{op:?}: {name}")),
         Err(e) if e.is_access_denied() => (EventLevel::Warn, {
             crate::i18n::format(
-                "{0} {1}: access denied (run RustWTM as administrator)",
+                "{0} {1}: access denied (run RustMTM as administrator)",
                 &[format!("{:?}", op), name.to_string()],
             )
         }),
@@ -2885,7 +2914,7 @@ fn finish_check(data: &Mutex<Data>, state: UpdateState) {
     }
 }
 
-/// Shows the window above everything and keeps RustWTM responsive while
+/// Shows the window above everything and keeps RustMTM responsive while
 /// the machine is overloaded.
 fn raise_window(window: isize) {
     let _ = control::set_own_priority(wtm_core::control::PriorityClass::High);
@@ -2928,16 +2957,42 @@ fn update_process_history(
     }
 }
 
-/// The sampler used without the service. Started as administrator it also
-/// counts network bytes per process (an ETW session that needs the rights).
-fn local_sampler() -> Sampler {
-    let mut sampler = Sampler::new();
-    if wtm_core::launch::is_elevated() {
-        wtm_core::stop_trace_orphans(wtm_core::GUI_NET_TRACE);
-        let _ =
-            sampler.enable_network_trace(&wtm_core::trace_session_name(wtm_core::GUI_NET_TRACE));
+/// Whether the service takes cooling requests from this account. On macOS
+/// the window never runs as root, so there an administrator's account is
+/// enough; `may_cool` in the service decides.
+fn may_cool(admin: bool) -> bool {
+    #[cfg(not(windows))]
+    return admin || wtm_sys::token::may_administer();
+    #[cfg(windows)]
+    admin
+}
+
+/// The window's own count of network bytes per process (on Windows an ETW
+/// session, which needs administrator rights). It runs only while the
+/// service does not count them.
+#[derive(Default)]
+struct LocalTrace {
+    /// Not tried again until the service was there in between.
+    tried: bool,
+}
+
+impl LocalTrace {
+    fn start(&mut self, sampler: &mut Sampler) {
+        self.start_as(sampler, wtm_core::launch::is_elevated());
     }
-    sampler
+
+    fn start_as(&mut self, sampler: &mut Sampler, elevated: bool) {
+        if elevated && !std::mem::replace(&mut self.tried, true) {
+            wtm_core::stop_trace_orphans(wtm_core::GUI_NET_TRACE);
+            let _ = sampler
+                .enable_network_trace(&wtm_core::trace_session_name(wtm_core::GUI_NET_TRACE));
+        }
+    }
+
+    fn stop(&mut self, sampler: &mut Sampler) {
+        sampler.disable_network_trace();
+        self.tried = false;
+    }
 }
 
 /// Who signed a file, remembered per path: the same system DLLs appear in
@@ -3213,14 +3268,22 @@ fn trim<T>(q: &mut VecDeque<T>, max: usize) {
     }
 }
 
+/// A notification that names RustMTM as its source.
+fn toast() -> notify_rust::Notification {
+    #[allow(unused_mut)]
+    let mut toast = notify_rust::Notification::new();
+    #[cfg(windows)]
+    toast.app_id(APP_ID);
+    toast
+}
+
 fn notification(e: &Event) -> notify_rust::Notification {
     let title = match (&e.name, e.pid) {
-        (Some(name), Some(pid)) => format!("RustWTM: {name} ({pid})"),
-        _ => "RustWTM".to_owned(),
+        (Some(name), Some(pid)) => format!("RustMTM: {name} ({pid})"),
+        _ => "RustMTM".to_owned(),
     };
-    notify_rust::Notification::new()
-        .app_id(APP_ID)
-        .appname("RustWTM")
+    toast()
+        .appname("RustMTM")
         .summary(&title)
         .body(&crate::i18n::message(&e.message))
         .finalize()
@@ -3230,7 +3293,7 @@ fn notify(e: &Event) {
     let _ = notification(e).show();
 }
 
-/// Tells what became of the update the last RustWTM started: in the status
+/// Tells what became of the update the last RustMTM started: in the status
 /// bar and, from this window, in Events. The text is English, translated
 /// when shown, as the service's events are.
 pub fn tell_update(
@@ -3261,7 +3324,7 @@ pub fn tell_update(
         Outcome::WrongPublisher => (
             EventLevel::Error,
             format!(
-                "The update to {v} was stopped: the installer is not signed by this RustWTM's \
+                "The update to {v} was stopped: the installer is not signed by this RustMTM's \
                  publisher. Nothing was installed; download it from the release page instead."
             ),
         ),
@@ -3316,11 +3379,10 @@ fn container_event(notice: &crate::container_alerts::Notice) -> Event {
 
 /// The toast shown when Windows starts us instead of a blocked program.
 pub fn blocked_notification(name: &str) -> notify_rust::Notification {
-    notify_rust::Notification::new()
-        .app_id(APP_ID)
-        .appname("RustWTM")
+    toast()
+        .appname("RustMTM")
         .summary(crate::i18n::tr("Program blocked"))
-        .body(&{ crate::i18n::format("RustWTM prevented {0} from starting.", &[name.to_string()]) })
+        .body(&{ crate::i18n::format("RustMTM prevented {0} from starting.", &[name.to_string()]) })
         .finalize()
 }
 
@@ -3334,6 +3396,7 @@ pub fn reveal(path: &std::path::Path) -> io::Result<()> {
 }
 
 /// Opens Explorer with `path` selected.
+#[cfg(windows)]
 fn open_location(path: &str) -> io::Result<()> {
     use std::os::windows::process::CommandExt;
     // Explorer parses its own command line and needs the path quoted.
@@ -3343,17 +3406,35 @@ fn open_location(path: &str) -> io::Result<()> {
         .map(drop)
 }
 
-/// AppUserModelID used for toast notifications.
-const APP_ID: &str = "RustWTM.TaskManager";
+/// Opens Finder with `path` selected.
+#[cfg(not(windows))]
+fn open_location(path: &str) -> io::Result<()> {
+    let status = std::process::Command::new("/usr/bin/open")
+        .arg("-R")
+        .arg(path)
+        .stderr(std::process::Stdio::null())
+        .status()?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(io::Error::new(
+            io::ErrorKind::NotFound,
+            "Finder cannot show it",
+        ))
+    }
+}
 
-/// Registers the AppUserModelID under HKCU so notifications show "RustWTM"
+/// AppUserModelID used for toast notifications.
+const APP_ID: &str = "RustMTM.TaskManager";
+
+/// Registers the AppUserModelID under HKCU so notifications show "RustMTM"
 /// as their source. Per-user, no elevation needed; failures are harmless.
 pub fn register_app_id() {
     use winreg::RegKey;
     use winreg::enums::HKEY_CURRENT_USER;
     let path = format!(r"Software\Classes\AppUserModelId\{APP_ID}");
     if let Ok((key, _)) = RegKey::predef(HKEY_CURRENT_USER).create_subkey(path) {
-        let _ = key.set_value("DisplayName", &"RustWTM");
+        let _ = key.set_value("DisplayName", &"RustMTM");
     }
 }
 
@@ -3387,7 +3468,11 @@ mod tests {
         refresh_gui_objects(&data);
         assert!(data.lock().unwrap().gui_objects.contains_key(&me));
         let state = data.lock().unwrap().process_states.get(&me).copied();
-        assert!(matches!(state, Some((Some(_), Some(_)))), "{state:?}");
+        // macOS tells no program's hang protection.
+        assert!(
+            matches!(state, Some((dep, Some(_))) if dep.is_some() || cfg!(not(windows))),
+            "{state:?}"
+        );
         // No longer shown: forgotten.
         data.lock()
             .unwrap()
@@ -3397,7 +3482,6 @@ mod tests {
         assert!(data.lock().unwrap().gui_objects.is_empty());
         assert!(data.lock().unwrap().process_states.is_empty());
     }
-    use std::os::windows::process::CommandExt;
     use std::process::{Child, Command as Proc, Stdio};
 
     use wtm_core::control::Limits;
@@ -3411,10 +3495,26 @@ mod tests {
         }
     }
 
+    /// A program that does nothing for a minute.
+    fn idler() -> Proc {
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            let mut command = Proc::new("cmd.exe");
+            command.raw_arg("/d /c ping -n 60 127.0.0.1");
+            command
+        }
+        #[cfg(not(windows))]
+        {
+            let mut command = Proc::new("/bin/sleep");
+            command.arg("60");
+            command
+        }
+    }
+
     fn spawn() -> Guard {
         let g = Guard(
-            Proc::new("cmd.exe")
-                .raw_arg("/d /c ping -n 60 127.0.0.1")
+            idler()
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())
                 .stderr(Stdio::null())
@@ -3440,6 +3540,7 @@ mod tests {
             data: Arc::new(Mutex::new(Data::default())),
             tx,
             notifications: Arc::new(AtomicBool::new(true)),
+            dock_icon: crate::dock_icon::Choice::shared(),
             window: Arc::new(AtomicIsize::new(0)),
             docker: crate::docker_worker::DockerWorker::offline(),
             worker: Some(worker),
@@ -3458,6 +3559,8 @@ mod tests {
             data: Arc::new(Mutex::new(Data::default())),
             ctx: egui::Context::default(),
             notifications: Arc::new(AtomicBool::new(false)),
+            dock_icon: crate::dock_icon::Choice::shared(),
+            dock_painter: Default::default(),
             window: Arc::new(AtomicIsize::new(0)),
             raise: |_| {},
             calm: |_| {},
@@ -3486,9 +3589,24 @@ mod tests {
             limiter: Limiter::new(),
             controls: None,
             sampler_paused: false,
+            local_trace: LocalTrace::default(),
             facts: crate::device_facts::Collector::default(),
             program_marks: Default::default(),
         }
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn the_window_counts_network_bytes_only_while_the_service_does_not() {
+        let (mut trace, mut sampler) = (LocalTrace::default(), Sampler::new());
+        trace.start_as(&mut sampler, false);
+        assert!(!sampler.network_traced(), "not without the rights");
+        trace.start_as(&mut sampler, true);
+        assert!(sampler.network_traced());
+        trace.stop(&mut sampler);
+        assert!(!sampler.network_traced(), "the service counts them");
+        trace.start_as(&mut sampler, true);
+        assert!(sampler.network_traced(), "the service went away");
     }
 
     fn target_of(w: &Worker, pid: u32) -> ProcessRef {
@@ -4068,6 +4186,7 @@ mod tests {
         }
     }
 
+    #[cfg(windows)]
     /// Waits until the update state leaves `Checking` / `Installing`.
     fn settled(w: &Worker) -> UpdateState {
         let deadline = Instant::now() + Duration::from_secs(5);
@@ -4129,7 +4248,7 @@ mod tests {
                 Outcome::WrongPublisher,
                 EventLevel::Error,
                 "The update to 0.36.0 was stopped: the installer is not signed by this \
-                 RustWTM's publisher. Nothing was installed; download it from the release page \
+                 RustMTM's publisher. Nothing was installed; download it from the release page \
                  instead.",
             ),
             (
@@ -4158,6 +4277,8 @@ mod tests {
         }
     }
 
+    // The updater is for Windows installers.
+    #[cfg(windows)]
     #[test]
     fn checks_for_and_installs_updates_in_the_background() {
         let mut w = worker();
@@ -4195,7 +4316,7 @@ mod tests {
             })
         };
         w.updater.install = |msi, exe, version| {
-            assert!(msi.path.ends_with("RustWTM-update\\a.msi"));
+            assert!(msi.path.ends_with("RustMTM-update\\a.msi"));
             assert_eq!(version, (99, 0, 0), "the outcome names the release");
             assert_eq!(msi.sha256, [7; 32]);
             assert_eq!(exe, std::env::current_exe().unwrap());
@@ -4452,7 +4573,21 @@ mod tests {
                 command,
             });
             let (level, text) = message(&w);
-            assert_eq!(level, EventLevel::Info, "{command:?}: {text}");
+            // What macOS has no counterpart for says so.
+            let missing = cfg!(not(windows))
+                && matches!(
+                    command,
+                    Command::Affinity(_)
+                        | Command::AffinityTier(_)
+                        | Command::Limit(_)
+                        | Command::Unlimit
+                        | Command::TrimMemory
+                );
+            if missing {
+                assert_eq!(level, EventLevel::Warn, "{command:?}: {text}");
+            } else {
+                assert_eq!(level, EventLevel::Info, "{command:?}: {text}");
+            }
         }
         assert!(matches!(&w.data().details, Some((r, Ok(_))) if *r == t));
         w.handle(UiCommand::Control {
@@ -4469,9 +4604,9 @@ mod tests {
 
         // A protected process is refused with a warning.
         let system = ProcessRef {
-            pid: 4,
+            pid: if cfg!(windows) { 4 } else { 1 },
             create_time: 0,
-            name: "System".into(),
+            name: if cfg!(windows) { "System" } else { "launchd" }.into(),
         };
         w.handle(UiCommand::Control {
             target: system,
@@ -4486,7 +4621,7 @@ mod tests {
             ServiceOp::StartType(StartType::Manual),
         ] {
             w.handle(UiCommand::Service {
-                name: "NoSuchServiceForRustWTMTests".into(),
+                name: "NoSuchServiceForRustMTMTests".into(),
                 op,
             });
             assert_eq!(message(&w).0, EventLevel::Warn, "{op:?}");
@@ -4625,6 +4760,8 @@ mod tests {
         })
     }
 
+    // macOS has no limits to set.
+    #[cfg(windows)]
     #[test]
     fn a_limit_set_without_the_service_is_lifted_here_once_it_runs() {
         let child = spawn();
@@ -5274,7 +5411,7 @@ mod tests {
             Older
         );
         assert_eq!(
-            service_problem(Some("the pipe is not served by the RustWTM service")),
+            service_problem(Some("the pipe is not served by the RustMTM service")),
             Impostor
         );
         let data = Mutex::new(Data {
@@ -5283,9 +5420,9 @@ mod tests {
         });
         let text = without_service(&data, NO_CONFIG);
         assert!(text.contains("newer than this window"), "{text}");
-        assert!(text.contains("Restart RustWTM"), "{text}");
+        assert!(text.contains("Restart RustMTM"), "{text}");
         data.lock().unwrap().service_error =
-            Some("the pipe is not served by the RustWTM service".into());
+            Some("the pipe is not served by the RustMTM service".into());
         assert!(without_service(&data, NO_CONFIG).contains("another program"));
     }
 
@@ -5294,11 +5431,11 @@ mod tests {
         let denied = "access denied to process 42 (try an elevated prompt)";
         assert_eq!(
             gui_error(denied, false),
-            "access denied to process 42 (restart RustWTM as administrator)"
+            "access denied to process 42 (restart RustMTM as administrator)"
         );
         assert_eq!(
             gui_error(denied, true),
-            "access denied to process 42 (Windows protects it even from administrators)"
+            "access denied to process 42 (macOS protects it even from administrators)"
         );
         assert_eq!(
             gui_error("process 42 no longer exists", false),
@@ -5313,7 +5450,7 @@ mod tests {
         );
         let text = data.message.unwrap().1;
         assert!(
-            text.ends_with("(restart RustWTM as administrator)"),
+            text.ends_with("(restart RustMTM as administrator)"),
             "{text}"
         );
         assert!(data.events[0].message.ends_with("as administrator)"));
@@ -5555,6 +5692,8 @@ mod tests {
         assert!(text.starts_with("Start Fax failed"), "{text}");
     }
 
+    // launchd would remember the made-up entry for good.
+    #[cfg(windows)]
     #[test]
     fn toggling_a_startup_entry_reports_and_reloads() {
         use winreg::RegKey;
@@ -5573,7 +5712,7 @@ mod tests {
                 }
             }
         }
-        let name = format!("RustWTM-gui-test-{}", std::process::id());
+        let name = format!("RustMTM-gui-test-{}", std::process::id());
         let _cleanup = Cleanup(name.clone());
         let mut w = worker();
         w.handle(UiCommand::SetStartup {
@@ -5700,10 +5839,10 @@ mod tests {
         let n = notification(&e);
         assert_eq!(
             (n.summary.as_str(), n.body.as_str()),
-            ("RustWTM: x.exe (5)", "body")
+            ("RustMTM: x.exe (5)", "body")
         );
         e.pid = None;
-        assert_eq!(notification(&e).summary, "RustWTM");
+        assert_eq!(notification(&e).summary, "RustMTM");
     }
 
     static OPENED: Mutex<Vec<String>> = Mutex::new(Vec::new());
@@ -5755,7 +5894,7 @@ mod tests {
     fn blocked_notification_names_the_program() {
         let n = blocked_notification("xmrig.exe");
         assert_eq!(n.summary, "Program blocked");
-        assert_eq!(n.body, "RustWTM prevented xmrig.exe from starting.");
+        assert_eq!(n.body, "RustMTM prevented xmrig.exe from starting.");
     }
 
     #[test]
@@ -5843,7 +5982,8 @@ mod tests {
             p.unwrap().create_time
         });
         let d = data.lock().unwrap();
-        assert!(d.image_paths[&me].to_lowercase().ends_with(".exe"));
+        let own = std::env::current_exe().unwrap();
+        assert_eq!(std::path::Path::new(&d.image_paths[&me]), own);
         assert!(!d.command_lines[&me].is_empty());
         drop(d);
         let again = Lookups::fetch(&data, &snap.processes);
@@ -5893,7 +6033,10 @@ mod tests {
             std::slice::from_ref(me),
         );
         let path = data.lock().unwrap().image_paths[&(me.pid, me.create_time)].clone();
-        assert!(path.to_lowercase().ends_with(".exe"), "{path}");
+        assert_eq!(
+            std::path::Path::new(&path),
+            std::env::current_exe().unwrap()
+        );
         refresh_icons(&data);
         assert!(data.lock().unwrap().icons.contains_key(&path));
         assert_eq!(
@@ -5902,7 +6045,8 @@ mod tests {
                 .descriptions
                 .get(&path)
                 .and_then(Option::as_deref),
-            Some("RustWTM task manager")
+            // On macOS only apps in a bundle have one.
+            cfg!(windows).then_some("RustMTM task manager")
         );
         // Nothing new: no further work.
         let before = data.lock().unwrap().icons.len();

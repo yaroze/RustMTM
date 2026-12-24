@@ -253,8 +253,15 @@ pub struct Collector {
     health_at: Option<Instant>,
 }
 
+/// Swap files are kept on the startup volume.
+#[cfg(not(windows))]
+fn page_file_drives() -> Vec<String> {
+    vec!["/".into()]
+}
+
 /// Drives in Windows' list of page files in use
 /// (`\??\C:\pagefile.sys` entries of `ExistingPageFiles`).
+#[cfg(windows)]
 fn page_file_drives() -> Vec<String> {
     use winreg::RegKey;
     use winreg::enums::HKEY_LOCAL_MACHINE;
@@ -265,6 +272,7 @@ fn page_file_drives() -> Vec<String> {
         .unwrap_or_default()
 }
 
+#[cfg(windows)]
 fn drives_of(files: &[String]) -> Vec<String> {
     let mut drives: Vec<String> = files
         .iter()
@@ -337,16 +345,28 @@ impl Collector {
                 .iter()
                 .filter_map(|n| wtm_sys::physical_disk::read(*n).ok())
                 .collect();
-            f.system_drive = std::env::var("SystemDrive")
-                .ok()
-                .map(|d| d.trim_end_matches('\\').to_ascii_uppercase());
+            f.system_drive = if cfg!(windows) {
+                std::env::var("SystemDrive")
+                    .ok()
+                    .map(|d| d.trim_end_matches('\\').to_ascii_uppercase())
+            } else {
+                Some("/".into())
+            };
             f.page_file_drives = page_file_drives();
             self.disks_for = numbers;
         }
         if changed || due(self.volumes_at, VOLUMES_EVERY, now) {
             let roots: Vec<String> = disks
                 .iter()
-                .flat_map(|(_, letters)| letters.iter().map(|l| format!("{l}\\")))
+                .flat_map(|(_, letters)| {
+                    letters.iter().map(|l| {
+                        if cfg!(windows) {
+                            format!("{l}\\")
+                        } else {
+                            l.clone()
+                        }
+                    })
+                })
                 .collect();
             f.volumes = wtm_sys::volumes::volumes_at(&roots);
             self.volumes_at = Some(now);
@@ -439,6 +459,7 @@ mod tests {
         assert!(!reads_health(None), "identity not read yet");
     }
 
+    #[cfg(windows)]
     #[test]
     fn page_files_name_their_drives() {
         let files = [

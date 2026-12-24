@@ -185,7 +185,7 @@ pub fn readings(
         };
         Reading {
             value,
-            tooltip: format!("RustWTM · {label}: {text}{source}")
+            tooltip: format!("RustMTM · {label}: {text}{source}")
                 .chars()
                 .take(120)
                 .collect(),
@@ -257,9 +257,9 @@ pub fn settings(ui: &mut Ui, prefs: &mut Preferences, data: &crate::backend::Dat
     option_switch(
         ui,
         icon::MONITOR,
-        crate::i18n::tr("Keep the RustWTM logo icon"),
+        crate::i18n::tr("Keep the RustMTM logo icon"),
         crate::i18n::tr(
-            "The logo stays available if no number icon is active. Windows controls which icons are pinned.",
+            "The logo stays available if no number icon is active. macOS controls which icons are pinned.",
         ),
         &mut prefs.show_logo,
     );
@@ -412,7 +412,7 @@ mod tests {
         h.get_by_label("Graphics card · GPU core").click();
         h.run();
         assert_eq!(h.state().sensor, "temp");
-        h.get_by_label("Keep the RustWTM logo icon").click();
+        h.get_by_label("Keep the RustMTM logo icon").click();
         h.run();
         assert!(!h.state().show_logo);
     }

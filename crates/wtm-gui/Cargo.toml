@@ -1,6 +1,6 @@
 [package]
 name = "wtm-gui"
-description = "RustWTM graphical task manager"
+description = "RustMTM graphical task manager"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -44,9 +44,15 @@ raw-window-handle = "0.6.2"
 serde.workspace = true
 serde_json.workspace = true
 tray-icon.workspace = true
+
+[target.'cfg(windows)'.dependencies]
 winreg.workspace = true
 
+[target.'cfg(not(windows))'.dependencies]
+wtm-noreg = { path = "../wtm-noreg" }
+
 [build-dependencies]
+serde_json.workspace = true
 winresource.workspace = true
 
 [lints]

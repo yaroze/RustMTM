@@ -17,6 +17,13 @@ use crate::processes::Intent;
 
 use crate::theme::load_color;
 
+/// What installs the service, run with administrator rights.
+pub(crate) const INSTALL_SERVICE: &str = if cfg!(windows) {
+    "wtm-service install\nwtm-service start"
+} else {
+    "scripts/install-macos.sh"
+};
+
 /// Half the machine is alarming; one full core is worth noticing. Less is
 /// ordinary text.
 fn app_color(cpu: f32, logical_cpus: u32) -> Option<Color32> {
@@ -895,7 +902,7 @@ pub(crate) fn game_text(game: &wtm_ipc::GameStatus) -> String {
 pub(crate) fn rescue_text(rescue: &wtm_ipc::RescueStatus) -> String {
     let cpus: Vec<_> = rescue.cpus.iter().map(u8::to_string).collect();
     crate::i18n::format(
-        "Rescue core active: CPU {0} kept free for RustWTM and Windows, {1} apps moved off it",
+        "Rescue core active: CPU {0} kept free for RustMTM and macOS, {1} apps moved off it",
         &[cpus.join(", "), rescue.moved.to_string()],
     )
 }
@@ -1391,25 +1398,27 @@ pub fn overview(
     } else {
         vec![(&avail_mem, crate::theme::memory())]
     };
-    crate::theme::card_with(ui, crate::i18n::tr("System Toolkit"), &tk_parts, |ui| {
-        ui.horizontal_wrapped(|ui| {
-            for (subtab, label) in [
-                (0, crate::i18n::tr("Risk Scan")),
-                (1, crate::i18n::tr("Disk Cleanup")),
-                (2, crate::i18n::tr("RAM Cleaner")),
-                (3, crate::i18n::tr("Scheduled Tasks")),
-                (4, crate::i18n::tr("Windows Tweaks")),
-                (5, crate::i18n::tr("Repair & Network")),
-            ] {
-                if ui
-                    .add(egui::Button::new(label).min_size(egui::vec2(126.0, 28.0)))
-                    .clicked()
-                {
-                    intents.push(Intent::ShowToolkit(subtab));
+    if cfg!(windows) {
+        crate::theme::card_with(ui, crate::i18n::tr("System Toolkit"), &tk_parts, |ui| {
+            ui.horizontal_wrapped(|ui| {
+                for (subtab, label) in [
+                    (0, crate::i18n::tr("Risk Scan")),
+                    (1, crate::i18n::tr("Disk Cleanup")),
+                    (2, crate::i18n::tr("RAM Cleaner")),
+                    (3, crate::i18n::tr("Scheduled Tasks")),
+                    (4, crate::i18n::tr("Windows Tweaks")),
+                    (5, crate::i18n::tr("Repair & Network")),
+                ] {
+                    if ui
+                        .add(egui::Button::new(label).min_size(egui::vec2(126.0, 28.0)))
+                        .clicked()
+                    {
+                        intents.push(Intent::ShowToolkit(subtab));
+                    }
                 }
-            }
+            });
         });
-    });
+    }
     if ui
         .small_button(crate::i18n::tr("Customize Overview…"))
         .on_hover_text(crate::i18n::tr("Choose the cards and their order"))
@@ -1454,7 +1463,7 @@ fn busiest_table(
                         if crate::context_actions::action(ui, crate::i18n::tr("Show in Processes")) {
                             intents.push(Intent::Reveal(first.clone()));
                         }
-                        if crate::context_actions::action(ui, crate::i18n::tr("Limit…")) {
+                        if cfg!(windows) && crate::context_actions::action(ui, crate::i18n::tr("Limit…")) {
                             intents.push(Intent::LimitApp(a.name.to_owned()));
                         }
                     });
@@ -1491,7 +1500,7 @@ fn busiest_table(
                                     .push(Intent::Command(t.clone(), Command::EcoQos(EcoQos::On)));
                             }
                         }
-                        if ui
+                        if cfg!(windows) && ui
                             .button(crate::i18n::tr("Free memory"))
                             .on_hover_text(crate::i18n::tr(
                                 "Move this app's memory to the standby list; it comes back as needed.",
@@ -1502,7 +1511,7 @@ fn busiest_table(
                                 intents.push(Intent::Command(t.clone(), Command::TrimMemory));
                             }
                         }
-                        if ui
+                        if cfg!(windows) && ui
                             .button(crate::i18n::tr("Limit…"))
                             .on_hover_text(crate::i18n::tr(
                                 "Give this app a permanent CPU / memory budget.",
@@ -1564,7 +1573,7 @@ fn recent_actions(ui: &mut Ui, data: &Data) {
         .collect();
     if recent.is_empty() {
         ui.weak(crate::i18n::tr(
-            "Nothing yet. RustWTM steps in when the machine is overloaded or a rule matches.",
+            "Nothing yet. RustMTM steps in when the machine is overloaded or a rule matches.",
         ));
     }
     // A timeline: a dot per action in the colour of its level, joined by a
@@ -1620,33 +1629,37 @@ fn protection(ui: &mut Ui, data: &Data, commands: &mut Vec<UiCommand>) {
             crate::theme::colored(ui, crate::theme::warn(), {
                 let __wtm_i18n_0 = &(env!("CARGO_PKG_VERSION"));
                 crate::i18n::format(
-                    "The installed RustWTM service is a different version ({0}), so nothing is limited automatically. Update it with the installer of version {1}.",
+                    "The installed RustMTM service is a different version ({0}), so nothing is limited automatically. Update it with the installer of version {1}.",
                     &[error.to_string(), __wtm_i18n_0.to_string()],
                 )
             });
-            ui.hyperlink_to(
-                crate::i18n::tr("Download the latest release"),
-                format!("{}/releases/latest", crate::about::REPO),
-            );
+            if crate::WINDOWS {
+                ui.hyperlink_to(
+                    crate::i18n::tr("Download the latest release"),
+                    format!("{}/releases/latest", crate::about::REPO),
+                );
+            }
         } else if problem == crate::backend::ServiceProblem::Newer {
             crate::theme::colored(
                 ui,
                 crate::theme::warn(),
                 crate::i18n::format(
-                    "The installed RustWTM service is newer than this window ({0}). Restart RustWTM to use it; if this window stays older, update it with the latest installer.",
+                    "The installed RustMTM service is newer than this window ({0}). Restart RustMTM to use it; if this window stays older, update it with the latest installer.",
                     &[error.to_string()],
                 ),
             );
-            ui.hyperlink_to(
-                crate::i18n::tr("Download the latest release"),
-                format!("{}/releases/latest", crate::about::REPO),
-            );
+            if crate::WINDOWS {
+                ui.hyperlink_to(
+                    crate::i18n::tr("Download the latest release"),
+                    format!("{}/releases/latest", crate::about::REPO),
+                );
+            }
         } else if problem == crate::backend::ServiceProblem::Impostor {
             crate::theme::colored(
                 ui,
                 crate::theme::warn(),
                 crate::i18n::tr(
-                    "Another program answers in place of the RustWTM service, so RustWTM does not use it and nothing is limited automatically.",
+                    "Another program answers in place of the RustMTM service, so RustMTM does not use it and nothing is limited automatically.",
                 ),
             );
         } else {
@@ -1654,13 +1667,13 @@ fn protection(ui: &mut Ui, data: &Data, commands: &mut Vec<UiCommand>) {
                 ui,
                 crate::theme::warn(),
                 crate::i18n::tr(
-                    "The RustWTM service is not running, so nothing is limited automatically.",
+                    "The RustMTM service is not running, so nothing is limited automatically.",
                 ),
             );
             ui.label(crate::i18n::tr(
                 "Install and start it from an elevated prompt:",
             ));
-            ui.code("wtm-service install\nwtm-service start");
+            ui.code(INSTALL_SERVICE);
         }
         return;
     }

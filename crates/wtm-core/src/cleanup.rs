@@ -2,9 +2,12 @@
 //! protection, and optional minimum file-age guards.
 
 use std::fs;
+#[cfg(windows)]
 use std::os::windows::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
+#[cfg(not(windows))]
+use wtm_sys::windowless::MetadataExt;
 
 use serde::{Deserialize, Serialize};
 
@@ -151,6 +154,10 @@ fn process_file(
     delete: bool,
     stats: &mut WalkStats,
 ) {
+    // Not sockets or pipes, which macOS keeps among temporary files.
+    if !md.is_file() {
+        return;
+    }
     if let Some(age) = min_age {
         let old_enough = md
             .modified()
@@ -244,6 +251,7 @@ fn run_category(cat: &CleanupCategory, delete: bool) -> WalkStats {
 }
 
 /// Builds the default list of Windows cleanup categories.
+#[cfg(windows)]
 pub fn default_categories() -> Vec<CleanupCategory> {
     let local = env_dir("LOCALAPPDATA");
     let pdata = env_dir("ProgramData");
@@ -404,6 +412,109 @@ pub fn default_categories() -> Vec<CleanupCategory> {
     cats
 }
 
+/// Builds the default list of macOS cleanup categories.
+#[cfg(not(windows))]
+pub fn default_categories() -> Vec<CleanupCategory> {
+    let home = env_dir("HOME");
+    let caches = home.as_ref().map(|h| h.join("Library/Caches"));
+    let days = |n: u64| Some(Duration::from_secs(n * 24 * 60 * 60));
+    let dirs = |base: &Option<PathBuf>, names: &[&str]| -> Vec<CleanupTarget> {
+        base.iter()
+            .flat_map(|b| names.iter().map(|n| CleanupTarget::Dir(b.join(n))))
+            .collect()
+    };
+
+    let mut cats = Vec::new();
+    let mut push = |id: &'static str,
+                    name: &'static str,
+                    description: &'static str,
+                    default_enabled: bool,
+                    min_age: Option<Duration>,
+                    targets: Vec<CleanupTarget>| {
+        cats.push(CleanupCategory {
+            id,
+            name,
+            description,
+            default_enabled,
+            min_age,
+            targets,
+            bytes: 0,
+            files: 0,
+            skipped: 0,
+            scanned: false,
+            freed_bytes: 0,
+        });
+    };
+
+    // An open file can be deleted here, so only what macOS itself would
+    // clear is offered, and only on request.
+    push(
+        "temp",
+        "Temporary files",
+        "Your temporary folder's files not changed for a week.",
+        false,
+        days(7),
+        vec![CleanupTarget::Dir(std::env::temp_dir())],
+    );
+    push(
+        "logs",
+        "Logs & crash reports",
+        "Your apps' logs and crash reports older than a week.",
+        true,
+        days(7),
+        dirs(&home, &["Library/Logs"]),
+    );
+
+    let mut browser = dirs(
+        &caches,
+        &[
+            "Google/Chrome",
+            "Microsoft Edge",
+            "BraveSoftware/Brave-Browser",
+            "Vivaldi",
+        ],
+    );
+    if let Some(c) = &caches {
+        for profile in subdirs(&c.join("Firefox/Profiles")) {
+            browser.push(CleanupTarget::Dir(profile.join("cache2")));
+        }
+    }
+    push(
+        "browser",
+        "Browser caches",
+        "Chrome, Edge, Brave, Vivaldi and Firefox caches. History, passwords and sessions are kept.",
+        true,
+        None,
+        browser,
+    );
+
+    let mut dev = dirs(
+        &caches,
+        &["pip", "go-build", "Yarn", "Homebrew/downloads", "CocoaPods"],
+    );
+    dev.extend(dirs(
+        &home,
+        &[".npm/_cacache", "Library/Developer/Xcode/DerivedData"],
+    ));
+    push(
+        "dev",
+        "Developer package caches",
+        "npm, pip, Yarn, Go, Homebrew, CocoaPods and Xcode build caches. Next build will re-download needed packages.",
+        false,
+        None,
+        dev,
+    );
+    push(
+        "recycle",
+        "Trash",
+        "Permanently removes the items in your Trash.",
+        false,
+        None,
+        vec![CleanupTarget::RecycleBin],
+    );
+    cats
+}
+
 /// Scans all categories without deleting anything and updates their estimates.
 pub fn scan_categories(cats: &mut [CleanupCategory]) {
     for cat in cats {
@@ -527,6 +638,18 @@ pub fn trim_system_memory(processes: &[crate::ProcessInfo]) -> MemoryTrimReport 
 mod tests {
     use super::*;
 
+    #[cfg(not(windows))]
+    #[test]
+    fn rejects_the_folders_of_the_system_and_of_a_user() {
+        for bad in ["/", "/Users", "/Users/test", "/Library", "/System", "tmp/x"] {
+            assert!(!is_safe_cleanup_path(Path::new(bad)), "{bad}");
+        }
+        assert!(is_safe_cleanup_path(Path::new(
+            "/Users/test/Library/Caches/x"
+        )));
+    }
+
+    #[cfg(windows)]
     #[test]
     fn rejects_short_or_root_paths() {
         assert!(!is_safe_cleanup_path(Path::new(r"C:\")));
@@ -586,13 +709,18 @@ mod tests {
         fs::write(victim.join("keep.txt"), b"keep").unwrap();
         fs::write(victim.join("thumbcache_1.db"), b"keep").unwrap();
         let link = base.join("link");
-        let made = std::process::Command::new("cmd")
-            .args(["/D", "/C", "mklink", "/J"])
-            .arg(&link)
-            .arg(&victim)
-            .output()
-            .unwrap();
-        assert!(made.status.success(), "{made:?}");
+        #[cfg(windows)]
+        {
+            let made = std::process::Command::new("cmd")
+                .args(["/D", "/C", "mklink", "/J"])
+                .arg(&link)
+                .arg(&victim)
+                .output()
+                .unwrap();
+            assert!(made.status.success(), "{made:?}");
+        }
+        #[cfg(not(windows))]
+        std::os::unix::fs::symlink(&victim, &link).unwrap();
 
         let mut cats = vec![CleanupCategory {
             id: "test",

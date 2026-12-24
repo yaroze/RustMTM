@@ -31,7 +31,7 @@ pub const MONITORING: &str = "Monitoring";
 pub const AI: &str = "AI & notebooks";
 pub const DEBUG: &str = "Debuggers & tools";
 pub const WEB: &str = "Web";
-pub const SYSTEM: &str = "Windows & remote access";
+pub const SYSTEM: &str = "macOS & remote access";
 
 /// The catalog, by category (the order the GUI shows them in).
 pub const KNOWN_PORTS: &[KnownPort] = &[
@@ -112,6 +112,7 @@ pub const KNOWN_PORTS: &[KnownPort] = &[
     known(5900, "VNC", SYSTEM),
     known(5985, "WinRM", SYSTEM),
     known(445, "File sharing (SMB)", SYSTEM),
+    #[cfg(windows)]
     known(135, "Windows RPC", SYSTEM),
 ];
 
@@ -123,7 +124,7 @@ pub fn known_port(port: u16) -> Option<&'static KnownPort> {
 /// Who can reach a listening socket.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Exposure {
-    /// Only programs on this PC (127.0.0.1 / ::1).
+    /// Only programs on this Mac (127.0.0.1 / ::1).
     ThisPc,
     /// One specific network address.
     Network,
@@ -134,7 +135,7 @@ pub enum Exposure {
 impl Exposure {
     pub fn label(self) -> &'static str {
         match self {
-            Self::ThisPc => "This PC only",
+            Self::ThisPc => "This Mac only",
             Self::Network => "One network",
             Self::AllNetworks => "All networks",
         }
@@ -233,10 +234,14 @@ pub fn port_owners(uses: &[PortUse], port: u16) -> Vec<u32> {
 /// ending them stops more than the one port.
 pub fn relay_hint(process_name: &str) -> Option<&'static str> {
     match process_name.to_ascii_lowercase().as_str() {
-        "wslrelay.exe" => Some(
+        "wslrelay.exe" if cfg!(any(windows, debug_assertions)) => Some(
             "Forwarded from WSL: ending it cuts the forwarding; stop the server inside WSL instead",
         ),
-        "com.docker.backend.exe" | "vpnkit.exe" | "com.docker.proxy.exe" => Some(
+        "com.docker.backend"
+        | "com.docker.backend.exe"
+        | "vpnkit"
+        | "vpnkit.exe"
+        | "com.docker.proxy.exe" => Some(
             "Forwarded from a Docker container: ending it stops Docker Desktop; stop the container instead",
         ),
         _ => None,
@@ -246,16 +251,15 @@ pub fn relay_hint(process_name: &str) -> Option<&'static str> {
 /// Why the program behind a port may not be ended from the port views.
 pub fn end_blocked(pid: u32, process_name: &str) -> Option<String> {
     if let Some(reason) = crate::protection_reason(pid, process_name) {
-        let what = if pid == 4 {
+        let what = if cfg!(windows) && pid == 4 {
             " (Windows serves this port itself: http.sys or file sharing)"
         } else {
             ""
         };
         return Some(format!("protected: {reason}{what}"));
     }
-    process_name
-        .eq_ignore_ascii_case("svchost.exe")
-        .then(|| "it hosts Windows services; stop the service in the Services tab instead".into())
+    (cfg!(any(windows, debug_assertions)) && process_name.eq_ignore_ascii_case("svchost.exe"))
+        .then(|| "it hosts system services; stop the service in the Services tab instead".into())
 }
 
 /// Parses `3000`, `:3000` or `localhost:3000` into a port number.
@@ -377,7 +381,10 @@ mod tests {
                 .contains("Docker")
         );
         assert!(relay_hint("node.exe").is_none());
+        #[cfg(windows)]
         assert!(end_blocked(4, "System").unwrap().contains("http.sys"));
+        #[cfg(not(windows))]
+        assert!(end_blocked(1, "launchd").unwrap().contains("protected"));
         assert!(
             end_blocked(900, "svchost.exe")
                 .unwrap()

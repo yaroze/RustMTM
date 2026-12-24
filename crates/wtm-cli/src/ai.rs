@@ -1,7 +1,7 @@
-//! `wtm ai`: ask an AI provider about a process or the whole PC.
+//! `mtm ai`: ask an AI provider about a process or the whole Mac.
 //!
-//! Settings and the DPAPI-sealed key live in `%APPDATA%\RustWTM\ai.toml`,
-//! shared with the RustWTM window. Keys are read from standard input,
+//! Settings and the sealed key live in `ai.toml` in the user's RustMTM folder,
+//! shared with the RustMTM window. Keys are read from standard input,
 //! never from the command line, where every program could read them.
 
 use std::io::{self, BufRead, IsTerminal, Write};
@@ -22,7 +22,7 @@ pub enum AiCommand {
         /// xai, ollama, lmstudio or custom
         #[arg(long)]
         provider: String,
-        /// Model ID (see `wtm ai models`); empty keeps the provider default
+        /// Model ID (see `mtm ai models`); empty keeps the provider default
         #[arg(long)]
         model: Option<String>,
         /// API address, for custom or self-hosted servers
@@ -34,7 +34,7 @@ pub enum AiCommand {
         /// Longest answer in tokens
         #[arg(long)]
         max_tokens: Option<u32>,
-        /// Language of the answers, e.g. "Türkçe" (default: Windows')
+        /// Language of the answers, e.g. "Türkçe" (default: the system's)
         #[arg(long)]
         language: Option<String>,
         /// Never send command lines (they are masked for secrets otherwise)
@@ -48,7 +48,7 @@ pub enum AiCommand {
         #[arg(long, value_name = "on|off", value_parser = on_off)]
         lookups: Option<bool>,
     },
-    /// Store an API key for the current provider, sealed for this Windows
+    /// Store an API key for the current provider, sealed for this user
     /// account (typed or piped in; never put it on the command line)
     Key {
         /// Remove the stored key instead
@@ -70,7 +70,7 @@ pub enum AiCommand {
         #[arg(long)]
         dry_run: bool,
     },
-    /// Advice for the whole PC, or an answer to your question about it
+    /// Advice for the whole Mac, or an answer to your question about it
     Advise {
         /// Your question, e.g. "why is my fan loud?"
         question: Option<String>,
@@ -78,7 +78,7 @@ pub enum AiCommand {
         #[arg(long)]
         dry_run: bool,
     },
-    /// Stop using AI (settings and keys stay until `wtm ai key --forget`)
+    /// Stop using AI (settings and keys stay until `mtm ai key --forget`)
     Off,
 }
 
@@ -123,7 +123,7 @@ pub fn run(command: AiCommand) -> anyhow::Result<ExitCode> {
                 && !cfg.provider.key_optional()
                 && cfg.key().ok().flatten().is_none()
             {
-                writeln!(out, "Next: store your API key with `wtm ai key`.")?;
+                writeln!(out, "Next: store your API key with `mtm ai key`.")?;
             }
             if let Some(problem) = cfg.problem() {
                 writeln!(out, "Still needed: {problem}.")?;
@@ -143,7 +143,7 @@ pub fn run(command: AiCommand) -> anyhow::Result<ExitCode> {
                 cfg.save().map_err(anyhow::Error::msg)?;
                 writeln!(
                     out,
-                    "The {} key is stored, sealed for this Windows account. Check it with `wtm ai test`.",
+                    "The {} key is stored, sealed for this user account. Check it with `mtm ai test`.",
                     cfg.provider.label()
                 )?;
             }
@@ -222,14 +222,14 @@ pub fn run(command: AiCommand) -> anyhow::Result<ExitCode> {
             cfg.save().map_err(anyhow::Error::msg)?;
             writeln!(
                 out,
-                "AI is off; nothing is sent until `wtm ai setup` again."
+                "AI is off; nothing is sent until `mtm ai setup` again."
             )?;
         }
     }
     Ok(ExitCode::SUCCESS)
 }
 
-/// Applies `wtm ai setup` to `cfg` and turns AI on.
+/// Applies `mtm ai setup` to `cfg` and turns AI on.
 #[allow(clippy::too_many_arguments)]
 fn setup(
     cfg: &mut AiConfig,
@@ -280,16 +280,16 @@ fn setup(
 /// What is sent where, said once when AI is turned on.
 fn consent_text(cfg: &AiConfig) -> String {
     let destination = if cfg.provider.is_local(cfg.base_url()) {
-        format!("{} on this PC ({})", cfg.provider.label(), cfg.base_url())
+        format!("{} on this Mac ({})", cfg.provider.label(), cfg.base_url())
     } else {
         format!("{} at {}", cfg.provider.label(), cfg.base_url())
     };
     format!(
         "AI is on: {} with model {}.\n\
-         When you ask, RustWTM sends {destination}: process names, paths, {}user names, \
+         When you ask, RustMTM sends {destination}: process names, paths, {}user names, \
          resource use, signatures, services, startup programs and network endpoints of the \
          processes concerned.{} Secrets in them are masked and your account name is hidden, \
-         but masking is best effort. The model only advises; it cannot act on this PC.",
+         but masking is best effort. The model only advises; it cannot act on this Mac.",
         cfg.provider.label(),
         if cfg.model().is_empty() {
             "(none chosen)"
@@ -303,7 +303,7 @@ fn consent_text(cfg: &AiConfig) -> String {
         },
         if cfg.use_tools {
             " The model may also look up more on its own: any process, network connections, \
-             services, startup programs and history of this PC (read-only; turn it off with \
+             services, startup programs and history of this Mac (read-only; turn it off with \
              `--lookups off`)."
         } else {
             ""
@@ -339,11 +339,11 @@ fn status(cfg: &AiConfig, out: &mut impl Write) -> anyhow::Result<()> {
     )?;
     writeln!(out, "address:   {}", cfg.base_url())?;
     let key = match cfg.key() {
-        Ok(Some((_, KeySource::Override))) => "from RUSTWTM_AI_KEY".to_owned(),
-        Ok(Some((_, KeySource::Stored))) => "stored, sealed for this Windows account".to_owned(),
+        Ok(Some((_, KeySource::Override))) => "from RUSTMTM_AI_KEY".to_owned(),
+        Ok(Some((_, KeySource::Stored))) => "stored, sealed for this user account".to_owned(),
         Ok(Some((_, KeySource::Environment(var)))) => format!("from {var}"),
         Ok(None) if cfg.provider.key_optional() => "none (not needed)".to_owned(),
-        Ok(None) => "MISSING (`wtm ai key`)".to_owned(),
+        Ok(None) => "MISSING (`mtm ai key`)".to_owned(),
         Err(e) => format!("unusable: {e}"),
     };
     writeln!(out, "key:       {key}")?;
@@ -377,7 +377,7 @@ fn status(cfg: &AiConfig, out: &mut impl Write) -> anyhow::Result<()> {
 /// A client for `cfg`; `needs_consent` refuses while AI is off.
 fn client(cfg: &AiConfig, needs_consent: bool) -> anyhow::Result<Client> {
     if needs_consent && !cfg.enabled {
-        bail!("AI is off; turn it on with `wtm ai setup --provider …` (it says what is sent)");
+        bail!("AI is off; turn it on with `mtm ai setup --provider …` (it says what is sent)");
     }
     Client::from_config(cfg.clone()).map_err(anyhow::Error::msg)
 }
@@ -417,7 +417,7 @@ fn ask(
     if answer.truncated {
         writeln!(
             out,
-            "\n(cut short at the token limit; raise it with `wtm ai setup --max-tokens`)"
+            "\n(cut short at the token limit; raise it with `mtm ai setup --max-tokens`)"
         )?;
     }
     if let (Some(i), Some(o)) = (answer.input_tokens, answer.output_tokens) {
@@ -433,7 +433,7 @@ fn ask(
     Ok(())
 }
 
-/// The Windows display language as a tag the model understands (`tr-TR`).
+/// The system's display language as a tag the model understands (`tr-TR`).
 fn windows_language() -> String {
     wtm_core::system_ui_language()
 }
@@ -561,7 +561,7 @@ mod tests {
         let text = consent_text(&cfg);
         assert!(text.contains("https://api.anthropic.com/v1"), "{text}");
         assert!(text.contains("command lines"), "{text}");
-        assert!(text.contains("cannot act on this PC"), "{text}");
+        assert!(text.contains("cannot act on this Mac"), "{text}");
         assert!(text.contains("look up more on its own"), "{text}");
         let local = AiConfig {
             provider: ProviderKind::Ollama,
@@ -569,7 +569,7 @@ mod tests {
             ..cfg
         };
         let text = consent_text(&local);
-        assert!(text.contains("on this PC"), "{text}");
+        assert!(text.contains("on this Mac"), "{text}");
         assert!(!text.contains("command lines"), "{text}");
     }
 

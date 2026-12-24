@@ -1,13 +1,15 @@
 //! Runs the real binary under the Service Control Manager: install, start,
 //! a verified client connection, stop and uninstall. Needs elevation and
-//! changes the machine, so it only runs where RUSTWTM_SCM_TESTS is set (CI).
+//! changes the machine, so it only runs where RUSTMTM_SCM_TESTS is set (CI).
+
+#![cfg(windows)]
 
 use std::path::PathBuf;
 use std::process::{Command, Output};
 use std::time::{Duration, Instant};
 
 const EXE: &str = env!("CARGO_BIN_EXE_wtm-service");
-const SERVICE: &str = "RustWTM";
+const SERVICE: &str = "RustMTM";
 
 fn wtm(arg: &str) -> Output {
     Command::new(EXE).arg(arg).output().unwrap()
@@ -34,8 +36,8 @@ impl Drop for Cleanup {
 
 #[test]
 fn installed_binary_runs_as_a_service() {
-    if std::env::var_os("RUSTWTM_SCM_TESTS").is_some() {
-        let data_dir = PathBuf::from(std::env::var_os("ProgramData").unwrap()).join("RustWTM");
+    if std::env::var_os("RUSTMTM_SCM_TESTS").is_some() {
+        let data_dir = PathBuf::from(std::env::var_os("ProgramData").unwrap()).join("RustMTM");
         let _cleanup = Cleanup {
             data_dir: (!data_dir.exists()).then(|| data_dir.clone()),
         };

@@ -1,69 +1,63 @@
 # Security policy
 
-RustWTM's service runs as LocalSystem and can change or terminate processes,
-so security issues are taken seriously.
+RustMTM's service runs as root, sets the fans and can end processes, so
+security issues are taken seriously.
 
 ## Reporting a vulnerability
 
 Please **do not** open a public issue. Report privately through
-[GitHub security advisories](https://github.com/rustwtm/rustwtm/security/advisories/new)
-or by email to info@oxog.net. Include steps to reproduce and the
-affected version.
+[GitHub security advisories](https://github.com/yaroze/RustMTM/security/advisories/new).
+Include steps to reproduce, the commit you built and your Mac's model.
+
+RustMTM is made from [RustWTM](https://github.com/RustWTM/RustWTM). If the
+issue is in RustWTM too, say so, and report it to its authors as their own
+security policy asks.
 
 ## Supported versions
 
-Only the latest release receives fixes.
+Only the latest commit on `main` receives fixes.
 
-## Design notes
+## Who may do what
 
-- Control requests over the named pipe are accepted only from elevated
-  administrators. Interactive users can query basic status. Queries with
-  additional identity or session requirements are checked individually.
-- Process detail queries are executed while impersonating the client.
-- The pipe rejects remote clients, is created with
-  `FILE_FLAG_FIRST_PIPE_INSTANCE` and always keeps an instance open, and
-  clients verify that the server is the installed `RustWTM` service.
-- The data directory (`%ProgramData%\RustWTM`, containing `config.toml` and
-  the usage history) is writable only by SYSTEM and Administrators.
-- Core Windows processes, critical processes and RustWTM itself can never be
-  throttled, suspended or terminated.
-- Automatic enforcement starts in dry-run mode, and Memory Guard needs a
-  separate opt-in. A working-set trim can be observed in Events. Actions
-  such as trims and process exits are one-time operations.
-- Telegram is disabled until configured by an administrator. Standard builds
-  support reporting and alerts. Remote process and service actions require a
-  custom service build, a local opt-in and an allowed private chat.
-  [Telegram operating modes](docs/telegram.md)
-- MCP runs on stdio in the CLI. Control tools require `--allow-control`
-  and process creation time, and still use the local caller's rights.
-  AI provider requests run in the user's session. [CLI, MCP and AI](docs/usage.md#cli)
+The service listens on `/var/run/rustmtm.sock`. The kernel tells it which
+account is at the other end, and clients check that root serves the socket.
 
-## Windows security tools
+| Who | What |
+|---|---|
+| Any account on the Mac | Read: running processes and their load, sensors, history, events and the configuration |
+| An account that may administer the Mac | Also set the fans, without a password |
+| Root | Also end or limit processes, change the configuration and set up Telegram |
 
-Task Manager replacement and executable blocking write explicit Image File
-Execution Options (IFEO) registrations. Firewall blocking creates named
-Windows Firewall rules. Full process dumps are a user-requested diagnostic
-and can contain secrets. These operations can be visible to endpoint security
-products. [Task Manager integration and restore](docs/task-manager.md)
+- An account can hold 12 connections of 32, and some are kept for root.
+- Command lines and environment variables of other accounts' processes are
+  not given out.
 
-For a suspected false positive, record the release, artifact SHA-256,
-detection name and the user action that preceded it. Keep normal Windows
-protections enabled and submit the verified artifact through the security
-vendor's reporting channel. [Verify RustWTM](docs/installation.md) ·
-[Microsoft file submission](https://www.microsoft.com/en-us/wdsi/filesubmission)
+## Fans
 
-## Service compatibility and review
+- A fan can be set between its own minimum speed (at least 30% of its highest)
+  and full speed. Its limits are never changed.
+- Every setting ends after 8 seconds unless the service renews it, and before
+  sleep. Then macOS drives the fan again.
+- At 105 °C, or when the chip's temperature cannot be read, fans that RustMTM
+  holds run at full speed. The chip's own protection does not depend on it.
 
-The GUI and service negotiate an exact IPC protocol before processing
-requests. The release notes record each protocol change. Upgrade the GUI,
-CLI and service together to acquire behavior changes on both sides. After a
-protocol change, a mismatched GUI can run locally while service operations
-require a matching installation.
+## Files
 
-When changing an IPC request, response, or nested type, review its postcard
-encoding and enum order. Preserve the existing byte layout when possible and
-bump the protocol for incompatible changes. Document the affected upgrade in
-the changelog. [Install and upgrade](docs/installation.md)
+- The service, `mtm`, the configuration and the history belong to root, and
+  nobody else can change them. The service does not install from a folder that
+  others can change, and sets aside a data folder that is not root's alone.
+- Everyone can read the configuration, logs and history. Only root can read
+  `telegram.toml`, which holds the bot's token.
+- `scripts/install-macos.sh` installs as root what it has just built in
+  `target/`, which belongs to you: a program that already runs as you could
+  change it in between.
 
-The [security review scope](docs/security-review-scope.md) identifies the
-trust boundaries and verification targets for a source review.
+## Automation and network
+
+- The install script's configuration turns all automation off.
+- Telegram is off until root sets it up. Standard builds only report; they do
+  not take commands that change anything.
+- The MCP server in `mtm` runs with the rights of whoever starts it. Its
+  control tools need `--allow-control`.
+
+The other files in `docs/` describe RustWTM on Windows.

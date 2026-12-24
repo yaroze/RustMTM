@@ -1,0 +1,27 @@
+# The first configuration `scripts/install-macos.sh` writes. Later installs
+# keep the file as it is.
+#
+# RustMTM only watches, and sets the fans when you ask it to. Everything that
+# would act on programs by itself is off; the comments in
+# crates/wtm-policy/src/macos/default_config.toml explain each part.
+
+# With `true` the service would refuse to set the fans.
+dry_run = false
+
+[governor]
+enabled = false
+
+[insights]
+enabled = false
+
+[memory_guard]
+enabled = false
+
+[swarm]
+enabled = false
+
+[reserve]
+rescue_core = false
+
+[game_mode]
+enabled = false

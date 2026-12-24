@@ -18,10 +18,62 @@ fn shown_unit(unit: &str) -> &str {
     if unit == "C" { "°C" } else { unit }
 }
 
+/// How often the devices are read while their page is shown: their readings
+/// change slowly.
+const REFRESH_EVERY: Duration = Duration::from_secs(60);
+/// Samples further apart than this, in milliseconds, are not connected.
+const GAP: u64 = 150_000;
+
+/// The device's name as shown: hardware keeps the one it gives itself.
+fn device_name(d: &Device) -> &str {
+    if d.kind == "Battery" {
+        crate::i18n::tr(&d.name)
+    } else {
+        &d.name
+    }
+}
+
+/// A size in powers of ten, as on a drive's label and in Disk Utility.
+pub(crate) fn drive_size(bytes: f64) -> String {
+    let (n, unit) = if bytes >= 1e12 {
+        (bytes / 1e12, "TB")
+    } else {
+        (bytes / 1e9, "GB")
+    };
+    crate::i18n::decimal(format!("{n:.2} {unit}"))
+}
+
+/// A field's name and value as shown.
+pub(crate) fn field_text(f: &wtm_core::devices::Field) -> (&str, String) {
+    use wtm_core::devices::{TIME_LEFT, TIME_TO_FULL};
+    let plain = || (f.name.as_str(), crate::i18n::tr(&f.value).to_owned());
+    let size = |name, unit: f64| match f.value.parse::<f64>() {
+        Ok(n) => (name, drive_size(n * unit)),
+        Err(_) => plain(),
+    };
+    let (name, value) = match f.name.as_str() {
+        "Capacity (bytes)" => size("Capacity", 1.0),
+        "Data read units (512000 bytes)" => size("Total data read", 512_000.0),
+        "Data written units (512000 bytes)" => size("Total data written", 512_000.0),
+        TIME_TO_FULL | TIME_LEFT => match f.value.parse() {
+            Ok(s) => (
+                f.name.as_str(),
+                crate::i18n::duration(Duration::from_secs(s)),
+            ),
+            Err(_) => plain(),
+        },
+        _ => plain(),
+    };
+    (crate::i18n::tr(name), value)
+}
+
 fn reading(m: &wtm_core::devices::Metric) -> String {
     match m.value.filter(|v| v.is_finite()) {
         Some(v) if m.unit == "bytes" => crate::i18n::bytes(v),
         Some(v) if m.unit == "B/s" => format!("{}/s", crate::i18n::bytes(v)),
+        Some(v) if matches!(m.unit.as_str(), "V" | "W") => {
+            crate::i18n::decimal(format!("{v:.1} {}", m.unit))
+        }
         Some(v) => format!("{v:.0} {}", shown_unit(&m.unit)),
         None => crate::i18n::tr("Unavailable").into(),
     }
@@ -170,6 +222,12 @@ impl Layout {
     }
 }
 
+/// Whether to read the devices, `age` after the last time: on opening the
+/// page, unless it was left just now, and then slowly.
+fn due(age: Option<Duration>, opened: bool, auto: bool) -> bool {
+    age.is_none_or(|age| opened && age >= Duration::from_secs(5) || auto && age >= REFRESH_EVERY)
+}
+
 #[derive(Default)]
 pub struct View {
     /// Shown devices and their order; saved with the window preferences.
@@ -179,8 +237,11 @@ pub struct View {
     selected: Option<String>,
     metric: Option<String>,
     disk_details: bool,
-    auto: bool,
+    /// Only read on opening the page and when asked.
+    manual: bool,
     last: Option<Instant>,
+    /// The frame that showed the page last.
+    shown: u64,
     previous: BTreeMap<(String, String), (u64, f64)>,
     series: BTreeMap<(String, String), Samples>,
 }
@@ -233,6 +294,9 @@ impl View {
                 }
             }
         }
+        let frame = ui.ctx().cumulative_pass_nr();
+        let opened = frame > self.shown + 1;
+        self.shown = frame;
         ui.horizontal_wrapped(|ui| {
             if ui
                 .add_enabled(
@@ -241,31 +305,35 @@ impl View {
                 )
                 .clicked()
             {
-                self.task.start(ui.ctx(), wtm_core::devices::collect);
+                self.task
+                    .start(ui.ctx(), || wtm_core::devices::collect(true));
             }
-            ui.checkbox(
-                &mut self.auto,
-                crate::i18n::tr("Refresh while this page is open"),
-            );
+            let mut auto = !self.manual;
+            if ui
+                .checkbox(
+                    &mut auto,
+                    crate::i18n::tr("Refresh while this page is open"),
+                )
+                .changed()
+            {
+                self.manual = !auto;
+            }
             if self.task.busy() {
                 ui.spinner();
             }
             if let Some(at) = self.last {
                 ui.weak(crate::i18n::format(
-                    "Updated {0}s ago",
-                    &[at.elapsed().as_secs().to_string()],
+                    "Updated {0} ago",
+                    &[crate::i18n::duration(at.elapsed())],
                 ));
             }
         });
-        ui.weak(crate::i18n::tr("Read-only Windows storage, network and battery telemetry. Missing readings stay unavailable."));
-        if (self.report.is_none()
-            || self.auto
-                && self
-                    .last
-                    .is_some_and(|t| t.elapsed() >= Duration::from_secs(5)))
-            && !self.task.busy()
-        {
-            self.task.start(ui.ctx(), wtm_core::devices::collect);
+        if due(self.last.map(|t| t.elapsed()), opened, !self.manual) && !self.task.busy() {
+            self.task
+                .start(ui.ctx(), || wtm_core::devices::collect(false));
+        }
+        if !self.manual {
+            ui.ctx().request_repaint_after(REFRESH_EVERY);
         }
         let Some(report) = &self.report else {
             crate::theme::loading(ui, crate::i18n::tr("Loading devices…"));
@@ -317,7 +385,7 @@ impl View {
             let current = devices
                 .iter()
                 .find(|d| Some(&d.id) == self.selected.as_ref())
-                .map(|d| format!("{} · {}", crate::i18n::tr(&d.kind), d.name))
+                .map(|d| format!("{} · {}", crate::i18n::tr(&d.kind), device_name(d)))
                 .unwrap_or_default();
             egui::ComboBox::from_id_salt("selected-hardware-device")
                 .width(ui.available_width().min(600.0))
@@ -327,7 +395,7 @@ impl View {
                         if ui
                             .selectable_label(
                                 Some(&d.id) == self.selected.as_ref(),
-                                format!("{} · {}", crate::i18n::tr(&d.kind), d.name),
+                                format!("{} · {}", crate::i18n::tr(&d.kind), device_name(d)),
                             )
                             .clicked()
                         {
@@ -359,7 +427,7 @@ impl View {
             ui.menu_button(title, |ui| {
                 for d in all {
                     let mut shown = !self.layout.hidden.contains(&d.id);
-                    let label = format!("{} · {}", crate::i18n::tr(&d.kind), d.name);
+                    let label = format!("{} · {}", crate::i18n::tr(&d.kind), device_name(d));
                     if ui.checkbox(&mut shown, label).changed() {
                         self.layout.set_hidden(&d.id, !shown);
                     }
@@ -377,6 +445,9 @@ impl View {
                     ui.close();
                 }
             });
+            if all.iter().filter(|d| d.kind == "Disk").count() < 2 {
+                return;
+            }
             ui.label(crate::i18n::tr("Disk order"));
             for (value, label) in [
                 (DiskOrder::Number, "By disk number"),
@@ -394,7 +465,7 @@ impl View {
         for d in devices {
             let selected = Some(&d.id) == self.selected.as_ref();
             let color = device_color(&d.kind);
-            let label = format!("{} · {}", crate::i18n::tr(&d.kind), d.name);
+            let label = format!("{} · {}", crate::i18n::tr(&d.kind), device_name(d));
             let frame = egui::Frame::new()
                 .fill(if selected {
                     color.gamma_multiply(0.10)
@@ -447,8 +518,7 @@ impl View {
                                 .last()
                                 .map_or(1, |s| s.0.saturating_sub(start).max(1));
                             for (at, value) in samples {
-                                if previous
-                                    .is_some_and(|last: u64| at.saturating_sub(last) > 30_000)
+                                if previous.is_some_and(|last: u64| at.saturating_sub(last) > GAP)
                                     || value.is_none()
                                 {
                                     if points.len() > 1 {
@@ -496,7 +566,7 @@ impl View {
                 );
             }
             let response = response
-                .on_hover_text(&d.name)
+                .on_hover_text(device_name(d))
                 .on_hover_cursor(egui::CursorIcon::PointingHand);
             let mut open = response.clicked();
             crate::context_actions::menu(&response, ("hardware-device", &d.id), |ui| {
@@ -513,9 +583,10 @@ impl View {
                 }
                 crate::theme::divider(ui);
                 crate::context_actions::copy(ui, crate::i18n::tr("Specifications"), || {
-                    std::iter::once(d.name.clone())
+                    std::iter::once(device_name(d).to_owned())
                         .chain(d.fields.iter().map(|field| {
-                            format!("{}: {}", crate::i18n::tr(&field.name), field.value)
+                            let (name, value) = field_text(field);
+                            format!("{name}: {value}")
                         }))
                         .collect::<Vec<_>>()
                         .join("\n")
@@ -569,7 +640,7 @@ impl View {
             let mut points = Vec::new();
             let mut previous = None;
             for (at, value) in series {
-                if previous.is_some_and(|before| at.saturating_sub(before) > 30_000)
+                if previous.is_some_and(|before| at.saturating_sub(before) > GAP)
                     && !points.is_empty()
                 {
                     segments.push(std::mem::take(&mut points));
@@ -625,6 +696,12 @@ impl View {
                 });
         }
     }
+    /// Whether there are two samples to draw a line between.
+    fn has_history(&self, d: &Device, m: &wtm_core::devices::Metric) -> bool {
+        self.series
+            .get(&(d.id.clone(), m.id.clone()))
+            .is_some_and(|s| s.iter().filter(|(_, v)| v.is_some()).count() > 1)
+    }
     fn details(&mut self, ui: &mut Ui, devices: &[Device]) {
         let Some(d) = devices
             .iter()
@@ -669,8 +746,8 @@ impl View {
                 return;
             }
         }
-        crate::theme::card(ui, &d.name, |ui| {
-            ui.weak(crate::i18n::tr("Windows device telemetry"));
+        crate::theme::card(ui, device_name(d), |ui| {
+            ui.weak(crate::i18n::tr("macOS device telemetry"));
             if !d.warning.is_empty() {
                 crate::theme::colored(ui, crate::theme::warn(), &d.warning);
             }
@@ -696,7 +773,17 @@ impl View {
                                 format!("{}/s", crate::i18n::bytes(v))
                             }
                             Some(v) => {
-                                crate::i18n::decimal(format!("{v:.1} {}", shown_unit(&m.unit)))
+                                let digits = match m.unit.as_str() {
+                                    "V" => 2,
+                                    "mA" => 0,
+                                    // Whole on macOS, and so in its own apps.
+                                    "%" if d.kind != "GPU" => 0,
+                                    _ => 1,
+                                };
+                                crate::i18n::decimal(format!(
+                                    "{v:.digits$} {}",
+                                    shown_unit(&m.unit)
+                                ))
                             }
                             None => crate::i18n::tr("Unavailable").into(),
                         };
@@ -769,12 +856,14 @@ impl View {
                         }
                     });
                 }
-            } else if let Some(m) = metric {
+            } else if let Some(m) = metric.filter(|m| self.has_history(d, m)) {
                 self.chart(ui, d, m, 240.0);
             }
-            ui.weak(crate::i18n::tr(
-                "Recent samples while this window is open; gaps are not interpolated.",
-            ));
+            if metric.is_some_and(|m| self.has_history(d, m)) {
+                ui.weak(crate::i18n::tr(
+                    "Recent samples while this window is open; gaps are not interpolated.",
+                ));
+            }
             if d.kind == "Memory" {
                 let used = d
                     .metrics
@@ -807,9 +896,10 @@ impl View {
             }
             crate::theme::divider(ui);
             for f in &d.fields {
+                let (name, value) = field_text(f);
                 ui.horizontal_wrapped(|ui| {
-                    ui.label(RichText::new(crate::i18n::tr(&f.name)).weak());
-                    ui.label(&f.value);
+                    ui.label(RichText::new(name).weak());
+                    ui.label(value);
                 });
             }
         });
@@ -1214,5 +1304,60 @@ mod tests {
         assert_eq!(reading(&metric(Some(f64::INFINITY), "B/s")), unavail);
         assert_eq!(reading(&metric(Some(42.0), "C")), "42 °C");
         assert_eq!(reading(&metric(None, "C")), unavail);
+    }
+
+    #[test]
+    fn devices_are_read_on_opening_and_then_slowly() {
+        let s = |n| Some(Duration::from_secs(n));
+        assert!(due(None, false, false), "never read");
+        assert!(due(s(36_000), true, false), "opened after hours");
+        assert!(!due(s(2), true, true), "left just now");
+        assert!(!due(s(59), false, true));
+        assert!(due(s(60), false, true));
+        assert!(!due(s(36_000), false, false), "only when asked");
+    }
+
+    #[test]
+    fn fields_read_as_macos_writes_them() {
+        let f = |name: &str, value: &str| {
+            let field = wtm_core::devices::Field {
+                name: name.into(),
+                value: value.into(),
+            };
+            let (name, value) = field_text(&field);
+            format!("{name}: {value}")
+        };
+        assert_eq!(f("Capacity (bytes)", "500277792768"), "Capacity: 500.28 GB");
+        assert_eq!(f("Capacity (bytes)", "2000398934016"), "Capacity: 2.00 TB");
+        assert_eq!(
+            f("Time to full charge", "7320"),
+            "Time to full charge: 2h 02m"
+        );
+        assert_eq!(f("Model", "Example SSD"), "Model: Example SSD");
+        assert_eq!(f("Capacity (bytes)", "?"), "Capacity (bytes): ?");
+    }
+
+    #[test]
+    fn a_battery_shows_only_what_it_reports() {
+        let mut view = View::fixture_for("Battery");
+        let report = view.report.as_mut().unwrap().as_mut().unwrap();
+        let battery = report
+            .devices
+            .iter_mut()
+            .find(|d| d.kind == "Battery")
+            .unwrap();
+        battery.metrics.truncate(1);
+        view.last = Instant::now().checked_sub(Duration::from_secs(3));
+        let mut h = egui_kittest::Harness::builder()
+            .with_size([1200.0, 900.0])
+            .build_ui_state(|ui, v: &mut View| v.show(ui), view);
+        h.run();
+        h.get_by_label_contains("Charge: 76 %");
+        assert!(
+            h.query_all_by_label_contains("Unavailable")
+                .next()
+                .is_none()
+        );
+        assert!(h.query_by_label_contains("Updated 3s ago").is_some());
     }
 }

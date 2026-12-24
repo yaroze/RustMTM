@@ -260,7 +260,7 @@ pub fn settings(ui: &mut Ui, data: &Data, view: &mut ConfigView) -> Vec<UiComman
             reload(&mut commands);
         }
         if !admin {
-            ui.weak(crate::i18n::tr("Run RustWTM as administrator to save."));
+            ui.weak(crate::i18n::tr("Run RustMTM as administrator to save."));
         }
     });
     match &valid {
@@ -532,25 +532,27 @@ fn form(ui: &mut Ui, c: &wtm_policy::Config, text: &str) -> Option<String> {
         set("game_mode", "enabled", V::Bool(on));
     }
     ui.add_enabled_ui(game.enabled, |ui| {
-        if let Some(plan) = policy_switch(
-            ui,
-            icon::POWER,
-            crate::i18n::tr("Switch to the High performance power plan meanwhile"),
-            "",
-            game.power_plan,
-        ) {
+        if crate::WINDOWS
+            && let Some(plan) = policy_switch(
+                ui,
+                icon::POWER,
+                crate::i18n::tr("Switch to the High performance power plan meanwhile"),
+                "",
+                game.power_plan,
+            )
+        {
             set("game_mode", "power_plan", V::Bool(plan));
         }
     });
 
     let r = &c.reserve;
-    option_group(ui, crate::i18n::tr("Reserved for RustWTM"));
+    option_group(ui, crate::i18n::tr("Reserved for RustMTM"));
     if let Some(on) = policy_switch(
         ui,
         icon::ADMIN,
-        crate::i18n::tr("Keep one core free for RustWTM when the CPU is overloaded"),
+        crate::i18n::tr("Keep one core free for RustMTM when the CPU is overloaded"),
         crate::i18n::tr(
-            "Other apps are moved off that core until the load drops, so RustWTM always responds",
+            "Other apps are moved off that core until the load drops, so RustMTM always responds",
         ),
         r.rescue_core,
     ) {

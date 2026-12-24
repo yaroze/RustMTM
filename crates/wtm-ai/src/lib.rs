@@ -1,7 +1,7 @@
-//! AI assistance for RustWTM.
+//! AI assistance for RustMTM.
 //!
-//! - [`tools`]: what RustWTM can tell about this PC, as named read-only
-//!   tools (plus control tools when allowed). `wtm mcp` serves them to AI
+//! - [`tools`]: what RustMTM can tell about this Mac, as named read-only
+//!   tools (plus control tools when allowed). `mtm mcp` serves them to AI
 //!   assistants over the Model Context Protocol.
 //! - [`Client`]: asks a provider (Anthropic, OpenAI or any OpenAI-compatible
 //!   server, local ones included) with facts gathered by the tools; with
@@ -208,8 +208,13 @@ mod tests {
         );
         let results = bodies[1]["messages"][2]["content"].as_array().unwrap();
         let tree = results[0]["content"].as_str().unwrap();
-        assert!(tree.starts_with("<rustwtm-data>") && tree.ends_with("</rustwtm-data>"));
-        assert!(!tree.contains(&std::env::var("USERNAME").unwrap_or("\u{0}".into())));
+        assert!(tree.starts_with("<rustmtm-data>") && tree.ends_with("</rustmtm-data>"));
+        assert!(
+            !tree.contains(
+                &std::env::var(if cfg!(windows) { "USERNAME" } else { "USER" })
+                    .unwrap_or("\u{0}".into())
+            )
+        );
         assert_eq!(results[1]["is_error"], true);
     }
 }

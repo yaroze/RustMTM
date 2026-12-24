@@ -1,10 +1,13 @@
 //! Per-user administrator preference and fixed, protected GUI launch tasks.
 //! Never stores passwords or registers an arbitrary executable/argument list.
+#[cfg(windows)]
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 use winreg::{RegKey, enums::HKEY_CURRENT_USER};
+#[cfg(not(windows))]
+use wtm_sys::windowless::CommandExt;
 
 const KEY: &str = r"Software\RustWTM";
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";

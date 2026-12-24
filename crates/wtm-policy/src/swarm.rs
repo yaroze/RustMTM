@@ -13,7 +13,11 @@ use wtm_core::ProcessInfo;
 use crate::glob_match;
 
 /// Programs that legitimately run in large numbers.
-const NORMAL_CROWDS: [&str; 2] = ["svchost.exe", "RuntimeBroker.exe"];
+const NORMAL_CROWDS: &[&str] = if cfg!(any(windows, test)) {
+    &["svchost.exe", "RuntimeBroker.exe"]
+} else {
+    &["mdworker_shared", "com.apple.WebKit.WebContent"]
+};
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]

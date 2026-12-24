@@ -3,6 +3,7 @@
 use eframe::egui::{self, Color32, FontId, Pos2, Rect, Sense, Stroke, Ui};
 
 #[derive(Clone, Copy)]
+#[cfg_attr(not(windows), allow(dead_code))]
 pub enum Icon {
     Search,
     Cpu,
@@ -361,7 +362,7 @@ pub fn row(
             ui.painter().text(
                 key.center(),
                 egui::Align2::CENTER_CENTER,
-                "Ctrl K",
+                crate::theme::QUICK_KEY.replace('+', " "),
                 FontId::proportional(10.0),
                 v.weak_text_color(),
             );

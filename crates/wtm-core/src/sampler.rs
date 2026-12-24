@@ -184,6 +184,11 @@ impl Sampler {
         Ok(())
     }
 
+    /// Stops what `enable_network_trace` started.
+    pub fn disable_network_trace(&mut self) {
+        self.net_trace = None;
+    }
+
     pub fn network_traced(&self) -> bool {
         self.net_trace.is_some()
     }
@@ -260,6 +265,7 @@ impl Sampler {
         let mut processes = Vec::with_capacity(raw.len());
         // Each process's cycles since the last sample, for their shares.
         let mut cycles = Vec::with_capacity(raw.len());
+        let mut times = Vec::with_capacity(raw.len());
         for p in raw {
             let now_c = Counters::of(&p);
             let prev_c = self
@@ -296,6 +302,7 @@ impl Sampler {
                 info.memory.working_set_delta = now_c.working_set as i64 - c.working_set as i64;
             }
             cycles.push(prev_c.map_or(0, |c| now_c.cycles.saturating_sub(c.cycles)));
+            times.push(prev_c.map_or(0, |c| now_c.cpu_time.saturating_sub(c.cpu_time)));
             info.cpu_percent = cpu_percent;
             info.io_read_rate = io_read_rate;
             info.io_write_rate = io_write_rate;
@@ -316,11 +323,9 @@ impl Sampler {
             }
             processes.push(info);
         }
-        let all_cycles: u64 = cycles.iter().sum();
-        if all_cycles > 0 {
-            for (info, c) in processes.iter_mut().zip(&cycles) {
-                info.cycle_percent = (*c as f64 / all_cycles as f64 * 100.0) as f32;
-            }
+        // A virtual machine may have no cycle counters: then by time.
+        if !set_cycle_shares(&mut processes, &cycles) {
+            set_cycle_shares(&mut processes, &times);
         }
 
         let replaced = self.prev.replace(Previous {
@@ -389,6 +394,18 @@ fn adapter_rates(
             }
         })
         .collect()
+}
+
+/// Sets each process's share of what all `used`; false when that is nothing.
+fn set_cycle_shares(processes: &mut [ProcessInfo], used: &[u64]) -> bool {
+    let all: u64 = used.iter().sum();
+    if all == 0 {
+        return false;
+    }
+    for (info, one) in processes.iter_mut().zip(used) {
+        info.cycle_percent = (*one as f64 / all as f64 * 100.0) as f32;
+    }
+    true
 }
 
 fn system_cpu_percent(prev: CpuTimes, now: CpuTimes) -> f32 {
@@ -505,6 +522,16 @@ mod tests {
     }
 
     #[test]
+    fn shares_are_of_what_all_used_and_none_when_nothing_was() {
+        let mut two = Sampler::default().sample().unwrap().processes;
+        two.truncate(2);
+        assert!(!set_cycle_shares(&mut two, &[0, 0]), "no counters");
+        assert!(two.iter().all(|p| p.cycle_percent == 0.0));
+        assert!(set_cycle_shares(&mut two, &[1, 3]));
+        assert_eq!([two[0].cycle_percent, two[1].cycle_percent], [25.0, 75.0]);
+    }
+
+    #[test]
     fn second_sample_measures_busy_process() {
         let mut s = Sampler::default();
         let first = s.sample().unwrap();
@@ -542,7 +569,9 @@ mod tests {
                 .iter()
                 .all(|p| p.memory.working_set_delta == 0 && p.memory.page_fault_delta == 0)
         );
-        // Loading the test binary took reads.
+        // Loading the test binary took reads. macOS counts only bytes, and
+        // none for a file it still had in memory.
+        #[cfg(windows)]
         assert!(me.io.reads > 0 && me.io.read_bytes > 0);
         // This process's own memory figures come from the same snapshot.
         let me = second

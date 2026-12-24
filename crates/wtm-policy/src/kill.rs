@@ -120,7 +120,7 @@ impl KillEntry {
             self.for_secs
         );
         if let Some(sys) = self.system_cpu_above {
-            s.push_str(&format!(" while the PC is above {sys:.0}%"));
+            s.push_str(&format!(" while the Mac is above {sys:.0}%"));
         }
         s
     }
@@ -467,7 +467,12 @@ mod tests {
             proc(101, 100, "node.exe", 1.0),
             // Another Node program: left alone.
             proc(200, 1, "node.exe", 90.0),
-            proc(4, 0, "System", 90.0),
+            proc(
+                crate::system_names::KERNEL.0,
+                0,
+                crate::system_names::KERNEL.1,
+                90.0,
+            ),
         ]
     }
 
@@ -493,7 +498,7 @@ mod tests {
         let entries = [
             vitest(None),
             KillEntry {
-                name: "System".into(),
+                name: crate::system_names::KERNEL.1.into(),
                 ..KillEntry::default()
             },
         ];
@@ -616,7 +621,7 @@ mod tests {
                 ..vitest(Some(50.0))
             }
             .describe(),
-            "automatically after 30 s at 50% CPU or more while the PC is above 85%"
+            "automatically after 30 s at 50% CPU or more while the Mac is above 85%"
         );
     }
 
@@ -632,7 +637,8 @@ mod tests {
             .collect();
         let c = crate::Config::from_toml(&example).unwrap();
         assert_eq!(c.kill.len(), 2);
-        assert_eq!(c.kill[0].label(), "node.exe running \"vitest\"");
+        let node = if cfg!(windows) { "node.exe" } else { "node" };
+        assert_eq!(c.kill[0].label(), format!("{node} running \"vitest\""));
         assert_eq!(c.kill[1].cpu_above, None);
     }
 

@@ -12,7 +12,7 @@ pub enum Page {
     Gpu,
     Network,
     Disk,
-    /// A RustWTM addition: Task Manager has no battery page.
+    /// A RustMTM addition: Task Manager has no battery page.
     Battery,
     #[default]
     #[serde(other)]
@@ -349,7 +349,7 @@ pub fn entries(data: &crate::backend::Data) -> Vec<Entry> {
             true,
         ));
     }
-    // Only when the PC has a battery.
+    // Only when the Mac has a battery.
     if let Some(b) = facts.battery {
         out.push(Entry {
             key: Some("battery".into()),
@@ -559,9 +559,7 @@ impl State {
         }
         if ui
             .small_button(crate::i18n::tr("Summary view"))
-            .on_hover_text(crate::i18n::tr(
-                "Only the resources and their graphs, as Task Manager's summary view.",
-            ))
+            .on_hover_text(crate::i18n::tr("Only the resources and their graphs."))
             .clicked()
         {
             self.summary = true;

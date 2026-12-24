@@ -1,5 +1,5 @@
 //! Which AI provider to ask, kept per Windows user in
-//! `%APPDATA%\RustWTM\ai.toml`. API keys are sealed with DPAPI for that
+//! `ai.toml` in the user's RustMTM folder. API keys are sealed with DPAPI for that
 //! user, one per provider, so the file alone opens nothing.
 
 use std::collections::BTreeMap;
@@ -164,7 +164,7 @@ impl ProviderKind {
 
 /// `http(s)://localhost…`, `127.x`, `[::1]`.
 ///
-/// Strict, so a key sent "to this PC" over plain HTTP cannot reach another
+/// Strict, so a key sent "to this Mac" over plain HTTP cannot reach another
 /// host: an address with user information (`http://127.0.0.1@evil.example`,
 /// where the real host is `evil.example`) is never loopback, and the host
 /// must be exactly `localhost` or an IP literal that is a loopback address.
@@ -242,12 +242,12 @@ impl Default for AiConfig {
 }
 
 /// What every sealed key is bound to, so DPAPI opens it for this purpose only.
-const ENTROPY: &[u8] = b"RustWTM AI provider key v1";
+const ENTROPY: &[u8] = b"RustMTM AI provider key v1";
 
 /// Where an API key came from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KeySource {
-    /// `RUSTWTM_AI_KEY`.
+    /// `RUSTMTM_AI_KEY`.
     Override,
     /// Sealed in `ai.toml`.
     Stored,
@@ -256,9 +256,14 @@ pub enum KeySource {
 }
 
 impl AiConfig {
-    /// `%APPDATA%\RustWTM\ai.toml`.
+    /// `ai.toml` in the user's own RustMTM folder.
     pub fn path() -> Option<PathBuf> {
-        std::env::var_os("APPDATA").map(|d| PathBuf::from(d).join("RustWTM").join("ai.toml"))
+        let folder = if cfg!(windows) {
+            std::env::var_os("APPDATA").map(PathBuf::from)
+        } else {
+            std::env::home_dir().map(|h| h.join("Library/Application Support"))
+        };
+        folder.map(|d| d.join("RustMTM").join("ai.toml"))
     }
 
     pub fn from_toml(text: &str) -> Result<Self, String> {
@@ -288,7 +293,7 @@ impl AiConfig {
     }
 
     pub fn save(&self) -> Result<(), String> {
-        let path = Self::path().ok_or("APPDATA is not set")?;
+        let path = Self::path().ok_or("the folder for settings is not known")?;
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir)
                 .map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
@@ -337,16 +342,16 @@ impl AiConfig {
         self.keys.contains_key(self.provider.id())
     }
 
-    /// The key to send, and where it came from: `RUSTWTM_AI_KEY` first,
+    /// The key to send, and where it came from: `RUSTMTM_AI_KEY` first,
     /// then the stored one, then the provider's own variable.
     pub fn key(&self) -> Result<Option<(String, KeySource)>, String> {
-        if let Some(k) = env_nonempty("RUSTWTM_AI_KEY") {
+        if let Some(k) = env_nonempty("RUSTMTM_AI_KEY") {
             return Ok(Some((k, KeySource::Override)));
         }
         if let Some(sealed) = self.keys.get(self.provider.id()) {
             let bytes = unhex(sealed).ok_or("the stored key is damaged; set it again")?;
             let open = wtm_sys::dpapi::unprotect(&bytes, ENTROPY).map_err(|_| {
-                "the stored key cannot be opened (it was saved by another Windows \
+                "the stored key cannot be opened (it was saved by another user \
                  account or machine); set it again"
                     .to_owned()
             })?;
@@ -363,7 +368,7 @@ impl AiConfig {
     pub fn problem(&self) -> Option<String> {
         if self.model().is_empty() {
             return Some(format!(
-                "choose a model for {} (list them with `wtm ai models`)",
+                "choose a model for {} (list them with `mtm ai models`)",
                 self.provider.label()
             ));
         }
@@ -410,6 +415,10 @@ mod tests {
     use super::*;
 
     #[test]
+    #[cfg_attr(
+        target_os = "macos",
+        ignore = "adds RustMTM's key to the login keychain"
+    )]
     fn round_trips_through_toml_and_keeps_keys_sealed() {
         let mut cfg = AiConfig {
             enabled: true,
@@ -444,8 +453,8 @@ mod tests {
             ..AiConfig::default()
         };
         cfg.keys.insert("xai".into(), "zz".into());
-        // RUSTWTM_AI_KEY would take precedence; tests never set it.
-        if std::env::var_os("RUSTWTM_AI_KEY").is_none() {
+        // RUSTMTM_AI_KEY would take precedence; tests never set it.
+        if std::env::var_os("RUSTMTM_AI_KEY").is_none() {
             assert!(cfg.key().unwrap_err().contains("damaged"));
             cfg.keys.insert("xai".into(), "00ff".into());
             assert!(cfg.key().unwrap_err().contains("cannot be opened"));

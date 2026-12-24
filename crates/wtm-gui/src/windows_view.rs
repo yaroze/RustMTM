@@ -91,7 +91,7 @@ fn list_view(ui: &mut Ui, sel: &ProcessRef, list: &WindowList, intents: &mut Vec
             crate::theme::colored(
                 ui,
                 warn(),
-                crate::i18n::tr("Windows kept the focus on another window."),
+                crate::i18n::tr("macOS kept the focus on another window."),
             );
         }
         Some(SwitchOutcome::Gone) => {

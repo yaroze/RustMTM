@@ -25,7 +25,7 @@ fn subscriber(
     let _ = std::fs::create_dir_all(logs_dir);
     let appender = tracing_appender::rolling::RollingFileAppender::builder()
         .rotation(tracing_appender::rolling::Rotation::DAILY)
-        .filename_prefix("wtm-service.log")
+        .filename_prefix("mtm-service.log")
         .max_log_files(LOG_FILES_KEPT)
         .build(logs_dir);
     let (writer, guard) = match appender {
@@ -75,7 +75,7 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         for day in 1..=20 {
             std::fs::write(
-                dir.join(format!("wtm-service.log.2026-10-{day:02}")),
+                dir.join(format!("mtm-service.log.2026-10-{day:02}")),
                 "old
 ",
             )
@@ -96,7 +96,7 @@ mod tests {
             .filter(|e| {
                 e.file_name()
                     .to_string_lossy()
-                    .starts_with("wtm-service.log")
+                    .starts_with("mtm-service.log")
             })
             .count();
         assert!(logs <= super::LOG_FILES_KEPT, "{logs} log files left");

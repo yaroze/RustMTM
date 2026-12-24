@@ -22,7 +22,7 @@ pub struct Composition {
     /// Memory Windows can use.
     pub total: u64,
     pub available: u64,
-    /// Memory installed in the PC, from the firmware tables.
+    /// Memory installed in the Mac, from the firmware tables.
     pub installed: Option<u64>,
     /// Kernel memory that can be paged out, and that must stay in RAM.
     pub paged_pool: u64,

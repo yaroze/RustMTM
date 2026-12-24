@@ -28,8 +28,11 @@ impl Facts {
     /// The report as plain text, in English: it is read by maintainers.
     pub fn report(&self) -> String {
         let lines = [
-            ("RustWTM", self.version.clone()),
-            ("Windows", self.windows.clone()),
+            ("RustMTM", self.version.clone()),
+            (
+                if cfg!(windows) { "Windows" } else { "macOS" },
+                self.windows.clone(),
+            ),
             (
                 "Install",
                 if self.installed {
@@ -63,7 +66,7 @@ impl Facts {
                 format!("{:.0} x {:.0}", self.window.0, self.window.1),
             ),
         ];
-        let mut text = String::from("RustWTM diagnostic information\n");
+        let mut text = String::from("RustMTM diagnostic information\n");
         for (label, value) in lines {
             let value = if value.trim().is_empty() {
                 "unknown".into()
@@ -76,8 +79,25 @@ impl Facts {
     }
 }
 
+/// The macOS version and build.
+#[cfg(not(windows))]
+pub fn windows_version() -> String {
+    let file = std::path::Path::new("/System/Library/CoreServices/SystemVersion.plist");
+    let Some(list) = wtm_sys::plist::Plist::read(file) else {
+        return String::new();
+    };
+    let text = |key: &str| list.get(key).and_then(|v| v.text()).unwrap_or_default();
+    format!(
+        "{} {} ({})",
+        text("ProductName"),
+        text("ProductVersion"),
+        text("ProductBuildVersion")
+    )
+}
+
 /// The Windows edition, version and build from the registry, without the
 /// registered owner or organization.
+#[cfg(windows)]
 pub fn windows_version() -> String {
     use winreg::RegKey;
     use winreg::enums::HKEY_LOCAL_MACHINE;
@@ -170,8 +190,12 @@ mod tests {
         };
         let text = facts.report();
         for line in [
-            "RustWTM: 0.30.1",
-            "Windows: Windows 11 Pro 24H2 (26100.2605)",
+            "RustMTM: 0.30.1",
+            if cfg!(windows) {
+                "Windows: Windows 11 Pro 24H2 (26100.2605)"
+            } else {
+                "macOS: Windows 11 Pro 24H2 (26100.2605)"
+            },
             "Install: installed",
             "Rights: administrator",
             "Interface scale: 125%",
@@ -180,7 +204,10 @@ mod tests {
             assert!(text.contains(line), "{line}\n{text}");
         }
         let empty = Facts::default().report();
-        assert!(empty.contains("Windows: unknown") && empty.contains("Rights: standard user"));
+        assert!(
+            (empty.contains("Windows: unknown") || empty.contains("macOS: unknown"))
+                && empty.contains("Rights: standard user")
+        );
     }
 
     #[test]
@@ -191,14 +218,24 @@ mod tests {
             ..Facts::default()
         };
         let text = facts.report();
-        for private in [std::env::var("USERNAME"), std::env::var("COMPUTERNAME")]
-            .into_iter()
-            .flatten()
-            .filter(|v| v.len() > 2)
+        for private in [
+            std::env::var("USERNAME"),
+            std::env::var("COMPUTERNAME"),
+            std::env::var("USER"),
+        ]
+        .into_iter()
+        .flatten()
+        .filter(|v| v.len() > 2)
         {
             assert!(!text.contains(&private), "{text}");
         }
         assert!(!text.contains(":\\"), "no paths: {text}");
-        assert!(facts.windows.contains("Windows"), "{}", facts.windows);
+        assert!(
+            facts
+                .windows
+                .contains(if cfg!(windows) { "Windows" } else { "macOS" }),
+            "{}",
+            facts.windows
+        );
     }
 }

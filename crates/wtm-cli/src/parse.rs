@@ -1,5 +1,6 @@
 //! Argument parsers for sizes, percentages and CPU lists.
 
+#[cfg(any(windows, test))]
 /// Parses `512M`, `1.5G`, `800MB`, `2GiB`, `64K` or plain bytes (binary units).
 /// Truncates fractional bytes and rejects counts outside `1..=u64::MAX` after truncation.
 pub fn size(s: &str) -> Result<u64, String> {
@@ -55,6 +56,7 @@ pub fn percent(s: &str) -> Result<f32, String> {
     }
 }
 
+#[cfg(any(windows, test))]
 /// Parses `0-3,6` or a hex mask like `0x4F`.
 pub fn cpu_list(s: &str) -> Result<u64, String> {
     let s = s.trim();
@@ -78,6 +80,7 @@ pub fn cpu_list(s: &str) -> Result<u64, String> {
     nonzero(mask)
 }
 
+#[cfg(any(windows, test))]
 fn cpu_index(s: &str) -> Result<u32, String> {
     let i: u32 = s
         .trim()
@@ -90,6 +93,7 @@ fn cpu_index(s: &str) -> Result<u32, String> {
     }
 }
 
+#[cfg(any(windows, test))]
 fn nonzero(mask: u64) -> Result<u64, String> {
     if mask == 0 {
         Err("CPU list selects no processors".into())

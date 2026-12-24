@@ -254,8 +254,10 @@ pub fn disks_tab(ui: &mut Ui, data: &Data, view: &mut DisksView) -> Option<Proce
     ui.add_space(0.0);
     let mut selected = None;
     activity(ui, data, &mut selected);
-    ui.add_space(0.0);
-    file_activity(ui, data, &mut selected);
+    if crate::WINDOWS {
+        ui.add_space(0.0);
+        file_activity(ui, data, &mut selected);
+    }
     ui.add_space(0.0);
     if view.scan.is_none() {
         card(ui, crate::i18n::tr("What takes up the space"), |ui| {
@@ -636,7 +638,7 @@ fn analysis(ui: &mut Ui, view: &mut DisksView) {
             }
         } else if crate::theme::primary_action(ui, true, crate::i18n::tr("Analyze"))
             .on_hover_text(crate::i18n::tr(
-                "Runs in the background at low priority; the PC stays responsive",
+                "Runs in the background at low priority; the Mac stays responsive",
             ))
             .clicked()
             || enter
@@ -970,7 +972,7 @@ fn folders(
                                     );
                                     if crate::context_actions::action(
                                         ui,
-                                        crate::i18n::tr("Show in Explorer"),
+                                        crate::i18n::tr("Show in Finder"),
                                     ) {
                                         *reveal = Some(path.clone());
                                     }
@@ -990,7 +992,7 @@ fn folders(
                             crate::theme::table_cell(ui, |ui| {
                                 if ui
                                     .small_button(crate::i18n::tr("Show"))
-                                    .on_hover_text(crate::i18n::tr("Show in Explorer"))
+                                    .on_hover_text(crate::i18n::tr("Show in Finder"))
                                     .clicked()
                                 {
                                     *reveal = Some(path.clone());
@@ -1115,7 +1117,7 @@ fn largest(ui: &mut Ui, r: &ScanResult, reveal: &mut Option<PathBuf>) {
                     crate::theme::table_cell(ui, |ui| {
                         if ui
                             .small_button(crate::i18n::tr("Show"))
-                            .on_hover_text(crate::i18n::tr("Show in Explorer"))
+                            .on_hover_text(crate::i18n::tr("Show in Finder"))
                             .clicked()
                         {
                             *reveal = Some(f.path.clone());
@@ -1133,10 +1135,8 @@ fn largest(ui: &mut Ui, r: &ScanResult, reveal: &mut Option<PathBuf>) {
                             crate::context_actions::copy(ui, crate::i18n::tr("Path"), || {
                                 f.path.to_string_lossy().into_owned()
                             });
-                            if crate::context_actions::action(
-                                ui,
-                                crate::i18n::tr("Show in Explorer"),
-                            ) {
+                            if crate::context_actions::action(ui, crate::i18n::tr("Show in Finder"))
+                            {
                                 *reveal = Some(f.path.clone());
                             }
                         });
@@ -1278,6 +1278,7 @@ mod tests {
 
     #[test]
     fn flattening_follows_expansion_and_caps_children() {
+        const ROOT: &str = if cfg!(windows) { "C:\\" } else { "/" };
         let many: Vec<_> = (0..CHILDREN_SHOWN + 3)
             .map(|i| node(&format!("d{i}"), 1, 1, vec![]))
             .collect();
@@ -1294,7 +1295,7 @@ mod tests {
         flatten(
             &root,
             vec![],
-            "C:\\".into(),
+            ROOT.into(),
             0,
             1000,
             &HashSet::new(),
@@ -1306,7 +1307,7 @@ mod tests {
 
         let expanded: HashSet<_> = [vec![0], vec![1]].into_iter().collect();
         let mut out = Vec::new();
-        flatten(&root, vec![], "C:\\".into(), 0, 1000, &expanded, &mut out);
+        flatten(&root, vec![], ROOT.into(), 0, 1000, &expanded, &mut out);
         let Line::Folder {
             node, path, depth, ..
         } = &out[2]
@@ -1314,7 +1315,7 @@ mod tests {
             panic!("inner folder");
         };
         assert_eq!((node.name.as_str(), *depth), ("inner", 2));
-        assert_eq!(path, &PathBuf::from(r"C:\big\inner"));
+        assert_eq!(path, &std::path::Path::new(ROOT).join("big").join("inner"));
         assert!(out.iter().any(|l| matches!(
             l,
             Line::More {

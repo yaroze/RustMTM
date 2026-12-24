@@ -28,8 +28,15 @@ serde_json.workspace = true
 tracing.workspace = true
 tracing-appender.workspace = true
 tracing-subscriber.workspace = true
+
+[target.'cfg(windows)'.dependencies]
 windows-service.workspace = true
 winreg.workspace = true
+
+[target.'cfg(not(windows))'.dependencies]
+# Stopped by launchd with SIGTERM.
+ctrlc = { workspace = true, features = ["termination"] }
+wtm-noreg = { path = "../wtm-noreg" }
 
 [build-dependencies]
 winresource.workspace = true

@@ -121,16 +121,16 @@ fn exposure_label(ui: &mut Ui, exposure: Exposure) {
     let (color, hint) = match exposure {
         Exposure::ThisPc => (
             good(),
-            crate::i18n::tr("Only programs on this PC can connect"),
+            crate::i18n::tr("Only programs on this Mac can connect"),
         ),
         Exposure::Network => (
             warn(),
-            crate::i18n::tr("Reachable from one network this PC is on"),
+            crate::i18n::tr("Reachable from one network this Mac is on"),
         ),
         Exposure::AllNetworks => (
             warn(),
             crate::i18n::tr(
-                "Reachable from every network this PC is on, unless the firewall blocks it",
+                "Reachable from every network this Mac is on, unless the firewall blocks it",
             ),
         ),
     };
@@ -867,7 +867,7 @@ fn category_label(category: &str) -> &'static str {
         c if c == p::AI => "AI & notebooks",
         c if c == p::DEBUG => "Debuggers & tools",
         c if c == p::WEB => "Web servers",
-        c if c == p::SYSTEM => "Windows & remote access",
+        c if c == p::SYSTEM => "macOS & remote access",
         _ => return "",
     };
     crate::i18n::tr(key)
@@ -980,7 +980,7 @@ mod tests {
             "PostgreSQL",
             "File sharing (SMB)",
             "All networks",
-            "This PC only",
+            "This Mac only",
         ] {
             assert!(h.query_all_by_label(label).next().is_some(), "{label}");
         }

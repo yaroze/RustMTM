@@ -1,4 +1,4 @@
-//! "Run new task" and restarting RustWTM with administrator rights.
+//! "Run new task" and restarting RustMTM with administrator rights.
 
 use std::path::Path;
 
@@ -27,9 +27,9 @@ pub fn split_command(line: &str) -> Option<(String, String)> {
 }
 
 /// Starts `line` like the Run dialog, optionally elevated (UAC prompt).
-/// Without "as administrator", a RustWTM that runs elevated still starts it
+/// Without "as administrator", a RustMTM that runs elevated still starts it
 /// with the user's standard rights, through the desktop's Explorer; only
-/// when no Explorer shows the desktop does it start with RustWTM's rights.
+/// when no Explorer shows the desktop does it start with RustMTM's rights.
 pub fn run(line: &str, elevated: bool) -> Result<(), String> {
     run_with(line, elevated, is_elevated(), |file, args| {
         match wtm_sys::shell::launch_as_desktop_user(file, args) {
@@ -70,7 +70,7 @@ fn run_with(
     wtm_sys::shell::launch(&file, &args, elevated).map_err(|e| describe(&file, e.is_cancelled(), e))
 }
 
-/// A standard-rights request from an elevated RustWTM goes through the
+/// A standard-rights request from an elevated RustMTM goes through the
 /// desktop's Explorer; everything else is started directly.
 fn through_desktop(as_administrator: bool, running_elevated: bool) -> bool {
     !as_administrator && running_elevated
@@ -211,10 +211,14 @@ mod tests {
             Duration::from_millis(50)
         ));
         assert!(started.elapsed() >= Duration::from_millis(40));
-        let mut child = std::process::Command::new("cmd.exe")
-            .args(["/d", "/c", "exit"])
-            .spawn()
-            .unwrap();
+        let mut child = if cfg!(windows) {
+            std::process::Command::new("cmd.exe")
+                .args(["/d", "/c", "exit"])
+                .spawn()
+        } else {
+            std::process::Command::new("/usr/bin/true").spawn()
+        }
+        .unwrap();
         assert!(wait_for_exit(child.id(), Duration::from_secs(10)));
         let _ = child.wait();
     }

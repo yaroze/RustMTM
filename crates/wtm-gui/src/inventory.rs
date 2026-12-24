@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 const MAX_REPLY: usize = 512 * 1024;
+#[cfg(windows)]
 const SCRIPT: &str = r#"
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
 $ErrorActionPreference = 'Stop'
@@ -37,6 +38,7 @@ ConvertTo-Json -InputObject @($items) -Depth 4 -Compress
 "#;
 
 #[derive(Clone, Debug, serde::Deserialize)]
+#[cfg_attr(not(windows), derive(serde::Serialize))]
 pub(crate) struct Item {
     pub(crate) kind: String,
     fields: Vec<String>,
@@ -59,16 +61,183 @@ pub(crate) fn parse(bytes: &[u8]) -> Result<Vec<Item>, String> {
     Ok(items)
 }
 
-fn collect() -> Inventory {
+/// What `system_profiler` tells, in the fields the Windows script reads.
+/// Its serial numbers and hardware IDs are left out.
+#[cfg(not(windows))]
+fn from_profiler(report: &serde_json::Value) -> Vec<Item> {
+    use serde_json::Value;
+    let list = |v: &Value, key: &str| v[key].as_array().cloned().unwrap_or_default();
+    let text = |v: &Value, key: &str| v[key].as_str().unwrap_or_default().trim().to_owned();
+    let item = |kind: &str, fields: &[(&str, String)]| Item {
+        kind: kind.into(),
+        fields: fields
+            .iter()
+            .filter(|(_, value)| !value.is_empty())
+            .map(|(key, value)| format!("{key}: {value}"))
+            .collect(),
+    };
+    let apple = || "Apple".to_owned();
+    // "16 GB"
+    let gib = |s: &str| {
+        s.strip_suffix(" GB")
+            .and_then(|n| n.parse::<u64>().ok())
+            .map(|n| (n << 30).to_string())
+            .unwrap_or_default()
+    };
+    let mut out = Vec::new();
+    for h in list(report, "SPHardwareDataType") {
+        // "proc 8:0:4:4", all of them first; a plain number on Intel.
+        let threads = match &h["number_processors"] {
+            Value::String(s) => s
+                .trim_start_matches("proc ")
+                .split(':')
+                .next()
+                .unwrap_or_default()
+                .to_owned(),
+            other => other.as_u64().map(|n| n.to_string()).unwrap_or_default(),
+        };
+        let name = [text(&h, "chip_type"), text(&h, "cpu_type")].concat();
+        out.push(item(
+            "System",
+            &[
+                ("Manufacturer", apple()),
+                (
+                    "Model",
+                    format!(
+                        "{} ({})",
+                        text(&h, "machine_name"),
+                        text(&h, "machine_model")
+                    ),
+                ),
+                ("SystemType", std::env::consts::ARCH.into()),
+            ],
+        ));
+        out.push(item(
+            "BIOS",
+            &[
+                ("Manufacturer", apple()),
+                ("SMBIOSBIOSVersion", text(&h, "boot_rom_version")),
+            ],
+        ));
+        out.push(item(
+            "CPU",
+            &[
+                ("Name", name),
+                ("NumberOfCores", threads.clone()),
+                (
+                    "NumberOfLogicalProcessors",
+                    std::thread::available_parallelism().map_or(threads, |n| n.to_string()),
+                ),
+            ],
+        ));
+        out.push(item(
+            "Motherboard",
+            &[
+                ("Manufacturer", apple()),
+                ("Product", text(&h, "machine_model")),
+            ],
+        ));
+    }
+    for m in list(report, "SPMemoryDataType") {
+        // One entry on Apple silicon; on Intel one per slot, inside.
+        let slots = list(&m, "_items");
+        let slots = if slots.is_empty() { vec![m] } else { slots };
+        for m in &slots {
+            let size = [text(m, "SPMemoryDataType"), text(m, "dimm_size")].concat();
+            let kind = match text(m, "dimm_type").as_str() {
+                "DDR3" => "24",
+                "LPDDR3" => "29",
+                "DDR4" => "26",
+                "LPDDR4" | "LPDDR4X" => "30",
+                "LPDDR5" | "LPDDR5X" => "35",
+                _ => "",
+            };
+            out.push(item(
+                "RAM",
+                &[
+                    ("Manufacturer", text(m, "dimm_manufacturer")),
+                    ("Capacity", gib(&size)),
+                    ("SMBIOSMemoryType", kind.into()),
+                    (
+                        "ConfiguredClockSpeed",
+                        text(m, "dimm_speed").trim_end_matches(" MHz").to_owned(),
+                    ),
+                ],
+            ));
+        }
+    }
+    for controller in list(report, "SPNVMeDataType") {
+        for d in list(&controller, "_items") {
+            out.push(item(
+                "Disk",
+                &[
+                    (
+                        "Index",
+                        text(&d, "bsd_name").trim_start_matches("disk").to_owned(),
+                    ),
+                    ("Model", text(&d, "device_model")),
+                    (
+                        "Size",
+                        d["size_in_bytes"]
+                            .as_u64()
+                            .map(|n| n.to_string())
+                            .unwrap_or_default(),
+                    ),
+                    ("InterfaceType", "NVMe".into()),
+                    ("FirmwareRevision", text(&d, "device_revision")),
+                ],
+            ));
+        }
+    }
+    for g in list(report, "SPDisplaysDataType") {
+        out.push(item("GPU", &[("Name", text(&g, "sppci_model"))]));
+    }
+    out.truncate(448);
+    out
+}
+
+#[cfg(not(windows))]
+fn read(bytes: &[u8]) -> Inventory {
+    let report = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
+    let items = serde_json::to_vec(&from_profiler(&report)).map_err(|e| e.to_string())?;
+    parse(&items)
+}
+#[cfg(windows)]
+use parse as read;
+
+/// The program that lists the hardware, ready to start.
+#[cfg(not(windows))]
+fn command() -> Result<std::process::Command, String> {
+    let mut command = std::process::Command::new("/usr/sbin/system_profiler");
+    command.args([
+        "-json",
+        "-detailLevel",
+        "mini",
+        "SPHardwareDataType",
+        "SPMemoryDataType",
+        "SPNVMeDataType",
+        "SPDisplaysDataType",
+    ]);
+    Ok(command)
+}
+
+#[cfg(windows)]
+fn command() -> Result<std::process::Command, String> {
     use std::os::windows::process::CommandExt;
-    use std::process::{Command, Stdio};
     let exe = wtm_sys::shell::system_directory()
         .map_err(|e| e.to_string())?
         .join("WindowsPowerShell/v1.0/powershell.exe");
     wtm_sys::security::only_admins_control(&exe).map_err(|e| e.to_string())?;
-    let mut child = Command::new(exe)
+    let mut command = std::process::Command::new(exe);
+    command
         .args(["-NoProfile", "-NonInteractive", "-Command", SCRIPT])
-        .creation_flags(0x08000000)
+        .creation_flags(0x08000000);
+    Ok(command)
+}
+
+fn collect() -> Inventory {
+    use std::process::Stdio;
+    let mut child = command()?
         .stdin(Stdio::null())
         .stderr(Stdio::null())
         .stdout(Stdio::piped())
@@ -94,7 +263,7 @@ fn collect() -> Inventory {
     let start = Instant::now();
     let result = loop {
         match receive.recv_timeout(Duration::from_millis(100)) {
-            Ok(Ok(bytes)) => break parse(&bytes),
+            Ok(Ok(bytes)) => break read(&bytes),
             Ok(Err(e)) => break Err(e.to_string()),
             Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
                 break Err("Inventory reader stopped".into());
@@ -470,7 +639,7 @@ pub fn specifications(ui: &mut Ui) {
             ui.ctx().copy_text(text);
         }
     });
-    ui.weak(crate::i18n::tr("Read-only specifications reported by Windows. This is an inventory snapshot, not live sensor data."));
+    ui.weak(crate::i18n::tr("Read-only specifications reported by macOS. This is an inventory snapshot, not live sensor data."));
     let items = match shared
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -632,6 +801,28 @@ mod tests {
         {"kind":"Disk","fields":["Index: 2","Manufacturer: (Standard disk drives)","Model: Example SSD","Size: 1099511627776","InterfaceType: SCSI"]},
         {"kind":"GPU","fields":["Name: Example graphics","AdapterCompatibility: Graphics maker","DriverVersion: 1.2.3"]}
     ]"#;
+
+    #[cfg(not(windows))]
+    #[test]
+    fn reads_the_system_profiler_without_serial_numbers() {
+        let report = serde_json::json!({
+            "SPHardwareDataType": [{"machine_name": "MacBook Pro", "machine_model": "Mac1,1",
+                "chip_type": "Apple M1", "number_processors": "proc 8:0:4:4",
+                "boot_rom_version": "1.2", "serial_number": "SECRET"}],
+            "SPMemoryDataType": [{"SPMemoryDataType": "16 GB", "dimm_type": "LPDDR4"}],
+            "SPNVMeDataType": [{"_items": [{"bsd_name": "disk0", "device_model": "SSD",
+                "size_in_bytes": 5, "device_serial": "SECRET"}]}],
+            "SPDisplaysDataType": [{"sppci_model": "Apple M1"}]
+        });
+        let items = read(report.to_string().as_bytes()).unwrap();
+        let find = |kind: &str| items.iter().find(|i| i.kind == kind).unwrap();
+        assert_eq!(find("System").fields[1], "Model: MacBook Pro (Mac1,1)");
+        assert_eq!(find("CPU").fields[1], "NumberOfCores: 8");
+        assert_eq!(find("RAM").fields[0], "Capacity: 17179869184");
+        assert_eq!(find("Disk").fields[..2], ["Index: 0", "Model: SSD"]);
+        assert!(!format!("{items:?}").contains("SECRET"));
+        assert!(read(b"[").is_err());
+    }
 
     #[test]
     fn clipboard_summary_contains_inventory_fields_without_live_utilization() {

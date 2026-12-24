@@ -1,13 +1,17 @@
 //! Bounded, non-interactive system queries. Scripts are compiled-in, never user code.
 use std::io::{Read, Write};
+#[cfg(windows)]
 use std::os::windows::process::CommandExt;
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::RecvTimeoutError;
 use std::time::{Duration, Instant};
+#[cfg(not(windows))]
+use wtm_sys::windowless::CommandExt;
 
 const MAX_REPLY: usize = 1024 * 1024;
 static ACTIVE: AtomicUsize = AtomicUsize::new(0);
+#[cfg(windows)]
 /// How long a test gives Windows PowerShell to answer. Its first start on
 /// a fresh CI runner can take longer than the 10 s allowed before (a
 /// release CI job timed out on a one-line script).
@@ -25,6 +29,10 @@ pub(crate) fn json(
     input: &serde_json::Value,
     timeout: Duration,
 ) -> Result<serde_json::Value, String> {
+    // The scripts ask Windows PowerShell.
+    if !cfg!(windows) {
+        return Err("Not available on macOS".into());
+    }
     let input = serde_json::to_vec(input).map_err(|e| e.to_string())?;
     if input.len() > 64 * 1024 {
         return Err("Query input exceeds its limit".into());
@@ -150,6 +158,8 @@ mod tests {
         assert_eq!(clock.get(), timeout);
     }
 
+    // A PowerShell script.
+    #[cfg(windows)]
     #[test]
     fn query_input_roundtrips_unicode_without_using_the_console_code_page() {
         let value = serde_json::json!({"version":"1.0-β","label":"Türkçe 測試"});

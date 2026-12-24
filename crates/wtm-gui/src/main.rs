@@ -22,6 +22,7 @@ mod devices;
 mod diagnostics;
 mod disk_details;
 mod disks_tab;
+mod dock_icon;
 mod docker_worker;
 mod environment_view;
 mod event_rows;
@@ -78,6 +79,11 @@ mod workspace_inspector;
 
 use eframe::egui;
 
+/// Whether to offer what only Windows has: the Toolkit, CPU and memory caps,
+/// chosen cores, power plans, its firewall and Task Manager. Left out of the
+/// Mac program; tests cover it on every system.
+pub(crate) const WINDOWS: bool = cfg!(any(windows, test));
+
 const MIN_WINDOW_SIZE: egui::Vec2 = egui::vec2(820.0, 500.0);
 const DEFAULT_WINDOW_SIZE: egui::Vec2 = egui::vec2(1240.0, 780.0);
 
@@ -105,7 +111,7 @@ fn options(visible: bool) -> eframe::NativeOptions {
         // driver libraries than wgpu's Direct3D/Vulkan back ends.
         renderer: eframe::Renderer::Glow,
         viewport: egui::ViewportBuilder::default()
-            .with_title("RustWTM")
+            .with_title("RustMTM")
             .with_visible(visible)
             .with_inner_size(DEFAULT_WINDOW_SIZE)
             .with_min_inner_size(MIN_WINDOW_SIZE)
@@ -171,21 +177,27 @@ fn main() -> eframe::Result {
     if let Some(pid) = replaced_pid(&args) {
         wtm_core::launch::wait_for_exit(pid, REPLACE_WAIT);
     }
-    // One RustWTM per session: a second start shows the first one's window
+    // One RustMTM per session: a second start shows the first one's window
     // (`--new-instance` starts another one anyway).
-    let _instance = if args.iter().any(|a| a == "--new-instance") {
+    let alone = args.iter().any(|a| a == "--new-instance");
+    let _instance = if alone {
         None
     } else {
         match wtm_core::window::single_instance(INSTANCE_MUTEX) {
             Some(lock) => Some(lock),
             None => {
-                if !background {
-                    wake_running_instance(scheduled);
+                // A copy that no longer answers must not keep RustMTM shut.
+                if background || wake_running_instance(scheduled) {
+                    return Ok(());
                 }
-                return Ok(());
+                None
             }
         }
     };
+    #[cfg(all(target_os = "macos", not(test)))]
+    let show_requests = (!alone)
+        .then(|| wtm_core::window::ShowRequests::listen(INSTANCE_MUTEX))
+        .flatten();
     let startup_error =
         if !wtm_core::launch::is_elevated() && wtm_core::gui_startup::settings().administrator {
             let restarted = if scheduled {
@@ -202,22 +214,29 @@ fn main() -> eframe::Result {
         };
     harden();
     eframe::run_native(
-        "RustWTM",
+        "RustMTM",
         options(!background),
         Box::new(move |cc| {
             // Signing out, shutting down or an installer replacing our files
-            // closes RustWTM even while it waits in the tray.
+            // closes RustMTM even while it waits in the tray.
             let ctx = cc.egui_ctx.clone();
-            wtm_core::window::watch_session_end(move || tray::request_exit(&ctx));
+            wtm_core::window::watch_session_end(move || {
+                // Also when the window no longer reacts.
+                #[cfg(target_os = "macos")]
+                wtm_core::window::end_within(END_WAIT);
+                tray::request_exit(&ctx);
+            });
             let accent_ctx = cc.egui_ctx.clone();
             wtm_core::window::watch_accent_change(move || accent_ctx.request_repaint());
+            #[cfg(all(target_os = "macos", not(test)))]
+            tray::show_when_opened_again(&cc.egui_ctx, show_requests);
             Ok(Box::new(app::App::new(cc, background, startup_error)))
         }),
     )
 }
 
 /// IFEO appends the original Task Manager executable and its arguments.
-/// They belong to Windows, never to RustWTM's startup/control switches.
+/// They belong to Windows, never to RustMTM's startup/control switches.
 fn launch_arguments(args: Vec<String>) -> Vec<String> {
     if args
         .first()
@@ -229,8 +248,17 @@ fn launch_arguments(args: Vec<String>) -> Vec<String> {
     }
 }
 
-/// Held by the running RustWTM window of this session.
-const INSTANCE_MUTEX: &str = r"Local\RustWTM-GUI";
+/// Held by the running RustMTM window of this session.
+const INSTANCE_MUTEX: &str = r"Local\RustMTM-GUI";
+
+/// How long the running copy gets to show its window. It may still be
+/// starting.
+#[cfg(target_os = "macos")]
+const ANSWER_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// How long this copy may take to end. The installer waits a little longer.
+#[cfg(target_os = "macos")]
+const END_WAIT: std::time::Duration = std::time::Duration::from_secs(4);
 
 /// How long a new copy waits for the one it replaces to exit.
 const REPLACE_WAIT: std::time::Duration = std::time::Duration::from_secs(10);
@@ -257,16 +285,18 @@ fn replaced_pid(args: &[String]) -> Option<u32> {
 /// A copy the launch task itself started (`scheduled`) never asks the task
 /// again: if the task gave it no administrator rights, asking again would
 /// start another such copy, and so on.
-fn wake_running_instance(scheduled: bool) {
+///
+/// Returns whether this copy is no longer needed.
+fn wake_running_instance(scheduled: bool) -> bool {
     if wants_elevated_wake(
         wtm_core::launch::is_elevated(),
         wtm_core::gui_startup::settings().administrator,
         scheduled,
     ) && wtm_core::launch::restart_elevated_with(false).is_ok()
     {
-        return;
+        return true;
     }
-    show_other_instance();
+    show_other_instance()
 }
 
 /// Whether this copy must request an elevated one to wake the window: only a
@@ -278,20 +308,30 @@ fn wants_elevated_wake(elevated: bool, administrator: bool, scheduled: bool) -> 
 }
 
 /// Brings the running copy's window forward. It may still be starting, so
-/// it is looked for a few times.
-fn show_other_instance() {
-    for _ in 0..10 {
-        if let Some((window, _)) = wtm_core::window::find_other("RustWTM") {
-            wtm_core::window::bring_to_front(window);
-            wtm_core::window::release_topmost(window);
-            return;
+/// it is looked for a few times. False when it runs but does not answer,
+/// which only macOS tells.
+fn show_other_instance() -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        wtm_core::window::ask_to_show(INSTANCE_MUTEX, ANSWER_WAIT)
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        for _ in 0..10 {
+            if let Some((window, _)) = wtm_core::window::find_other("RustMTM") {
+                wtm_core::window::bring_to_front(window);
+                wtm_core::window::release_topmost(window);
+                return true;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(200));
         }
-        std::thread::sleep(std::time::Duration::from_millis(200));
+        true
     }
 }
 
 #[cfg(test)]
 mod tests {
+    #[cfg(windows)]
     use super::blocked_program;
 
     #[test]
@@ -334,6 +374,8 @@ mod tests {
         assert!(!super::wants_elevated_wake(true, true, true));
     }
 
+    // Only Windows starts RustMTM in place of a blocked program.
+    #[cfg(windows)]
     #[test]
     fn recognizes_blocked_launches() {
         assert_eq!(blocked_program(args(&[])), None);
@@ -364,7 +406,7 @@ mod tests {
         ));
         let viewport = super::options(true).viewport;
         assert_eq!(super::options(false).viewport.visible, Some(false));
-        assert_eq!(viewport.title.as_deref(), Some("RustWTM"));
+        assert_eq!(viewport.title.as_deref(), Some("RustMTM"));
         assert_eq!(viewport.inner_size, Some(eframe::egui::vec2(1240.0, 780.0)));
         assert_eq!(
             viewport.min_inner_size,

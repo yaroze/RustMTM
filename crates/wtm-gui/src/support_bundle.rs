@@ -51,7 +51,7 @@ pub enum LogTail {
 }
 
 /// Reads the warnings and errors at the end of the newest
-/// `wtm-service.log.*` in `dir`: at most [`LOG_BYTES_READ`] bytes, keeping
+/// `mtm-service.log.*` in `dir`: at most [`LOG_BYTES_READ`] bytes, keeping
 /// the last [`LOG_LINES_KEPT`] lines.
 pub fn service_log_tail(dir: &Path) -> LogTail {
     let newest = match std::fs::read_dir(dir) {
@@ -60,7 +60,7 @@ pub fn service_log_tail(dir: &Path) -> LogTail {
             .filter(|e| {
                 e.file_name()
                     .to_string_lossy()
-                    .starts_with("wtm-service.log")
+                    .starts_with("mtm-service.log")
             })
             // Daily files are named by date, so the newest sorts last.
             .max_by_key(std::fs::DirEntry::file_name),
@@ -103,15 +103,18 @@ fn read_end(path: &Path) -> std::io::Result<String> {
     })
 }
 
-/// `%ProgramData%\RustWTM\logs`, where the service writes its log.
+/// Where the service writes its log.
 pub fn service_logs_dir() -> PathBuf {
     if cfg!(test) {
-        // Tests never read this PC's real log.
-        return std::env::temp_dir().join("rustwtm-test-no-service-logs");
+        // Tests never read this Mac's real log.
+        return std::env::temp_dir().join("rustmtm-test-no-service-logs");
+    }
+    if !cfg!(windows) {
+        return PathBuf::from("/Library/Application Support/RustMTM/logs");
     }
     std::env::var_os("ProgramData")
         .map_or_else(|| PathBuf::from(r"C:\ProgramData"), PathBuf::from)
-        .join("RustWTM")
+        .join("RustMTM")
         .join("logs")
 }
 
@@ -446,7 +449,7 @@ fn build_with(input: &Input<'_>, options: Options, account: Account) -> String {
         s.push_str(text);
         s.push('\n');
     };
-    line("RustWTM support bundle");
+    line("RustMTM support bundle");
     line(&format!("Created: {}", input.created));
     line(if options.names_and_paths {
         "Process names and paths: included"
@@ -665,7 +668,7 @@ impl View {
         let slot = Arc::new(Mutex::new(None));
         let (out, ctx2, text, ask) = (slot.clone(), ctx.clone(), self.text.clone(), self.ask);
         let suggested = format!(
-            "RustWTM-support-{}.txt",
+            "RustMTM-support-{}.txt",
             chrono::Local::now().format("%Y%m%d-%H%M")
         );
         let job = Box::new(move || {
@@ -828,7 +831,7 @@ mod tests {
     /// A unique, empty folder under the temp directory.
     fn scratch(tag: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!(
-            "rustwtm-bundle-{tag}-{}-{:?}",
+            "rustmtm-bundle-{tag}-{}-{:?}",
             std::process::id(),
             std::thread::current().id()
         ));
@@ -902,7 +905,7 @@ mod tests {
             event(EventLevel::Info, None, "started"),
         ];
         let input = Input {
-            diagnostics: "RustWTM diagnostic information\nVersion: 0.35.0".into(),
+            diagnostics: "RustMTM diagnostic information\nVersion: 0.35.0".into(),
             engine: "service",
             gui_elevated: false,
             service_error: Some(r"pipe \\fileserver\share\x denied"),
@@ -1072,7 +1075,7 @@ mod tests {
         assert_eq!(service_log_tail(&dir), LogTail::Missing);
         std::fs::write(dir.join("notes.txt"), " WARN not a log\n").unwrap();
         std::fs::write(
-            dir.join("wtm-service.log.2026-11-16"),
+            dir.join("mtm-service.log.2026-11-16"),
             "2026-11-16T01:00:00Z  WARN older day\n",
         )
         .unwrap();
@@ -1087,7 +1090,7 @@ mod tests {
             ));
         }
         assert!(newest.len() as u64 > LOG_BYTES_READ);
-        std::fs::write(dir.join("wtm-service.log.2026-11-17"), &newest).unwrap();
+        std::fs::write(dir.join("mtm-service.log.2026-11-17"), &newest).unwrap();
         let LogTail::Lines(lines) = service_log_tail(&dir) else {
             panic!("lines expected");
         };
@@ -1126,13 +1129,13 @@ mod tests {
     }
 
     fn save_target() -> PathBuf {
-        std::env::temp_dir().join(format!("rustwtm-bundle-save-{}.txt", std::process::id()))
+        std::env::temp_dir().join(format!("rustmtm-bundle-save-{}.txt", std::process::id()))
     }
 
     #[test]
     fn what_is_saved_is_what_was_shown() {
         fn ask(_: isize, suggested: &str) -> Result<Option<PathBuf>, String> {
-            assert!(suggested.starts_with("RustWTM-support-") && suggested.ends_with(".txt"));
+            assert!(suggested.starts_with("RustMTM-support-") && suggested.ends_with(".txt"));
             Ok(Some(save_target()))
         }
         let mut h = harness(View::with_seams(ask, inline));
@@ -1166,7 +1169,7 @@ mod tests {
         fn missing_folder(_: isize, _: &str) -> Result<Option<PathBuf>, String> {
             Ok(Some(
                 std::env::temp_dir()
-                    .join("rustwtm-no-such-folder-for-bundle")
+                    .join("rustmtm-no-such-folder-for-bundle")
                     .join("bundle.txt"),
             ))
         }

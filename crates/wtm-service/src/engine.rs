@@ -52,6 +52,7 @@ pub struct Paths {
 pub enum BlockRoot {
     /// The real Image File Execution Options key (needs elevation).
     System,
+    #[cfg_attr(not(windows), allow(dead_code))]
     /// A scratch key under HKCU (tests).
     #[cfg_attr(not(test), expect(dead_code))]
     User(String),
@@ -74,22 +75,38 @@ impl Paths {
     }
 }
 
-/// `%ProgramData%\RustWTM`.
+/// Only root can change it.
+#[cfg(not(windows))]
+pub fn default_data_dir() -> PathBuf {
+    PathBuf::from("/Library/Application Support/RustMTM")
+}
+
+/// `%ProgramData%\RustMTM`.
+#[cfg(windows)]
 pub fn default_data_dir() -> PathBuf {
     std::env::var_os("ProgramData")
         .map_or_else(|| PathBuf::from(r"C:\ProgramData"), PathBuf::from)
-        .join("RustWTM")
+        .join("RustMTM")
 }
 
 /// The command Windows runs instead of a blocked program: the GUI next to
 /// this executable, which tells the user and exits.
 fn block_debugger() -> Option<String> {
-    let gui = std::env::current_exe().ok()?.with_file_name("rustwtm.exe");
-    gui.exists()
-        .then(|| format!("\"{}\" --blocked", gui.display()))
+    // macOS has nothing that starts one program in another's place.
+    #[cfg(not(windows))]
+    return None;
+    #[cfg(windows)]
+    {
+        let gui = std::env::current_exe().ok()?.with_file_name("rustwtm.exe");
+        gui.exists()
+            .then(|| format!("\"{}\" --blocked", gui.display()))
+    }
 }
 
 fn open_blocker(root: &BlockRoot, debugger: Option<String>, events: &EventLog) -> Option<Blocker> {
+    if debugger.is_none() && !cfg!(windows) {
+        return None;
+    }
     let Some(debugger) = debugger else {
         events.warn(
             None,
@@ -225,12 +242,12 @@ const DISK_TRACE_IDLE: Duration = Duration::from_secs(30);
 const HARDWARE_IDLE: Duration = Duration::from_secs(30);
 
 /// Prefix of the ETW session that counts network bytes per process.
-const NET_TRACE: &str = "RustWTM-Network";
+const NET_TRACE: &str = "RustMTM-Network";
 /// How often trace sessions left by ended processes are cleared: Windows
 /// allows 64 in all.
 const TRACE_SWEEP_EVERY: Duration = Duration::from_secs(600);
 
-/// Stops the trace sessions of RustWTM processes that are gone: earlier
+/// Stops the trace sessions of RustMTM processes that are gone: earlier
 /// service runs and windows closed without stopping theirs.
 fn stop_trace_orphans() {
     for prefix in [
@@ -648,7 +665,7 @@ pub fn run(paths: &Paths, tx: Sender<EngineMsg>, rx: &Receiver<EngineMsg>) -> an
             shared.events.alert(
                 None,
                 format!(
-                    "{count} copies of {name} are running (started by {parents}); end them from RustWTM's Overview"
+                    "{count} copies of {name} are running (started by {parents}); end them from RustMTM's Overview"
                 ),
             );
         }
@@ -921,7 +938,7 @@ fn handle_control(
         Command::Suspend => vec![outcome(target, control::suspend(target))],
         Command::Resume => vec![outcome(target, control::resume(target))],
         // A hand-picked priority or efficiency mode is what a later rollback
-        // of RustWTM's own actions returns to.
+        // of RustMTM's own actions returns to.
         Command::Priority(p) => {
             let r = control::set_priority(target, p);
             if r.is_ok() {
@@ -996,7 +1013,7 @@ fn handle_control(
 /// Why "remove limits" did nothing: nothing set by hand to remove.
 fn not_limited_by_hand(sources: &[Source]) -> String {
     if sources.is_empty() {
-        return "not limited by RustWTM in this session".into();
+        return "not limited by RustMTM in this session".into();
     }
     let names: Vec<String> = sources.iter().map(|s| format!("{s:?}")).collect();
     format!(
@@ -1134,11 +1151,14 @@ fn evaluate_insights(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(windows)]
     use std::os::windows::process::CommandExt;
     use std::process::{Child, Command as Proc, Stdio};
     use std::sync::mpsc;
 
-    use wtm_core::control::{Limits, PriorityClass};
+    #[cfg(windows)]
+    use wtm_core::control::Limits;
+    use wtm_core::control::PriorityClass;
     use wtm_ipc::{Client, Command, Request, Response};
 
     use crate::test_util::wait_for;
@@ -1174,10 +1194,33 @@ mod tests {
         }
     }
 
+    /// The program `spawn` runs, unless it is given a copy of [`copied`].
+    #[cfg(windows)]
+    const IDLER: &str = r"C:\Windows\System32\cmd.exe";
+    #[cfg(not(windows))]
+    const IDLER: &str = "/bin/sleep";
+
+    /// A program that still runs as a copy with another name.
+    fn copied() -> PathBuf {
+        if cfg!(windows) {
+            IDLER.into()
+        } else {
+            std::env::current_exe().unwrap()
+        }
+    }
+
     fn spawn(exe: &Path) -> Guard {
+        let mut command = Proc::new(exe);
+        #[cfg(windows)]
+        command.raw_arg("/d /c ping -n 60 127.0.0.1");
+        #[cfg(not(windows))]
+        if exe == Path::new(IDLER) {
+            command.arg("60");
+        } else {
+            command.args(crate::test_util::IDLE);
+        }
         Guard(start(
-            Proc::new(exe)
-                .raw_arg("/d /c ping -n 60 127.0.0.1")
+            command
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())
                 .stderr(Stdio::null()),
@@ -1199,6 +1242,8 @@ mod tests {
         (!matches!(r, Response::Error(_))).then(|| expect_reply!(r, Response::Snapshot))
     }
 
+    // Taking back a lowered priority needs root on macOS.
+    #[cfg(windows)]
     #[test]
     fn rules_act_once_enforcing_and_are_taken_back_when_removed() {
         let dir = std::env::temp_dir().join(format!("wtm-engine-reload-{}", std::process::id()));
@@ -1271,6 +1316,80 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// What of the test below does not need the registry or job objects.
+    #[cfg(not(windows))]
+    #[test]
+    fn engine_previews_then_enforces_a_rule_and_reloads_config() {
+        let dir = temp_dir("engine-mac");
+        let victim = dir.join("wtm-engine-victim");
+        std::fs::copy(copied(), &victim).unwrap();
+        let paths = Paths {
+            pipe: format!(r"\\.\pipe\wtm-engine-mac-{}", std::process::id()),
+            ..Paths::under(&dir)
+        };
+        let config = |dry_run: bool| {
+            format!(
+                "dry_run = {dry_run}\nsample_interval_ms = 200\n\
+                 [governor]\nenabled = false\n[game_mode]\nenabled = false\n\
+                 [[rule]]\nname = \"no victims\"\n\
+                 match = {{ name = \"wtm-engine-victim\" }}\nactions = [\"kill\"]\n"
+            )
+        };
+        std::fs::write(&paths.config, config(true)).unwrap();
+        let (tx, rx) = mpsc::channel();
+        let stop = tx.clone();
+        let engine_paths = paths.clone();
+        let engine = std::thread::spawn(move || run(&engine_paths, tx, &rx));
+        let mut client = connect(&paths.pipe);
+        assert!(!client.is_verified());
+
+        // Dry run: said, not done.
+        let mut v = spawn(&victim);
+        let pid = v.0.id();
+        wait_for("dry-run preview", || {
+            events(&mut client)
+                .iter()
+                .any(|e| e.message.contains("would") && e.pid == Some(pid))
+                .then_some(())
+        });
+        assert!(v.0.try_wait().unwrap().is_none(), "dry run ends nothing");
+        let target = wait_for("victim sampled", || {
+            let snap = snapshot(&mut client)?;
+            let found = snap.processes.iter().find(|p| p.pid == pid);
+            found.map(ProcessRef::from)
+        });
+        let details = expect_reply!(
+            client.call(&Request::Inspect(target)).unwrap(),
+            Response::Details
+        );
+        assert!(details.path.unwrap().ends_with("wtm-engine-victim"));
+
+        // Enforcing ends the one already running.
+        std::thread::sleep(Duration::from_millis(1100)); // distinct mtime
+        std::fs::write(&paths.config, config(false)).unwrap();
+        wait_for("victim ended", || v.0.try_wait().unwrap());
+
+        // An invalid file is refused and changes nothing.
+        std::thread::sleep(Duration::from_millis(1100));
+        std::fs::write(&paths.config, "dry_run = maybe\n").unwrap();
+        wait_for("rejected config", || {
+            events(&mut client)
+                .iter()
+                .any(|e| e.message.starts_with("config reload failed"))
+                .then_some(())
+        });
+        let s = expect_reply!(client.call(&Request::Status).unwrap(), Response::Status);
+        assert!(!s.dry_run);
+        assert_eq!(s.rules, 1);
+
+        drop(client);
+        stop.send(EngineMsg::Stop).unwrap();
+        engine.join().unwrap().unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // Blocks programs in the registry and caps CPU with job objects.
+    #[cfg(windows)]
     #[test]
     fn engine_serves_clients_enforces_rules_and_reloads_config() {
         let dir = std::env::temp_dir().join(format!("wtm-engine-test-{}", std::process::id()));
@@ -1283,7 +1402,7 @@ mod tests {
         let swarm = dir.join("wtm-engine-swarm.exe");
         std::fs::copy(r"C:\Windows\System32\cmd.exe", &swarm).unwrap();
 
-        let block_key = format!(r"Software\RustWTM-test-engine-block-{}", std::process::id());
+        let block_key = format!(r"Software\RustMTM-test-engine-block-{}", std::process::id());
         let paths = Paths {
             pipe: format!(r"\\.\pipe\wtm-engine-test-{}", std::process::id()),
             block_root: BlockRoot::User(block_key.clone()),
@@ -1479,9 +1598,11 @@ mod tests {
         let _ = hkcu.delete_subkey_all(&block_key);
     }
 
+    // Kept in the registry.
+    #[cfg(windows)]
     #[test]
     fn block_list_follows_dry_run_and_reports_problems() {
-        let key = format!(r"Software\RustWTM-test-engine-sync-{}", std::process::id());
+        let key = format!(r"Software\RustMTM-test-engine-sync-{}", std::process::id());
         let root = BlockRoot::User(key.clone());
         let events = EventLog::default();
         let messages = || {
@@ -1528,7 +1649,7 @@ mod tests {
 
         // A marked entry whose debugger vanished is still taken out.
         let (broken, _) = hkcu.create_subkey(format!(r"{key}\c.exe")).unwrap();
-        broken.set_value("RustWTMBlock", &1u32).unwrap();
+        broken.set_value("RustMTMBlock", &1u32).unwrap();
         sync_blocks(Some(&b), &Config::default(), &events);
         assert_eq!(messages().last().unwrap(), "no longer blocked: c.exe");
 
@@ -1597,7 +1718,7 @@ mod tests {
         let control = tx.clone();
         let engine = std::thread::spawn(move || run(&paths, tx, &rx));
 
-        let child = spawn(Path::new("cmd.exe"));
+        let child = spawn(Path::new(IDLER));
         let target = wait_for("child sampled", || {
             let snap = Sampler::new().sample().unwrap();
             let found = snap.processes.iter().find(|p| p.pid == child.0.id());
@@ -1623,7 +1744,7 @@ mod tests {
     fn engine_resolves_rule_paths_and_raises_history_insights() {
         let dir = temp_dir("engine-insights");
         let victim = dir.join("wtm-engine-path-victim.exe");
-        std::fs::copy(r"C:\Windows\System32\cmd.exe", &victim).unwrap();
+        std::fs::copy(copied(), &victim).unwrap();
         let paths = Paths {
             pipe: format!(r"\\.\pipe\wtm-engine-insights-{}", std::process::id()),
             ..Paths::under(&dir)
@@ -1635,7 +1756,8 @@ mod tests {
             &paths.config,
             "dry_run = true\nsample_interval_ms = 3000\n[governor]\nenabled = false\n\
              [[rule]]\nname = \"path probe\"\nmatch = { path = '*\\wtm-engine-path-victim.exe' }\n\
-             actions = [\"kill\"]\n",
+             actions = [\"kill\"]\n"
+                .replace("*\\", &format!("*{}", std::path::MAIN_SEPARATOR)),
         )
         .unwrap();
         // Ninety minutes of a busy app already on disk.
@@ -1771,6 +1893,8 @@ mod unit_tests {
         assert_eq!(ages.age(&copy, w, i + secs(4)), None);
     }
 
+    // macOS has no power plans.
+    #[cfg(windows)]
     #[test]
     fn a_power_plan_left_by_a_crash_is_put_back_once() {
         let dir = std::env::temp_dir().join(format!("wtm-plan-{}", std::process::id()));
@@ -1809,7 +1933,6 @@ mod unit_tests {
             ]
         );
     }
-    use std::os::windows::process::CommandExt;
     use std::process::{Child, Command as Proc, Stdio};
 
     use rusqlite::params;
@@ -1828,8 +1951,7 @@ mod unit_tests {
 
     fn spawn() -> Guard {
         let g = Guard(
-            Proc::new("cmd.exe")
-                .raw_arg("/d /c ping -n 60 127.0.0.1")
+            crate::test_util::idler()
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())
                 .stderr(Stdio::null())
@@ -1845,12 +1967,16 @@ mod unit_tests {
         let dir = std::env::temp_dir().join(format!("wtm-swarm-end-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let exe = dir.join("wtm-stuck-probe.exe");
-        std::fs::copy(r"C:\Windows\System32\PING.EXE", &exe).unwrap();
+        #[cfg(windows)]
+        let (program, args) = (r"C:\Windows\System32\PING.EXE", ["-n", "120", "127.0.0.1"]);
+        #[cfg(not(windows))]
+        let (program, args) = (std::env::current_exe().unwrap(), crate::test_util::IDLE);
+        std::fs::copy(program, &exe).unwrap();
         let _copies: Vec<Guard> = (0..12)
             .map(|_| {
                 Guard(super::tests::start(
                     Proc::new(&exe)
-                        .args(["-n", "120", "127.0.0.1"])
+                        .args(args)
                         .stdin(Stdio::null())
                         .stdout(Stdio::null())
                         .stderr(Stdio::null()),
@@ -1858,7 +1984,7 @@ mod unit_tests {
             })
             .collect();
         let probe = |p: &ProcessInfo| p.name.eq_ignore_ascii_case("wtm-stuck-probe.exe");
-        // Only the probes are handed over: nothing else on this PC can be
+        // Only the probes are handed over: nothing else on this Mac can be
         // taken for a swarm and ended.
         let procs: Vec<ProcessInfo> = wait_for("12 probes", || {
             let procs: Vec<ProcessInfo> = Sampler::new()
@@ -1957,6 +2083,21 @@ mod unit_tests {
             Command::TrimMemory,
             Command::KillTree,
         ] {
+            // What macOS has no counterpart for.
+            if cfg!(not(windows))
+                && matches!(
+                    command,
+                    Command::Affinity(_)
+                        | Command::AffinityTier(_)
+                        | Command::Limit(_)
+                        | Command::Unlimit
+                        | Command::TrimMemory
+                )
+            {
+                let outcomes = handle_control(&mut executor, &procs, &shared, &ta, command);
+                assert!(outcomes[0].result.is_err(), "{command:?}: {outcomes:?}");
+                continue;
+            }
             let outcomes = handle_control(&mut executor, &procs, &shared, &ta, command);
             assert!(!outcomes.is_empty());
             assert!(
@@ -1969,9 +2110,9 @@ mod unit_tests {
 
         // Failures are reported, not panicked on.
         let system = ProcessRef {
-            pid: 4,
+            pid: if cfg!(windows) { 4 } else { 1 },
             create_time: 0,
-            name: "System".into(),
+            name: if cfg!(windows) { "System" } else { "launchd" }.into(),
         };
         let refused = handle_control(&mut executor, &procs, &shared, &system, Command::Suspend);
         assert!(refused[0].result.is_err());
@@ -1983,6 +2124,8 @@ mod unit_tests {
         );
     }
 
+    // Raising a priority again needs root on macOS.
+    #[cfg(windows)]
     #[test]
     fn manual_choices_outlast_rollbacks_and_unlimit_reports_nothing_to_do() {
         let a = spawn();
@@ -1996,7 +2139,7 @@ mod unit_tests {
         let r = handle_control(&mut executor, &procs, &shared, &t, Command::Unlimit);
         assert_eq!(
             r[0].result,
-            Err("not limited by RustWTM in this session".into())
+            Err("not limited by RustMTM in this session".into())
         );
 
         // The governor deprioritizes; the user then picks a priority by hand.
@@ -2187,7 +2330,7 @@ mod unit_tests {
         assert!(watches_starts(&rule("")));
     }
 
-    /// Timing: one start-watcher poll of this PC (four a second while it
+    /// Timing: one start-watcher poll of this Mac (four a second while it
     /// runs). `cargo test -p wtm-service --release -- --ignored
     /// start_watch_cost --nocapture`
     #[test]
@@ -2235,7 +2378,12 @@ mod unit_tests {
         let p = procs.iter().find(|p| p.pid == child.0.id()).unwrap();
         let mut cache = PathCache::new();
         let path = cached_path(&mut cache, p).unwrap();
-        assert!(path.to_lowercase().ends_with("cmd.exe"), "{path}");
+        let program = if cfg!(windows) {
+            "cmd.exe"
+        } else {
+            "/bin/sleep"
+        };
+        assert!(path.to_lowercase().ends_with(program), "{path}");
         drop(child);
         // Served from the cache although the process is gone.
         assert_eq!(cached_path(&mut cache, p), Some(path));
@@ -2245,7 +2393,7 @@ mod unit_tests {
     #[test]
     fn status_reflects_config_and_executor() {
         let config = Config::default();
-        let paths = Paths::under(Path::new(r"C:\x"));
+        let paths = Paths::under(Path::new(if cfg!(windows) { r"C:\x" } else { "/x" }));
         let executor = Executor::new(true, Default::default());
         let rescue = Rescue::new(config.reserve.clone(), true, Default::default());
         let game = GameMode::new(config.game_mode.clone());
@@ -2263,9 +2411,9 @@ mod unit_tests {
         assert_eq!(s.foreground.as_deref(), Some("game.exe"));
         assert!(s.rescue_core.is_none());
         assert!(s.dry_run);
-        assert_eq!(s.config_path, r"C:\x\config.toml");
+        assert_eq!(s.config_path, paths.config.display().to_string());
         assert!(s.managed.is_empty());
-        assert!(default_data_dir().ends_with("RustWTM"));
+        assert!(default_data_dir().ends_with("RustMTM"));
         assert!(unix_now() > 1_700_000_000);
     }
 

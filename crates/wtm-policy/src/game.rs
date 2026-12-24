@@ -10,8 +10,8 @@ use wtm_core::{ProcessInfo, protection_reason};
 
 use crate::{Action, Decision, Key, PriorityLevel, Source, glob_match};
 
-/// RustWTM's own programs, never calmed.
-const OWN_IMAGES: [&str; 3] = ["rustwtm.exe", "wtm.exe", "wtm-service.exe"];
+/// RustMTM's own programs, never calmed.
+use wtm_core::OWN_IMAGES;
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -35,12 +35,13 @@ impl Default for GameModeConfig {
             background_cpu_percent: 2.0,
             actions: vec![Action::Priority(PriorityLevel::BelowNormal), Action::EcoQos],
             power_plan: false,
-            exempt: vec![
-                "obs*.exe".into(),
-                "discord.exe".into(),
-                "audiodg.exe".into(),
-                "explorer.exe".into(),
-            ],
+            exempt: if cfg!(windows) {
+                ["obs*.exe", "discord.exe", "audiodg.exe", "explorer.exe"]
+            } else {
+                ["OBS*", "Discord*", "coreaudiod", "Finder"]
+            }
+            .map(String::from)
+            .to_vec(),
         }
     }
 }
@@ -233,8 +234,8 @@ mod tests {
             proc(20, "indexer.exe", 8.0),
             proc(30, "idle.exe", 0.5),
             proc(40, "obs64.exe", 9.0),
-            proc(50, "csrss.exe", 5.0),
-            proc(60, "RustWTM.exe", 3.0),
+            proc(50, crate::system_names::PROTECTED, 5.0),
+            proc(60, crate::system_names::OWN, 3.0),
         ];
         let mut g = GameMode::new(GameModeConfig::default());
         let (d, change) = g.tick(game(&[10]), &procs);

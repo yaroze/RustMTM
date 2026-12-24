@@ -30,7 +30,7 @@ fn shown_when(e: &KillEntry) -> String {
     let (secs, cpu) = (e.for_secs.to_string(), format!("{cpu:.0}"));
     match e.system_cpu_above {
         Some(sys) => crate::i18n::format(
-            "automatically after {0} s at {1}% CPU or more while the PC is above {2}%",
+            "automatically after {0} s at {1}% CPU or more while the Mac is above {2}%",
             &[secs, cpu, format!("{sys:.0}")],
         ),
         None => crate::i18n::format(
@@ -291,7 +291,7 @@ pub fn kill_tab(ui: &mut Ui, data: &Data, view: &mut KillView, panic: &mut bool)
     if ui
         .add_enabled(!running.is_empty(), egui::Button::new(panic_text))
         .on_hover_text(crate::i18n::tr(
-            "Shows what will be ended first (Ctrl+Shift+K)",
+            "Shows what will be ended first (Cmd+Shift+K)",
         ))
         .clicked()
     {
@@ -346,7 +346,7 @@ pub fn kill_tab(ui: &mut Ui, data: &Data, view: &mut KillView, panic: &mut bool)
     if !admin {
         ui.horizontal(|ui| {
             ui.weak(crate::i18n::tr(
-                "Run RustWTM as administrator to change the kill list.",
+                "Run RustMTM as administrator to change the kill list.",
             ));
             if !data.elevated
                 && ui
@@ -481,7 +481,7 @@ pub fn kill_tab(ui: &mut Ui, data: &Data, view: &mut KillView, panic: &mut bool)
             ui.add_sized(
                 [280.0, ui.spacing().interact_size.y],
                 egui::TextEdit::singleline(&mut view.name)
-                    .hint_text(crate::i18n::tr("e.g. node.exe or python*.exe")),
+                    .hint_text(crate::i18n::tr("e.g. node or python*")),
             )
             .labelled_by(id);
         });
@@ -493,9 +493,8 @@ pub fn kill_tab(ui: &mut Ui, data: &Data, view: &mut KillView, panic: &mut bool)
             |ui, id| {
                 ui.add_sized(
                     [280.0, ui.spacing().interact_size.y],
-                    egui::TextEdit::singleline(&mut view.cmdline).hint_text(crate::i18n::tr(
-                        "optional, e.g. vitest (only those node.exe)",
-                    )),
+                    egui::TextEdit::singleline(&mut view.cmdline)
+                        .hint_text(crate::i18n::tr("optional, e.g. vitest (only those node)")),
                 )
                 .labelled_by(id);
             },
@@ -506,7 +505,7 @@ pub fn kill_tab(ui: &mut Ui, data: &Data, view: &mut KillView, panic: &mut bool)
             .as_ref()
             .map_or(1, |s| s.system.logical_cpus.max(1));
         let share = crate::i18n::format(
-            "{0}% of this PC = {1} of its {2} logical processors (one fully busy core is {3}%)",
+            "{0}% of this Mac = {1} of its {2} logical processors (one fully busy core is {3}%)",
             &[
                 format!("{:.0}", view.cpu),
                 crate::i18n::decimal(format!("{:.1}", view.cpu / 100.0 * cpus as f32)),
@@ -540,7 +539,7 @@ pub fn kill_tab(ui: &mut Ui, data: &Data, view: &mut KillView, panic: &mut bool)
             crate::theme::switch(ui, &mut view.automatic, automatic);
         });
         ui.add_enabled_ui(view.automatic, |ui| {
-            let busy = crate::i18n::tr("only while the PC is above");
+            let busy = crate::i18n::tr("only while the Mac is above");
             option_named_by_control(ui, icon::CHART, busy, "", |ui| {
                 ui.add_enabled(
                     view.busy_pc,

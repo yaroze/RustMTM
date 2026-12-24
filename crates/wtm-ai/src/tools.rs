@@ -1,5 +1,5 @@
-//! What RustWTM can tell about this PC, as named tools with JSON
-//! arguments and plain-text results. The MCP server (`wtm mcp`) offers
+//! What RustMTM can tell about this Mac, as named tools with JSON
+//! arguments and plain-text results. The MCP server (`mtm mcp`) offers
 //! them to AI assistants; the built-in assistant gathers its facts with
 //! the same code. Read-only unless control is allowed, which adds tools
 //! that end, suspend or deprioritize processes.
@@ -46,13 +46,13 @@ pub const READ_ONLY_TOOLS: [&str; 14] = [
 
 /// Said once under a listing whose network rates were not measured.
 pub const NET_UNTRACED: &str =
-    "(network per process not measured: that needs the RustWTM service running)";
+    "(network per process not measured: that needs the RustMTM service running)";
 
 pub struct Toolbox {
     sampler: Sampler,
     /// When the sampler last sampled.
     sampled: Option<Instant>,
-    /// Ask the RustWTM service for its latest sample first: it also measures
+    /// Ask the RustMTM service for its latest sample first: it also measures
     /// network traffic per process.
     pub use_service: bool,
     allow_control: bool,
@@ -141,8 +141,8 @@ impl Toolbox {
             tool(
                 "process_report",
                 "Everything known about one process in one go: usage, path, command line, user, \
-                 digital signature of its executable, parent and child processes, Windows services \
-                 it hosts, its network ports, whether it starts with Windows, protection and hung \
+                 digital signature of its executable, parent and child processes, services \
+                 it hosts, its network ports, whether it starts at sign-in, protection and hung \
                  windows. Use it to explain what a process is and whether it is safe.",
                 pid.clone(),
             ),
@@ -153,8 +153,8 @@ impl Toolbox {
             ),
             tool(
                 "process_modules",
-                "DLLs and other modules loaded into one process; modules outside the Windows \
-                 folder are checked for a valid digital signature.",
+                "Libraries loaded into one process; those outside the system \
+                 folders are checked for a valid digital signature.",
                 pid.clone(),
             ),
             tool(
@@ -174,7 +174,7 @@ impl Toolbox {
             ),
             tool(
                 "services",
-                "Windows services with state, start type, account and hosting PID, optionally \
+                "Services with state, start type, account and hosting PID, optionally \
                  filtered by part of the name or by PID.",
                 json!({
                     "type": "object",
@@ -187,20 +187,20 @@ impl Toolbox {
             ),
             tool(
                 "startup_items",
-                "Programs that start when Windows starts (Run keys and Startup folders), enabled or not.",
+                "Programs that start with the computer or at sign-in, enabled or not.",
                 none(),
             ),
             tool(
                 "app_history",
                 "Per-application CPU, GPU and memory over the last hours, with sustained problems \
-                 the RustWTM service found (chronic CPU, memory, handle or thread growth). Needs \
+                 the RustMTM service found (chronic CPU, memory, handle or thread growth). Needs \
                  the service.",
                 json!({ "type": "object", "properties": { "hours": { "type": "integer", "minimum": 1, "maximum": 720 } } }),
             ),
             tool("drives", "Every drive with its free space.", none()),
             tool(
                 "recent_events",
-                "What RustWTM's service did recently (limits, alerts, blocks).",
+                "What RustMTM's service did recently (limits, alerts, blocks).",
                 json!({ "type": "object", "properties": { "limit": { "type": "integer", "minimum": 1, "maximum": 200 } } }),
             ),
         ];
@@ -243,7 +243,7 @@ impl Toolbox {
     pub fn run(&mut self, name: &str, args: &Value) -> Result<String, String> {
         if CONTROL_TOOLS.contains(&name) && !self.allow_control {
             return Err(
-                "control tools are off; start `wtm mcp --allow-control` to enable them".into(),
+                "control tools are off; start `mtm mcp --allow-control` to enable them".into(),
             );
         }
         self.run_tool(name, args)
@@ -526,9 +526,9 @@ fn tool(name: &str, description: &str, schema: Value) -> Value {
 /// otherwise feed made-up text to the assistant.
 fn verified_service() -> Result<wtm_ipc::Client, String> {
     let client = wtm_ipc::Client::connect()
-        .map_err(|e| format!("the RustWTM service is not reachable: {e}"))?;
+        .map_err(|e| format!("the RustMTM service is not reachable: {e}"))?;
     if !client.is_verified() {
-        return Err("the RustWTM pipe is not served by the installed service".into());
+        return Err("the RustMTM pipe is not served by the installed service".into());
     }
     Ok(client)
 }
@@ -659,7 +659,7 @@ fn signature_text(path: &str) -> String {
         wtm_core::Signature::Signed { signer, catalog } => format!(
             "signed by {}{}",
             signer.as_deref().unwrap_or("an unnamed publisher"),
-            if catalog { " (Windows catalog)" } else { "" }
+            if catalog { " (system catalog)" } else { "" }
         ),
         wtm_core::Signature::Unsigned => "NOT SIGNED".into(),
         wtm_core::Signature::Invalid(why) => format!("INVALID SIGNATURE: {why}"),
@@ -727,7 +727,7 @@ pub fn process_report(t: &ProcessRef, snap: &Snapshot, command_lines: bool) -> S
             out.push(format!("efficiency mode: {e:?}"));
         }
         if d.critical == Some(true) {
-            out.push("critical: ending it stops Windows".into());
+            out.push("critical: ending it stops the system".into());
         }
         if let Some(prot) = &d.protected {
             out.push(format!("protected process: {prot}"));
@@ -739,7 +739,7 @@ pub fn process_report(t: &ProcessRef, snap: &Snapshot, command_lines: bool) -> S
         out.push(format!("executable signature: {}", signature_text(path)));
     }
     if let Some(reason) = wtm_core::protection_reason(t.pid, &t.name) {
-        out.push(format!("RustWTM protects it: {reason}"));
+        out.push(format!("RustMTM protects it: {reason}"));
     }
     if let Some(p) = me {
         match parent_of(p, &snap.processes) {
@@ -848,7 +848,7 @@ pub fn process_report(t: &ProcessRef, snap: &Snapshot, command_lines: bool) -> S
             })
             .collect();
         if !starts.is_empty() {
-            out.push(format!("starts with Windows as: {}", starts.join(", ")));
+            out.push(format!("starts at sign-in as: {}", starts.join(", ")));
         }
     }
     if let Some(w) = wtm_core::hung_windows()
@@ -903,20 +903,24 @@ pub fn process_tree(t: &ProcessRef, procs: &[ProcessInfo]) -> String {
     out
 }
 
-/// Modules of `t`; those outside the Windows folder are signature-checked
+/// Modules of `t`; those outside the system folders are signature-checked
 /// (at most a few dozen: each check reads the file).
 fn process_modules(t: &ProcessRef) -> Result<String, String> {
     const CHECKED: usize = 40;
     let modules = wtm_core::process_modules(t.pid, t.create_time).map_err(|e| e.to_string())?;
-    let windir = std::env::var("SystemRoot")
+    #[cfg(windows)]
+    let system = [std::env::var("SystemRoot")
         .unwrap_or_else(|_| r"C:\Windows".into())
-        .to_lowercase();
+        .to_lowercase()];
+    #[cfg(not(windows))]
+    let system = ["/system/", "/usr/lib/"].map(str::to_owned);
     let mut out = format!("{} modules in {} (PID {})\n", modules.len(), t.name, t.pid);
     let mut checked = 0;
-    let mut windows = 0;
+    let mut skipped = 0;
     for m in &modules {
-        if m.path.to_lowercase().starts_with(&windir) {
-            windows += 1;
+        let path = m.path.to_lowercase();
+        if system.iter().any(|folder| path.starts_with(folder)) {
+            skipped += 1;
             continue;
         }
         let sig = if checked < CHECKED {
@@ -932,7 +936,7 @@ fn process_modules(t: &ProcessRef) -> Result<String, String> {
             sig
         ));
     }
-    out.push_str(&format!("{windows} more from the Windows folder\n"));
+    out.push_str(&format!("{skipped} more from the system folders\n"));
     Ok(out)
 }
 
@@ -1206,13 +1210,16 @@ mod tests {
             .run("process_modules", &json!({ "pid": std::process::id() }))
             .unwrap();
         assert!(
-            modules.contains("more from the Windows folder"),
+            modules.contains("more from the system folders"),
             "{modules}"
         );
-        let services = tools
-            .run("services", &json!({ "name": "eventlog" }))
-            .unwrap();
-        assert!(services.to_lowercase().contains("eventlog"), "{services}");
+        let known = if cfg!(windows) {
+            "eventlog"
+        } else {
+            "com.apple."
+        };
+        let services = tools.run("services", &json!({ "name": known })).unwrap();
+        assert!(services.to_lowercase().contains(known), "{services}");
         let none = tools
             .run("services", &json!({ "name": "no-such-service-xyz" }))
             .unwrap();

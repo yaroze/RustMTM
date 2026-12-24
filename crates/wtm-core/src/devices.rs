@@ -2,6 +2,14 @@
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
 
+#[cfg(target_os = "macos")]
+#[path = "macos/devices.rs"]
+mod mac;
+
+/// Fields whose value is a number of seconds.
+pub const TIME_TO_FULL: &str = "Time to full charge";
+pub const TIME_LEFT: &str = "Time left";
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Field {
     pub name: String,
@@ -333,7 +341,21 @@ fn carry_smart(report: &mut Report, cache: &mut SmartCache, read: bool) {
     }
 }
 
-pub fn collect() -> Result<Report, String> {
+/// The devices now. `fresh` also reads again what changes so seldom that it
+/// is otherwise remembered for a while.
+pub fn collect(fresh: bool) -> Result<Report, String> {
+    #[cfg(target_os = "macos")]
+    let report = parse(serde_json::to_value(mac::collect(fresh)).map_err(|e| e.to_string())?);
+    #[cfg(not(target_os = "macos"))]
+    let report = {
+        let _ = fresh;
+        collect_with_script()
+    };
+    report
+}
+
+#[cfg_attr(target_os = "macos", expect(dead_code, reason = "Windows only"))]
+fn collect_with_script() -> Result<Report, String> {
     use std::sync::{Mutex, OnceLock};
     static SMART: OnceLock<Mutex<(Option<std::time::Instant>, SmartCache)>> = OnceLock::new();
     let smart = SMART.get_or_init(Default::default);
@@ -594,6 +616,8 @@ mod tests {
         assert_eq!(iso_date("2025-11-05"), None);
         assert_eq!(iso_date("1-2-3-4"), None);
     }
+    // A PowerShell script.
+    #[cfg(windows)]
     #[test]
     fn large_capacity_math_uses_scalars_without_allocating_memory() {
         let helpers = include_str!("devices.ps1")
@@ -648,7 +672,7 @@ mod native_review {
     #[test]
     #[ignore = "Read-only developer hardware query; run explicitly"]
     fn native_device_query() {
-        let report = super::collect().expect("bounded device query");
+        let report = super::collect(true).expect("bounded device query");
         let mut counts = std::collections::BTreeMap::new();
         for d in &report.devices {
             *counts.entry(d.kind.as_str()).or_insert(0usize) += 1;

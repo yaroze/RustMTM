@@ -1,8 +1,9 @@
-//! RustWTM's programs must start on a Windows without the Visual C++
+//! RustMTM's programs must start on a Windows without the Visual C++
 //! Redistributable: the service runs before anyone could install it, and
 //! a missing `VCRUNTIME140.dll` stops it before `main` (issue #11). This
 //! test program is built with the same flags as them.
 
+#![cfg(windows)]
 #![cfg(windows)]
 
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;

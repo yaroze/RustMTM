@@ -1,4 +1,4 @@
-//! `wtm ports` and `wtm free-port`: who listens on which port, and ending
+//! `mtm ports` and `mtm free-port`: who listens on which port, and ending
 //! whatever keeps a port busy.
 
 use std::io::Write;
@@ -20,7 +20,7 @@ fn shown(uses: &[PortUse], udp: bool, known: bool) -> Vec<&PortUse> {
         .collect()
 }
 
-/// `wtm ports --json`: the rows of [`render`] as objects.
+/// `mtm ports --json`: the rows of [`render`] as objects.
 pub fn json(uses: &[PortUse], procs: &[ProcessInfo], udp: bool, known: bool) -> serde_json::Value {
     shown(uses, udp, known)
         .into_iter()
@@ -125,7 +125,7 @@ pub fn free_port(
     if !yes && endable > 0 {
         writeln!(
             out,
-            "\nRun `wtm free-port {port} --yes` to end {} now.",
+            "\nRun `mtm free-port {port} --yes` to end {} now.",
             if endable == 1 { "it" } else { "them" }
         )?;
     }
@@ -170,6 +170,13 @@ mod tests {
         }
     }
 
+    /// A process that is never ended.
+    const KERNEL: (u32, &str) = if cfg!(windows) {
+        (4, "System")
+    } else {
+        (1, "launchd")
+    };
+
     fn uses() -> Vec<PortUse> {
         let listen = |local: &str, pid| Connection {
             protocol: Protocol::Tcp,
@@ -181,7 +188,7 @@ mod tests {
         ports::port_uses(&[
             listen("0.0.0.0:5173", 10),
             listen("127.0.0.1:41000", 10),
-            listen("0.0.0.0:445", 4),
+            listen("0.0.0.0:445", KERNEL.0),
             Connection {
                 protocol: Protocol::Udp,
                 local: "0.0.0.0:5353".parse().unwrap(),
@@ -194,7 +201,7 @@ mod tests {
 
     fn procs() -> Vec<ProcessInfo> {
         vec![
-            proc(4, "System"),
+            proc(KERNEL.0, KERNEL.1),
             proc(10, "node.exe"),
             proc(20, "chrome.exe"),
         ]

@@ -154,7 +154,7 @@ impl Marks {
                     egui::TextEdit::multiline(&mut draft.text)
                         .char_limit(NOTE_LIMIT)
                         .desired_rows(3)
-                        .hint_text(crate::i18n::tr("Only on this PC, for your own reference")),
+                        .hint_text(crate::i18n::tr("Only on this Mac, for your own reference")),
                 );
                 field.widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, true, label));
                 if !field.has_focus() && draft.text.is_empty() {

@@ -461,7 +461,7 @@ mod tests {
         ]);
         let now = Instant::now();
         let procs = [
-            proc(1, "A.EXE", 0.0, 0),
+            proc(101, "A.EXE", 0.0, 0),
             proc(2, "b.exe", 0.0, 50),
             proc(3, "b.exe", 0.0, 200),
         ];
@@ -470,7 +470,7 @@ mod tests {
             .iter()
             .map(|d| d.target().pid)
             .collect();
-        assert_eq!(pids, [1, 1, 3, 3]);
+        assert_eq!(pids, [101, 101, 3, 3]);
     }
 
     #[test]
@@ -481,7 +481,15 @@ mod tests {
             calls += 1;
             Some(format!("C:\\bad\\{}", p.name))
         };
-        let procs = [proc(10, "x.exe", 0.0, 0), proc(4, "System", 0.0, 0)];
+        let procs = [
+            proc(10, "x.exe", 0.0, 0),
+            proc(
+                crate::system_names::KERNEL.0,
+                crate::system_names::KERNEL.1,
+                0.0,
+                0,
+            ),
+        ];
         let d = e.tick(Instant::now(), &procs, &mut path_of);
         assert_eq!(d.len(), 2);
         assert_eq!(calls, 1, "protected processes are never resolved");
@@ -550,7 +558,7 @@ mod tests {
         for (name, action) in [
             ("*", Action::Kill),
             ("svchost.exe", Action::Suspend),
-            ("wtm-service.exe", Action::Kill),
+            (crate::system_names::SERVICE, Action::Kill),
         ] {
             let r = Rule {
                 actions: vec![action],

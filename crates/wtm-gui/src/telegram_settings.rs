@@ -71,8 +71,7 @@ pub fn telegram(ui: &mut Ui, data: &Data, view: &mut TelegramView) -> Vec<UiComm
                 let error = data.service_error.as_deref();
                 let warning = match service_problem(error) {
                     ServiceProblem::NotRunning => crate::i18n::tr(
-                        "The bot runs in the RustWTM service, which is not running. Install \
-                         RustWTM with the MSI to use it.",
+                        "The bot runs in the RustMTM service, which is not running.",
                     )
                     .to_owned(),
                     problem => problem.describe(NO_TELEGRAM, error),
@@ -193,7 +192,7 @@ pub fn telegram(ui: &mut Ui, data: &Data, view: &mut TelegramView) -> Vec<UiComm
                 icon::ADMIN,
                 crate::i18n::tr("Allow ending, suspending and resuming processes and services"),
                 crate::i18n::tr(
-                    "Without it the bot only reports; protected Windows processes are never ended",
+                    "Without it the bot only reports; protected macOS processes are never ended",
                 ),
                 &mut form.control,
             );
@@ -299,9 +298,7 @@ fn steps(ui: &mut Ui) {
                 "4. Add that ID to Allowed chat IDs and Save. Send /help to the bot.",
             ));
             ui.weak(crate::i18n::tr(
-                "The token is stored in %ProgramData%\\RustWTM\\telegram.toml, readable only by \
-                 administrators. Anyone with the token can read what the bot sends, so keep it \
-                 private; chats not on the list cannot give commands.",
+                "The token is stored in /Library/Application Support/RustMTM/telegram.toml, readable only by administrators. Anyone with the token can read what the bot sends, so keep it private; chats not on the list cannot give commands.",
             ));
         });
 }
@@ -364,21 +361,21 @@ mod tests {
     fn connection_warnings_send_users_to_the_right_recovery() {
         let mut failures = Vec::new();
         for (error, expected, misleading) in [
-            (None, "Install RustWTM with the MSI", "Restart RustWTM"),
+            (None, "which is not running", "Restart RustMTM"),
             (
                 Some("service speaks protocol 19, client 20"),
                 "Update it with the installer of version",
-                "Restart RustWTM",
+                "Restart RustMTM",
             ),
             (
                 Some("service speaks protocol 21, client 20"),
-                "Restart RustWTM",
+                "Restart RustMTM",
                 "Update it with the installer of version",
             ),
             (
-                Some("the pipe is not served by the RustWTM service"),
+                Some("the pipe is not served by the RustMTM service"),
                 "another program answers",
-                "Install RustWTM with the MSI",
+                "which is not running",
             ),
         ] {
             let data = Data {

@@ -33,7 +33,7 @@ struct NumberIcon {
 
 const SIZE: u32 = 32;
 
-/// The RustWTM logo at tray size.
+/// The RustMTM logo at tray size.
 fn icon() -> Option<Icon> {
     Icon::from_rgba(crate::logo::rgba(SIZE), SIZE, SIZE).ok()
 }
@@ -105,7 +105,7 @@ pub fn exit_requested(ctx: &egui::Context) -> bool {
         .unwrap_or(false)
 }
 
-/// Hides the window to the tray. Another RustWTM start shows this window
+/// Hides the window to the tray. Another RustMTM start shows this window
 /// through Win32 alone, which winit does not notice: it still counts the
 /// window as hidden and skips `Visible(false)` as no change, so the close
 /// button did nothing after a second start. The native call hides it then.
@@ -132,6 +132,31 @@ fn show_window(ctx: &egui::Context, window: &AtomicIsize) {
     ctx.send_viewport_cmd(ViewportCommand::Minimized(false));
     ctx.send_viewport_cmd(ViewportCommand::Focus);
     ctx.request_repaint();
+}
+
+/// Shows the window when RustMTM is opened again while it runs: by a click
+/// on its Dock icon, or by another copy, which then ends.
+#[cfg(all(target_os = "macos", not(test)))]
+pub fn show_when_opened_again(
+    ctx: &egui::Context,
+    requests: Option<wtm_core::window::ShowRequests>,
+) {
+    // No native handle is needed here.
+    let show = |ctx: &egui::Context| show_window(ctx, &AtomicIsize::new(0));
+    let (dock, other) = (ctx.clone(), ctx.clone());
+    let reopened = wtm_sys::dock::on_reopen(move || show(&dock));
+    let asked = requests.is_none_or(|requests| {
+        requests
+            .answer(move |shown| {
+                show(&other);
+                // Only a main thread that still runs can show the window.
+                wtm_sys::dock::on_main(move || shown.tell());
+            })
+            .is_ok()
+    });
+    if !(reopened && asked) {
+        eprintln!("Opening RustMTM again may not show its window.");
+    }
 }
 
 /// Handles a click on one of the menu items `[show, free memory, notify, exit]`.
@@ -173,7 +198,7 @@ impl Tray {
         notifications: Arc<AtomicBool>,
         window: Arc<AtomicIsize>,
     ) -> Option<Self> {
-        let show = MenuItem::new(crate::i18n::tr("Show RustWTM"), true, None);
+        let show = MenuItem::new(crate::i18n::tr("Show RustMTM"), true, None);
         let free_memory = MenuItem::new(crate::i18n::tr("Free memory now"), true, None);
         let notify = CheckMenuItem::new(
             crate::i18n::tr("Notifications"),
@@ -183,14 +208,13 @@ impl Tray {
         );
         let exit = MenuItem::new(crate::i18n::tr("Exit"), true, None);
         let menu = Menu::new();
-        menu.append_items(&[
-            &show,
-            &free_memory,
-            &notify,
-            &PredefinedMenuItem::separator(),
-            &exit,
-        ])
-        .ok()?;
+        menu.append(&show).ok()?;
+        // macOS lets no program trim another's memory.
+        if crate::WINDOWS {
+            menu.append(&free_memory).ok()?;
+        }
+        menu.append_items(&[&notify, &PredefinedMenuItem::separator(), &exit])
+            .ok()?;
 
         let items = [
             show.id().clone(),
@@ -211,7 +235,7 @@ impl Tray {
 
         let icon = TrayIconBuilder::new()
             .with_menu(Box::new(menu.clone()))
-            .with_tooltip("RustWTM")
+            .with_tooltip("RustMTM")
             .with_icon(icon()?)
             .build()
             .ok()?;
@@ -229,7 +253,7 @@ impl Tray {
             notify,
             exit,
             icon,
-            tooltip: "RustWTM".into(),
+            tooltip: "RustMTM".into(),
             load_step: None,
         })
     }
@@ -271,7 +295,7 @@ impl Tray {
                         .map_err(|e| e.to_string())
                         .and_then(|icon| {
                             TrayIconBuilder::new()
-                                .with_id(format!("rustwtm-number-{kind}"))
+                                .with_id(format!("rustmtm-number-{kind}"))
                                 .with_menu(Box::new(self.menu.clone()))
                                 .with_tooltip(&reading.tooltip)
                                 .with_icon(icon)
@@ -380,7 +404,7 @@ impl Tray {
 
     pub fn localize(&mut self) {
         let labels = [
-            crate::i18n::tr("Show RustWTM"),
+            crate::i18n::tr("Show RustMTM"),
             crate::i18n::tr("Free memory now"),
             crate::i18n::tr("Notifications"),
             crate::i18n::tr("Exit"),

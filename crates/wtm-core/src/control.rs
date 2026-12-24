@@ -57,12 +57,12 @@ pub enum ControlError {
     Stale { pid: u32 },
     #[error("access denied to process {pid} (try an elevated prompt)")]
     AccessDenied { pid: u32 },
-    #[error("process {pid} is not limited by RustWTM in this session")]
+    #[error("process {pid} is not limited by RustMTM in this session")]
     NotLimited { pid: u32 },
     /// Windows quietly gives High instead of Realtime without the
     /// increase-scheduling-priority privilege (administrators have it).
     #[error(
-        "process {pid}: Windows applied {applied:?} priority instead of realtime; realtime needs administrator rights"
+        "process {pid}: the system applied {applied:?} priority instead of realtime; realtime needs administrator rights"
     )]
     PriorityLowered { pid: u32, applied: PriorityClass },
     #[error("process {pid}: {source}")]
@@ -486,7 +486,7 @@ pub fn create_dump(
 ) -> ControlResult<std::path::PathBuf> {
     let secrets = ControlError::Protected {
         pid: target.pid,
-        reason: "holds this PC's sign-in secrets",
+        reason: "holds this Mac's sign-in secrets",
     };
     if holds_secrets(&target.name) {
         return Err(secrets);
@@ -503,7 +503,7 @@ pub fn create_dump(
 }
 
 /// Full image path only; cheaper than [`inspect`].
-/// Their memory holds the sign-in secrets of this PC; dumping them is what
+/// Their memory holds the sign-in secrets of this Mac; dumping them is what
 /// credential theft does, and antivirus software rightly stops it.
 fn holds_secrets(name: &str) -> bool {
     ["lsass.exe", "lsaiso.exe"]
@@ -532,7 +532,7 @@ pub fn environment(target: &ProcessRef) -> ControlResult<Vec<(String, String)>> 
     // Reading these processes' memory is what credential theft does.
     let secrets = ControlError::Protected {
         pid: target.pid,
-        reason: "holds this PC's sign-in secrets",
+        reason: "holds this Mac's sign-in secrets",
     };
     if holds_secrets(&target.name) {
         return Err(secrets);
@@ -557,7 +557,7 @@ pub fn handles(target: &ProcessRef) -> ControlResult<HandleReport> {
     // theft does.
     let secrets = ControlError::Protected {
         pid: target.pid,
-        reason: "holds this PC's sign-in secrets",
+        reason: "holds this Mac's sign-in secrets",
     };
     if holds_secrets(&target.name) {
         return Err(secrets);
@@ -589,7 +589,7 @@ pub fn handles(target: &ProcessRef) -> ControlResult<HandleReport> {
 pub fn memory_map(target: &ProcessRef) -> ControlResult<MemoryMap> {
     let secrets = ControlError::Protected {
         pid: target.pid,
-        reason: "holds this PC's sign-in secrets",
+        reason: "holds this Mac's sign-in secrets",
     };
     if holds_secrets(&target.name) {
         return Err(secrets);
@@ -681,7 +681,7 @@ pub fn switch_to_window(target: &ProcessRef, handle: isize) -> ControlResult<Swi
 pub fn modules_checked(target: &ProcessRef) -> ControlResult<Vec<wtm_sys::modules::Module>> {
     let secrets = ControlError::Protected {
         pid: target.pid,
-        reason: "holds this PC's sign-in secrets",
+        reason: "holds this Mac's sign-in secrets",
     };
     if holds_secrets(&target.name) {
         return Err(secrets);
@@ -923,7 +923,16 @@ mod tests {
             ..template.clone()
         };
         let procs = [
-            fake(0xffff_fff5, 4, 10, "csrss.exe"),
+            fake(
+                0xffff_fff5,
+                4,
+                10,
+                if cfg!(windows) {
+                    "csrss.exe"
+                } else {
+                    "WindowServer"
+                },
+            ),
             fake(0xffff_fff7, 0xffff_fff5, 20, "child.exe"),
         ];
         let results = kill_tree(&ProcessRef::from(&procs[0]), &procs);
@@ -943,14 +952,20 @@ mod tests {
         assert!(!holds_secrets("notepad.exe") && !holds_secrets("lsass.exe.bak"));
     }
 
+    #[cfg(windows)]
     const STATUS_ACCESS_DENIED: u32 = 0xC000_0022;
+    #[cfg(windows)]
     const STATUS_INVALID_PARAMETER: u32 = 0xC000_000D;
+    #[cfg(windows)]
     const STATUS_UNSUCCESSFUL: u32 = 0xC000_0001;
 
+    #[cfg(windows)]
     fn nt(status: u32) -> wtm_sys::Error {
         wtm_sys::Error::Nt { call: "x", status }
     }
 
+    // NTSTATUS codes.
+    #[cfg(windows)]
     #[test]
     fn classifies_open_and_call_failures() {
         assert!(matches!(
@@ -975,6 +990,8 @@ mod tests {
         );
     }
 
+    // Only Windows has job objects.
+    #[cfg(windows)]
     #[test]
     fn a_failed_lift_still_lifts_the_rest_and_keeps_the_job() {
         let t = ProcessRef {
@@ -1015,7 +1032,7 @@ mod tests {
         assert!(!limiter.is_limited(&t));
         let e = limiter.lift(&t).unwrap_err();
         assert!(matches!(e, ControlError::NotLimited { .. }));
-        assert!(e.to_string().contains("not limited by RustWTM"), "{e}");
+        assert!(e.to_string().contains("not limited by RustMTM"), "{e}");
         assert!(limiter.lift_all().is_empty());
     }
 
@@ -1079,7 +1096,9 @@ mod tests {
             name: "me.exe".into(),
         };
         let t = token(&me).unwrap();
-        assert!(!t.groups.is_empty() && !t.privileges.is_empty());
+        assert!(!t.groups.is_empty());
+        // Only Windows gives rights one by one.
+        assert_eq!(t.privileges.is_empty(), !cfg!(windows));
         // The same ID, now another process: refused, not read.
         let reused = ProcessRef {
             create_time: created + 1,
@@ -1131,6 +1150,8 @@ mod tests {
             create_time: created,
             name: "me.exe".into(),
         };
+        // On Unix a process need not have any file open.
+        let _open = std::fs::File::open(std::env::current_exe().unwrap()).unwrap();
         let report = handles(&me).unwrap();
         assert!(report.can_name && !report.handles.is_empty());
         assert!(report.handles.iter().any(|h| h.kind == "File"));
@@ -1207,12 +1228,14 @@ mod tests {
             .iter()
             .flat_map(|a| a.usage.iter().copied())
             .collect();
+        // macOS has no default heap to tell apart.
         assert!(usage.contains(&Usage::Heap {
-            default: true,
+            default: cfg!(windows),
             wow64: false
         }));
         assert!(usage.contains(&Usage::Stack {
-            tid: me_tid,
+            // macOS does not say whose stack it is.
+            tid: if cfg!(windows) { me_tid } else { 0 },
             wow64: false
         }));
         let lsass = ProcessRef {
@@ -1253,6 +1276,8 @@ mod tests {
         ));
     }
 
+    // macOS cannot tie a process to processors.
+    #[cfg(windows)]
     #[test]
     fn confines_and_releases_cpu_sets_without_clobbering_foreign_ones() {
         let mut child = std::process::Command::new("ping")
@@ -1309,9 +1334,12 @@ mod tests {
 
     #[test]
     fn hardening_self_succeeds_for_an_ordinary_process() {
-        assert_eq!(
-            harden_self(PriorityClass::Normal, 16 << 20),
-            Vec::<String>::new()
-        );
+        // macOS has no floor to set.
+        let refused: &[&str] = if cfg!(windows) {
+            &[]
+        } else {
+            &["working set floor: not available on macOS"]
+        };
+        assert_eq!(harden_self(PriorityClass::Normal, 16 << 20), refused);
     }
 }

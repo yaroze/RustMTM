@@ -163,7 +163,7 @@ fn onboarding_language_failure_preserves_choices_and_allows_retry() {
 fn onboarding_next_back_skip_discards_draft_and_saves_marker() {
     let mut h = onboarding_app([1000.0, 740.0], Language::English, false);
     h.run_steps(3);
-    assert!(h.query_by_label("Welcome to RustWTM").is_some());
+    assert!(h.query_by_label("Welcome to RustMTM").is_some());
     let before = h.state().state.setup_snapshot(&h.ctx);
     h.get_by_label("Next").click();
     h.run_steps(2);
@@ -435,7 +435,7 @@ fn onboarding_accessibility_reduced_motion_stops_programmatic_scroll_animation()
 fn onboarding_keyboard_navigation_keeps_popup_escape_inside_setup() {
     let mut h = onboarding_app([1000.0, 740.0], Language::English, false);
     h.run_steps(3);
-    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Tab);
+    h.key_press_modifiers(crate::theme::NEXT_PAGE, egui::Key::Tab);
     h.run_steps(2);
     assert_eq!(h.state().state.tab, Tab::Overview);
     h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Language")

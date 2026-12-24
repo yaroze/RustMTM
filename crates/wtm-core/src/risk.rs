@@ -4,11 +4,17 @@
 
 use std::collections::{HashMap, HashSet};
 use std::fs;
+#[cfg(windows)]
 use std::os::windows::fs::MetadataExt;
+#[cfg(windows)]
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH};
+#[cfg(not(windows))]
+use wtm_sys::windowless::CommandExt;
+#[cfg(not(windows))]
+use wtm_sys::windowless::MetadataExt;
 
 use serde::{Deserialize, Serialize};
 use winreg::RegKey;
@@ -171,11 +177,30 @@ fn is_self_path(path: &str) -> bool {
     is_within(path, &dir.to_string_lossy())
 }
 
+/// Whether macOS, not an app, brought the file. Letter case does not count,
+/// as on most Macs' disks, and `/private` is where `/etc` and `/var` lead.
+fn is_macos_part(path: &str) -> bool {
+    let path = path.to_lowercase();
+    let path = path.strip_prefix("/private").unwrap_or(&path);
+    !path.starts_with("/usr/local/")
+        && [
+            "/system/",
+            "/usr/",
+            "/bin/",
+            "/sbin/",
+            "/etc/",
+            "/library/apple/",
+        ]
+        .iter()
+        .any(|dir| path.starts_with(dir))
+        || path.split('/').any(|part| part == "..")
+}
+
 fn is_removable_target(path: &str) -> bool {
     if path.is_empty() || is_self_path(path) {
         return false;
     }
-    if is_within(path, &windir_lower()) {
+    if is_within(path, &windir_lower()) || (cfg!(target_os = "macos") && is_macos_part(path)) {
         return false;
     }
     Path::new(path).is_file()
@@ -192,11 +217,14 @@ pub fn assess_process_risk(
         return (RiskLevel::Unknown, String::new());
     }
     if is_self_path(exe_path) {
-        return (RiskLevel::Safe, "RustWTM".into());
+        return (RiskLevel::Safe, "RustMTM".into());
     }
     let stem = name.strip_suffix(".exe").unwrap_or(name).to_lowercase();
     let lower = exe_path.to_lowercase();
-    if SYSTEM_PROCESS_NAMES.contains(&stem.as_str()) && !is_within(exe_path, &windir_lower()) {
+    if cfg!(windows)
+        && SYSTEM_PROCESS_NAMES.contains(&stem.as_str())
+        && !is_within(exe_path, &windir_lower())
+    {
         return (
             RiskLevel::Suspicious,
             "Imitates a Windows system process name outside the Windows directory".into(),
@@ -807,7 +835,7 @@ pub fn remediate_finding(
 
 fn move_to_quarantine(path: &str) -> Result<PathBuf, String> {
     let local = std::env::var("LOCALAPPDATA").map_err(|e| e.to_string())?;
-    let qdir = PathBuf::from(local).join("RustWTM").join("quarantine");
+    let qdir = PathBuf::from(local).join("RustMTM").join("quarantine");
     fs::create_dir_all(&qdir).map_err(|e| e.to_string())?;
 
     let src = Path::new(path);
@@ -834,6 +862,23 @@ fn move_to_quarantine(path: &str) -> Result<PathBuf, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[cfg(target_os = "macos")]
+    fn files_of_macos_are_never_removed() {
+        for path in [
+            "/bin/ls",
+            "/BIN/ls",
+            "/usr/bin/true",
+            "/private/etc/hosts",
+            "/usr/local/../bin/true",
+        ] {
+            assert!(Path::new(path).is_file(), "{path}");
+            assert!(!is_removable_target(path), "{path}");
+        }
+        assert!(!is_macos_part("/usr/local/bin/tool"));
+        assert!(!is_macos_part("/Applications/Some.app/Contents/MacOS/Some"));
+    }
 
     #[test]
     fn mpcmdrun_failure_output_is_not_read_as_a_threat() {
@@ -866,6 +911,8 @@ mod tests {
         ));
     }
 
+    // Windows paths and system programs.
+    #[cfg(windows)]
     #[test]
     fn flags_system_process_masquerading_outside_windir() {
         let sig = Signature::Signed {
@@ -890,6 +937,8 @@ mod tests {
         assert_eq!(level, RiskLevel::Suspicious);
     }
 
+    // Windows paths and system programs.
+    #[cfg(windows)]
     #[test]
     fn folder_checks_respect_path_boundaries() {
         assert!(is_within(r"C:\Windows\System32\svchost.exe", r"c:\windows"));

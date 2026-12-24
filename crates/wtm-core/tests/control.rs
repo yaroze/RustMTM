@@ -1,5 +1,7 @@
 //! End-to-end tests against real child processes.
 
+#![cfg(windows)]
+
 use std::os::windows::process::CommandExt;
 use std::process::{Child, Command, Stdio};
 use std::thread::sleep;

@@ -1,7 +1,7 @@
 //! Measures how long the window spends per frame, so a slowdown shows up as
 //! numbers rather than impressions.
 //!
-//! With `RUSTWTM_FRAME_REPORT=<file>` set, the window instead walks through
+//! With `RUSTMTM_FRAME_REPORT=<file>` set, the window instead walks through
 //! every page, repainting continuously, writes per-page timings to the file
 //! and closes: a repeatable benchmark of the UI.
 
@@ -69,7 +69,7 @@ impl FrameStats {
     pub fn from_env() -> Self {
         Self {
             recent: VecDeque::new(),
-            bench: std::env::var_os("RUSTWTM_FRAME_REPORT").map(|path| Bench {
+            bench: std::env::var_os("RUSTMTM_FRAME_REPORT").map(|path| Bench {
                 path: path.into(),
                 page: 0,
                 seen: 0,

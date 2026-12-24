@@ -1117,7 +1117,7 @@ mod tests {
         }
     }
 
-    /// Timing: one sample of this PC per call, and a day of minute rows for
+    /// Timing: one sample of this Mac per call, and a day of minute rows for
     /// 150 apps summarised. `cargo test -p wtm-service --release -- --ignored
     /// history_cost --nocapture`
     #[test]

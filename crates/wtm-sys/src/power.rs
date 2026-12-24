@@ -62,7 +62,7 @@ pub fn decode_battery(
     })
 }
 
-/// The system battery, if the PC has one.
+/// The system battery, if the Mac has one.
 pub fn battery() -> Option<BatteryStatus> {
     let mut s = windows::Win32::System::Power::SYSTEM_POWER_STATUS::default();
     // SAFETY: `s` is a writable SYSTEM_POWER_STATUS.

@@ -1,4 +1,4 @@
-//! Process model, sampling and control for RustWTM.
+//! Process model, sampling and control for RustMTM.
 
 #![forbid(unsafe_code)]
 
@@ -9,9 +9,11 @@ pub mod diskscan;
 pub mod docker;
 pub mod find;
 pub use wtm_sys::cpu;
+#[cfg_attr(target_os = "macos", path = "macos/gui_startup.rs")]
 pub mod gui_startup;
 pub mod hardware;
 pub mod incidents;
+#[cfg_attr(target_os = "macos", path = "macos/installed.rs")]
 pub mod installed;
 pub mod launch;
 mod model;
@@ -24,9 +26,11 @@ mod protection;
 pub mod repair;
 pub mod risk;
 mod sampler;
+#[cfg_attr(target_os = "macos", path = "macos/startup.rs")]
 pub mod startup;
 pub mod startup_impact;
 pub mod task_manager;
+#[cfg_attr(target_os = "macos", path = "macos/tasks.rs")]
 pub mod tasks;
 mod tree;
 pub mod tweaks;
@@ -36,7 +40,7 @@ pub use model::{
     GpuDetail, GpuEngineUse, IoTotals, MemoryCounters, NetAdapterUsage, ProcessInfo, Snapshot,
     SortKey, SystemStats, format_bytes, format_duration, sort_processes,
 };
-pub use protection::{automatic_end_blocked, protection_reason};
+pub use protection::{OWN_IMAGES, automatic_end_blocked, protection_reason};
 pub use sampler::{Sampler, StartWatcher};
 pub use tree::descendants;
 pub use wtm_sys::disk::DiskUsage;
@@ -46,8 +50,8 @@ pub use wtm_sys::etw::{owned_name as trace_session_name, stop_orphans as stop_tr
 
 /// Prefixes of the trace sessions a window started as administrator runs
 /// without the service. The service clears those a closed window left.
-pub const GUI_DISK_TRACE: &str = "RustWTM-GUI-Disk";
-pub const GUI_NET_TRACE: &str = "RustWTM-GUI-Network";
+pub const GUI_DISK_TRACE: &str = "RustMTM-GUI-Disk";
+pub const GUI_NET_TRACE: &str = "RustMTM-GUI-Network";
 pub use wtm_sys::firewall;
 pub use wtm_sys::icon::{IconImage, small_icon};
 pub use wtm_sys::modules::{Module, Signature, process_modules, signature};

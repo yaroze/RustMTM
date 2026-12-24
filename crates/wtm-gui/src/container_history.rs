@@ -2,7 +2,7 @@
 //! averages and peaks, kept by Docker context and container name so a
 //! restarted or re-created container goes on with its line.
 //!
-//! Only readings RustWTM already makes are recorded: while a page shows
+//! Only readings RustMTM already makes are recorded: while a page shows
 //! Docker, or while container alerts are on. Minutes without a reading stay
 //! missing; nothing is filled in. The file is written by the Docker reader,
 //! never the window, and only once Docker has been read.
@@ -25,16 +25,17 @@ pub const SAVE_EVERY: Duration = Duration::from_secs(5 * 60);
 const FILE_BYTES: u64 = 16 * 1024 * 1024;
 const VERSION: u32 = 1;
 
-/// `%LOCALAPPDATA%\RustWTM\container-history.json`; none in tests.
+/// `container-history.json` in the user's own RustMTM folder; none in tests.
 pub fn path() -> Option<PathBuf> {
     if cfg!(test) {
         return None;
     }
-    std::env::var_os("LOCALAPPDATA").map(|d| {
-        PathBuf::from(d)
-            .join("RustWTM")
-            .join("container-history.json")
-    })
+    let folder = if cfg!(windows) {
+        std::env::var_os("LOCALAPPDATA").map(PathBuf::from)
+    } else {
+        std::env::home_dir().map(|h| h.join("Library/Application Support"))
+    };
+    folder.map(|d| d.join("RustMTM").join("container-history.json"))
 }
 
 /// One minute of one container.

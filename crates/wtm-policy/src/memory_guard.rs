@@ -179,7 +179,11 @@ mod tests {
                 proc(12, "small.exe", 100),
                 proc(13, "front.exe", 9000),
                 proc(14, "keep.exe", 7000),
-                proc(4, "System", 9999),
+                proc(
+                    crate::system_names::KERNEL.0,
+                    crate::system_names::KERNEL.1,
+                    9999,
+                ),
             ],
             net_traced: false,
             taken_at_ms: 0,

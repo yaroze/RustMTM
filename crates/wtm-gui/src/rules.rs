@@ -86,7 +86,9 @@ impl View {
         let mut proposed = None;
         let mut proposed_rule = None;
         crate::theme::card(ui, crate::i18n::tr("Protection profiles"), |ui| {
-            ui.weak(crate::i18n::tr("Profiles change RustWTM policy settings after review; they do not silently change Windows power plans."));
+            ui.weak(crate::i18n::tr(
+                "Profiles change RustMTM policy settings after review.",
+            ));
             ui.horizontal_wrapped(|ui| {
                 for (label, preset) in [
                     ("Work", Preset::Balanced),

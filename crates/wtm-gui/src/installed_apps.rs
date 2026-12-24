@@ -157,9 +157,10 @@ impl View {
                     egui::Button::new(crate::i18n::tr("Refresh")),
                 )
                 .clicked();
-            settings = ui
-                .button(crate::i18n::tr("Windows Apps settings"))
-                .clicked();
+            settings = crate::WINDOWS
+                && ui
+                    .button(crate::i18n::tr("Windows Apps settings"))
+                    .clicked();
         });
         ui.horizontal_wrapped(|ui| {
             for (value, label) in [(0, "All apps"), (1, "Current user"), (2, "All users")] {
@@ -177,7 +178,9 @@ impl View {
         if let Some(message) = &self.message {
             ui.label(message);
         }
-        ui.weak(crate::i18n::tr("Registered desktop apps only. Store and portable apps are not included yet. Sizes are publisher estimates."));
+        if crate::WINDOWS {
+            ui.weak(crate::i18n::tr("Registered desktop apps only. Store and portable apps are not included yet. Sizes are publisher estimates."));
+        }
         if let Some(Err(error)) = &self.report {
             ui.label(error);
         }
@@ -474,7 +477,12 @@ pub fn fixture() -> View {
         publisher: publisher.into(),
         version: version.into(),
         estimated_bytes: Some((i + 1) as u64 * 256 * 1024 * 1024),
-        location: r"C:\Program Files\Example".into(),
+        location: if cfg!(windows) {
+            r"C:\Program Files\Example"
+        } else {
+            "/Applications/Example.app"
+        }
+        .into(),
         uninstall: r#""C:\Program Files\Example\uninstall.exe""#.into(),
         msi: false,
         no_remove: false,

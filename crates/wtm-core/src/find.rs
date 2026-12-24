@@ -1,4 +1,4 @@
-//! Process Explorer's "Find handle or DLL": every process whose loaded
+//! Process Explorer's "Find handle or dylib": every process whose loaded
 //! modules or open handles have a name containing the search text.
 //!
 //! Processes are searched one at a time, with the same rights and limits as
@@ -37,7 +37,7 @@ pub struct FindHit {
 pub struct FindProgress {
     pub searched: usize,
     pub total: usize,
-    /// Processes that could not be opened, or that hold the PC's sign-in
+    /// Processes that could not be opened, or that hold the Mac's sign-in
     /// secrets and are never opened.
     pub unreadable: usize,
     /// Processes whose handle names were not all read.
@@ -207,6 +207,14 @@ mod tests {
 
     /// Searches this test process only: other programs' handles and modules
     /// are their own business, and a full search takes seconds.
+    /// Part of the path of a file this process runs code from. macOS keeps
+    /// its libraries in one cache, so there it is the program itself.
+    const LIBRARY: &str = if cfg!(windows) {
+        "ntdll.dll"
+    } else {
+        "wtm_core-"
+    };
+
     fn own_search(query: &str, limits: FindLimits) -> (Vec<FindHit>, FindProgress) {
         let cancel = AtomicBool::new(false);
         let mut all = Vec::new();
@@ -222,7 +230,7 @@ mod tests {
 
     #[test]
     fn finds_its_own_file_and_dll() {
-        let unique = format!("rustwtm-find-{}", std::process::id());
+        let unique = format!("rustmtm-find-{}", std::process::id());
         let dir = std::env::temp_dir().join(&unique);
         std::fs::create_dir_all(&dir).unwrap();
         let file = std::fs::File::create(dir.join("needle.txt")).unwrap();
@@ -248,7 +256,7 @@ mod tests {
         assert!(hits.iter().all(|h| h.process.create_time != 0));
         assert!(progress.done && progress.searched == 1 && !progress.capped);
         // The DLLs it loaded match by path.
-        let (dlls, _) = own_search("ntdll.dll", FindLimits::default());
+        let (dlls, _) = own_search(LIBRARY, FindLimits::default());
         assert!(dlls.iter().any(|h| h.kind == HitKind::Dll));
         drop(file);
         let _ = std::fs::remove_dir_all(&dir);
@@ -256,16 +264,21 @@ mod tests {
 
     #[test]
     fn dlls_match_by_path_and_hits_stop_at_the_cap() {
+        let (query, most) = if cfg!(windows) {
+            (".dll", 2)
+        } else {
+            (LIBRARY, 1)
+        };
         let (hits, progress) = own_search(
-            ".dll",
+            query,
             FindLimits {
-                hits: 2,
+                hits: most,
                 ..FindLimits::default()
             },
         );
-        assert_eq!(hits.len(), 2);
+        assert_eq!(hits.len(), most);
         assert!(hits.iter().all(|h| h.kind == HitKind::Dll));
-        assert!(progress.capped && progress.hits == 2 && progress.done);
+        assert!(progress.capped && progress.hits == most && progress.done);
     }
 
     #[test]

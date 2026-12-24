@@ -1,5 +1,5 @@
 //! The AI assistant: Settings → AI (provider, model, API key, consent) and
-//! the window that asks about a process or the whole PC.
+//! the window that asks about a process or the whole Mac.
 //!
 //! Requests go from this window, with the user's own key, never from the
 //! service. One request at a time, on a background thread; the model only
@@ -180,7 +180,7 @@ pub fn settings(ui: &mut Ui, view: &mut AiSettingsView) {
     crate::theme::option_group(ui, crate::i18n::tr("AI assistant"));
     ui.scope(|ui| {
         ui.weak(crate::i18n::tr(
-            "Ask an AI model what a process is, whether it is safe, and how to make this PC faster. You bring the API key; requests go straight from this window to the provider you choose.",
+            "Ask an AI model what a process is, whether it is safe, and how to make this Mac faster. You bring the API key; requests go straight from this window to the provider you choose.",
         ));
         if let Some(e) = &view.load_error {
             ui.colored_label(crate::theme::text_color(ui, bad()), e);
@@ -194,7 +194,7 @@ pub fn settings(ui: &mut Ui, view: &mut AiSettingsView) {
             icon::CHAT,
             crate::i18n::tr("Send process facts to the AI provider when I ask"),
             crate::i18n::tr(
-                "When you ask, the provider receives facts about the processes concerned: names, paths, command lines, user names, resource use, signatures, services, startup entries and network endpoints. If you let it look things up, it can also read any process, the network connections, services, startup programs and history of this PC. Secrets and your account name are masked (best effort). The AI only advises: it cannot change anything on this PC.",
+                "When you ask, the provider receives facts about the processes concerned: names, paths, command lines, user names, resource use, signatures, services, startup entries and network endpoints. If you let it look things up, it can also read any process, the network connections, services, startup programs and history of this Mac. Secrets and your account name are masked (best effort). The AI only advises: it cannot change anything on this Mac.",
             ),
             &mut form.enabled,
         );
@@ -382,13 +382,18 @@ pub fn settings(ui: &mut Ui, view: &mut AiSettingsView) {
     crate::theme::option_group(ui, crate::i18n::tr("Use it from other AI apps (MCP)"));
     ui.scope(|ui| {
             ui.label(crate::i18n::tr(
-            "Claude Desktop, Claude Code and other MCP clients can query RustWTM directly. Add this command as a stdio MCP server:",
+            "Claude Desktop, Claude Code and other MCP clients can query RustMTM directly. Add this command as a stdio MCP server:",
         ));
-            // wtm.exe is installed beside this window's executable.
-            let wtm = std::env::current_exe()
-                .ok()
-                .and_then(|exe| exe.parent().map(|dir| dir.join("wtm.exe")))
-                .map_or_else(|| "wtm.exe".to_owned(), |p| p.display().to_string());
+            // wtm.exe is installed beside this window's executable; on macOS
+            // scripts/install-macos.sh puts it beside the service.
+            let wtm = if cfg!(target_os = "macos") {
+                "/Library/PrivilegedHelperTools/RustMTM/mtm".to_owned()
+            } else {
+                std::env::current_exe()
+                    .ok()
+                    .and_then(|exe| exe.parent().map(|dir| dir.join("wtm.exe")))
+                    .map_or_else(|| "wtm.exe".to_owned(), |p| p.display().to_string())
+            };
             let command = format!("\"{wtm}\" mcp");
             ui.horizontal_wrapped(|ui| {
                 ui.monospace(&command);
@@ -419,11 +424,11 @@ fn key_hint(cfg: &AiConfig) -> String {
 fn key_status(cfg: &AiConfig) -> String {
     match cfg.key() {
         Ok(Some((_, KeySource::Stored))) => {
-            crate::i18n::tr("Key stored, sealed for this Windows account.").to_owned()
+            crate::i18n::tr("Key stored, sealed for this macOS account.").to_owned()
         }
         Ok(Some((_, KeySource::Override))) => crate::i18n::format(
             "Key from the {0} environment variable.",
-            &["RUSTWTM_AI_KEY".into()],
+            &["RUSTMTM_AI_KEY".into()],
         ),
         Ok(Some((_, KeySource::Environment(var)))) => {
             crate::i18n::format("Key from the {0} environment variable.", &[var.to_owned()])
@@ -451,12 +456,12 @@ fn effort_label(effort: &str) -> String {
 /// with the text that was sent, or why there is none.
 type Outcome = (u64, Result<wtm_ai::Asked, String>);
 
-/// Ready-made questions about the whole PC.
+/// Ready-made questions about the whole Mac.
 fn system_presets() -> [&'static str; 4] {
     [
-        crate::i18n::tr("What slows this PC down?"),
+        crate::i18n::tr("What slows this Mac down?"),
         crate::i18n::tr("Which startup programs can I safely disable?"),
-        crate::i18n::tr("Explain what RustWTM did recently"),
+        crate::i18n::tr("Explain what RustMTM did recently"),
         crate::i18n::tr("Does anything look suspicious?"),
     ]
 }
@@ -524,7 +529,7 @@ impl AiChat {
                 "Ask AI about {0} (PID {1})",
                 &[t.name.clone(), t.pid.to_string()],
             ),
-            _ => crate::i18n::tr("Ask AI about this PC").to_owned(),
+            _ => crate::i18n::tr("Ask AI about this Mac").to_owned(),
         }
     }
 
